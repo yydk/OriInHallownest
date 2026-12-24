@@ -4,7 +4,7 @@
 
 **[下载 Windows 版](https://github.com/yydk/OriInHallownest/releases/latest)**　·　[报告问题](https://github.com/yydk/OriInHallownest/issues)
 
-这是免费、非官方的中文 MOD。下载发布页 Assets 里的 `OriInHallownest-0.9.13-Windows-x64.zip`。GitHub 自动生成的 Source code 压缩包仅含仓库文档。
+这是免费、非官方的中文 MOD。下载发布页 Assets 里的 `OriInHallownest-0.9.14-Windows-x64.zip`。GitHub 自动生成的 Source code 压缩包仅含仓库文档。
 
 ## 第一次安装
 
@@ -63,6 +63,12 @@ hollow_knight_Data
 
 按住轮盘键，选中技能后按要绑定的技能键。坐在长椅上打开物品栏，翻页可换碎片和颜色。
 
+### 进阶操作
+
+- **哨卫跳**　分别装备哨兵和精灵之刃，在地面按住上，同时按下两个技能键。
+- **连续冲刺**　在冲刺收尾时挥剑，随后再次冲刺。空中冲刺次数仍有限制。
+- **炮弹切**　炮弹跳跃刚飞出时打开轮盘，用另一项未装备的技能替换炮弹跳跃。蹲跳起手、不按左右可以滑得更远。只交换已装备技能的键位会继续原来的飞行。
+
 ## 存档、更新与卸载
 
 - 四个槽供「小精灵」单独使用。首次游玩请开新档，原版存档不会出现在这里，MOD 进度也不会写回原版。尚不支持导入原版进度或跨设备自动同步。
@@ -70,7 +76,7 @@ hollow_knight_Data
 - 坐长椅会更新复活位置。继续游戏或死亡后通常回到最近的长椅，部分剧情会改用指定位置。比如打完收藏家再退出，重进后会回到复活点，收藏家仍然已被击败。
 - 结束游玩时，请从暂停菜单退出并等待主菜单出现。强制结束进程可能丢失尚未写盘的进度。清空某个槽会把该槽移入 `Archived`，方便误操作后找回。
 - 按 Win + R，输入 `%LOCALAPPDATA%\OriInHallownest\Saves` 即可找到独立存档。迁移到另一台电脑时，在游戏关闭期间备份整个 Saves 文件夹。
-- 更新前先退出游戏，保留自定义的 `controls93.cfg`、`aim94.cfg` 和 `tuning.txt`，再用新版完整替换 `Mods\OriInHallownest` 中的运行文件。0.9.13 同时更新了渲染器和资源包，单独更换 DLL 会导致演出异常。
+- 更新前先退出游戏，保留自定义的 `controls93.cfg`、`aim94.cfg` 和 `tuning.txt`，再用新版完整替换 `Mods\OriInHallownest` 中的运行文件。从 0.9.12 或更早版本更新时，需一并更新渲染器和资源包。
 - 卸载只需在游戏关闭时删除 `Mods\OriInHallownest` 文件夹。再次启动即可看到原版存档。Modding API 和其他模组仍会保留。重新装回此 MOD 后，原来的独立槽可以继续使用。
 
 ## 反馈
