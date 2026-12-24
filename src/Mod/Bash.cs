@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+namespace OriHall {
+public partial class Bridge {
+ sealed class Target {
+   public HealthManager hp;
+   public Collider2D col;
+   public GameObject projectile;
+   public Shot ball;
+   public bool spring,requireBashBody,knight105;
+   public Lamp71 lamp;
+   public BounceShroom shroom;
+   public bool Valid{get{
+    if(ball!=null)return ball.alive&&ball.charged;
+    if(lamp!=null)return lamp.Live;
+    if(col==null||!col.enabled||!col.gameObject.activeInHierarchy)return false;
+    if(shroom!=null)return shroom.active&&shroom.isActiveAndEnabled;
+    if(projectile!=null)return VisibleShot71(projectile);
+    return requireBashBody?BashBody105(hp,col,knight105):CombatActive80(hp);
+   }}
+   public Vector2 At{get{return ball!=null?ball.p:lamp!=null?lamp.At:(Vector2)col.bounds.center;}}
+ }
+ readonly Collider2D[] targets=new Collider2D[192];
+
+ readonly List<Parry> deflected=new List<Parry>();
+ sealed class Parry {public GameObject go; public float until;}
+ Skill aimMode=Skill.None;
+ Target aimTarget,bashHint;
+ float bashNext,glideLock,scanNext,shieldUntil,flight,flightTotal;
+ Vector2 flightDir,pullFrom,pullTo,jetStart;
+ float pullTime,bounceClock;
+ Vector2 bounceVel;
+ void PullPlan(Target t){
+   pullFrom=pullTo=Center;pullTime=0;
+   if(t==null)return;
+   Vector2 delta=pullFrom-focus;
+   Vector2 side=delta.sqrMagnitude<.01f?Vector2.up:delta.normalized;
+   Vector2 edge=t.col!=null?t.col.ClosestPoint(pullFrom):focus;
+   float dist=Vector2.Distance(edge,pullFrom);
+   if(dist<=.44f)return;
+   pullTo=edge+side*.43f;
+   Vector2 dir=pullTo-pullFrom;
+   float len=dir.magnitude;
+   var cast=Physics2D.BoxCast(pullFrom,hull.bounds.size*.94f,0,dir.normalized,len+.03f,1<<8);
+   if(cast.collider!=null&&!cast.collider.isTrigger)pullTo=pullFrom+dir.normalized*Mathf.Max(0,cast.distance-.048f);
+   pullTime=Mathf.Clamp(Vector2.Distance(pullTo,pullFrom)/22f,.045f,.174f);
+ }
+ void PullStep(float elapsed){
+   if(pullTime<=.001f)return;
+   float t=Mathf.Clamp01(elapsed/pullTime);
+   var pos=Vector2.Lerp(pullFrom,pullTo,1-(1-t)*(1-t)*(1-t));
+   Vector2 diff=pos-Center;
+   if(diff.sqrMagnitude>.000001f){
+      var next=rb.position+diff;rb.position=next;
+      hero.transform.position=new Vector3(next.x,next.y,hero.transform.position.z);
+      Physics2D.SyncTransforms();
+   }
+   if(t>=1)pullTime=0;
+ }
+ bool launchUsed,launchStartedGround;
+ Skill flightType;
+ bool Aiming{get{return aimMode!=Skill.None;}}
+ float AimLimit{get{return aimMode==Skill.Launch?Wisp.AimTime:2f;}}
+ float gearFade=1;
+ bool ClearLine(Vector2 a,Vector2 b,Collider2D c=null){
+   var tmp=b;RaycastHit2D hit;
+   return !blade.ClipToTerrain(a,ref tmp,out hit)||hit.collider==c||(tmp-b).sqrMagnitude<.015f;
+ }
+ Target FindBash(){
+   Vector2 p=Center;float radius=Wisp.Range*Unit;
+   int n=Physics2D.OverlapCircleNonAlloc(p,radius,targets);
+   float best=float.MaxValue;Target choice=null;
+   var mouse=Pointer;bool screen=Camera.main!=null;
+   for(int i=0;i<n;i++){
+     var c=targets[i];if(c==null||c.gameObject.layer==13||c.gameObject.layer==8||c.transform.IsChildOf(hero.transform))continue;
+     var hp=c.GetComponentInParent<HealthManager>();
+     bool spring;GameObject hostile=HostileShot(c,hp,out spring);
+     var shroom=c.GetComponent<BounceShroom>();
+     if(shroom!=null&&(!shroom.active||!shroom.isActiveAndEnabled||hp!=null))shroom=null;
+     if(hostile==null&&shroom==null&&!BashBody105(hp,c))continue;
+     var a=c.ClosestPoint(p);float d=Vector2.Distance(p,a);
+     if(d>radius||!ClearLine(p,a,c))continue;
+     float score=screen?(ScreenPoint(c.bounds.center)-mouse).sqrMagnitude:d*d;
+     if(score>=best)continue;
+     best=score;choice=new Target{requireBashBody=true,knight105=Knight105,hp=hostile==null?hp:null,projectile=hostile,col=c,spring=spring||shroom!=null,shroom=shroom};
+   }
+   for(int i=0;i<shots.Count;i++){
+     Shot s=shots[i];if(!s.alive||s.kind!=Skill.Burst||!s.charged)continue;
+     float d=Vector2.Distance(p,s.p);
+     float score=screen?(ScreenPoint(s.p)-mouse).sqrMagnitude:d*d;
+     if(d<=radius&&score<best&&ClearLine(p,s.p)){best=score;choice=new Target{ball=s};}
+   }
+   FindLamp71(p,radius,mouse,screen,ref best,ref choice);
+   return choice;
+ }
+ void StartAim(Skill which,Target t,int index){
+   StopSkill();ClearCombat();dashTime=dashAge=jumpBuf=dashBuf=clamber=0;
+   launchStartedGround=hero.cState.onGround;flight=0;aimMode=which;aimTarget=t;skillSlot=index;
+   focus=t==null?Center:t.At;
+   if(t!=null&&Vector2.Distance(Center,focus)>Wisp.Range*Unit)focus=t.col!=null?t.col.ClosestPoint(Center):focus;
+   PullPlan(t);bounceClock=0;aim=Vector2.zero;aim=AimVector(focus);FreezeClock();SetAimPose();
+   if(which==Skill.Launch)StartAimPad();
+   Cue(which==Skill.Bash?"oriBashStart_Play":"oriUpgradedBashStart_Play",.38f,"aim",0);
+   Cue(which==Skill.Bash?"oriBashLoop_Play":"oriUpgradedBashLoop_Play",.16f,"aim",0);
+ }
+ static string DirectionName(Vector2 d,bool charge){
+   float a=Mathf.Asin(Mathf.Clamp(d.y,-1,1))*Mathf.Rad2Deg;
+   return a>67.5f?"Up":a>22.5f?(charge?"DiagonalUp":"UpDiagonal"):a< -67.5f?"Down":a< -22.5f?(charge?"DiagonalDown":"DownDiagonal"):"Horizontal";
+ }
+ void SetAimPose(){
+   pose=aimMode==Skill.Bash?"BashCharge"+DirectionName(aim,true):launchStartedGround?"Crouch":"ChargeJumpAim";
+   sign=aim.x>=0?1:-1;poseTime=(Time.unscaledTime-uiSince)*.82f;poseLoop=true;
+ }
+ void UpdateAim(bool held){
+   if(aimTarget!=null&&!aimTarget.Valid){CloseAim();StopSkill();return;}
+   if(aimMode==Skill.Bash)PullStep(Time.unscaledTime-uiSince);
+   aim=AimVector(focus);SetAimPose();
+   if((aimMode==Skill.Bash?held:Held(skillSlot))&&Time.unscaledTime-uiSince<AimLimit)return;
+   var type=aimMode;var t=aimTarget;float elapsed=Time.unscaledTime-uiSince;
+   if(type==Skill.Bash)PullStep(1);
+   RangeBurst(type==Skill.Bash?2477:7136,Center+Vector2.up*.12f,ArrowSize44(type,elapsed),type==Skill.Bash?.25f:.15f,.64f,Angle44(aim)-Turn90);
+   CloseAim();StopSkill();
+   Cue(type==Skill.Bash?"oriBashEnd_Play":"oriUpgradedBashEnd_Play",.49f,null,.03f);
+   shieldUntil=Mathf.Max(shieldUntil,Time.time+(type==Skill.Bash?.51f:.24f));
+   if(type==Skill.Bash){
+     bashNext=Time.time+Wisp.BashWait;glideLock=Time.time+Wisp.GlideWait;
+     if(t==null||!t.Valid)return;
+     bashScale71=t.shroom!=null?1.32f:1f;
+     if(t.shroom!=null)t.shroom.BounceLarge(true);
+     else if(t.lamp!=null){/* Borrow the light without hitting a switch or breaking it. */}
+     else if(t.ball!=null){t.ball.v=-aim*Wisp.AimHigh*Unit;t.ball.age=0;t.ball.travel=0;if(t.ball.path!=null)t.ball.path.Clear();t.ball.charged=false;t.ball.redirected=true;}
+     else if(t.projectile!=null){if(!t.spring)Redirect(t.projectile,t.col,-aim);}
+     else if(BashBody105(t.hp,t.col)){
+       HitSkill(t.hp,Center,t.At,Has(32)?Val(32):1f,Skill.Bash,-aim);
+       if(t.hp!=null&&t.hp.hp>0&&!Boss70(t.hp))Push(t.hp,-aim,Wisp.EnemyThrow*.38f*(Has(32)?Val(32,1):1));
+     }
+     ResetMovement100();bashHint=null;
+     RangeBurst(2765,focus,.68f,.28f);
+     Pulse(focus,2.8f,.28f,type,20);
+   }else{
+     // An immediate, downward collision is a launch impact in its own right.
+     // Do not detach the controller or turn the requested direction upward.
+     if(launchStartedGround&&aim.y<-.012f){
+       Vector2 contact=new Vector2(Center.x,hull.bounds.min.y+.06f);
+       flight=flightTotal=0;launchUsed=false;leap=hero.cState.jumping=false;
+       rb.velocity=Vector2.zero;sign=aim.x<0?-1:1;SetFace(sign);
+       float theta=Angle44(aim);
+       RangeBurst(4991,Center-aim*.19f,.96f,.214f,1,theta,7.4f);
+       RangeBurst(7424,Center,1.42f,.37f,1,theta);
+       RangeBurst(3692,contact,.99f,.29f,1,theta);
+       if(!lumina.MoonOn)BurstAt(contact,type,3.7f,.26f);
+       cool[(int)Skill.Launch]=Time.time+.72f;
+       LaunchImpact(contact);
+       return;
+     }
+     launchUsed=!launchStartedGround;
+   }
+   leap=hero.cState.jumping=false;LeaveFloor();wasGround=false;glide=grip=ceiling=false;
+   jumped=0;wallFace=0;wallGrace=landing=coyote=turnTime=0;detach=.17f;
+   flightDir=aim.normalized;flightType=type;launchCarry100=false;
+   if(type!=Skill.Launch)coast100=false;
+   flight=flightTotal=type==Skill.Bash?.31f:Wisp.LaunchRecovery+.07f;
+   jetStart=Center;ResetAirCombo();KickAt(Center,type==Skill.Bash?1:2.05f);Pad(type==Skill.Bash?1:3);
+   if(lumina.MoonOn){
+     if(type==Skill.Launch){
+        RangeBurst(7424,Center,1.44f,.41f,.96f,Angle44(flightDir));
+        RangeBurst(4991,Center,.89f,.119f,.83f,Angle44(flightDir),6.7f);
+      }
+     else RangeBurst(2765,Center,.56f,.22f,.72f);
+   }else BurstAt(Center,type,3.7f,.28f);
+   sign=aim.x<0?-1:1;SetFace(sign);Pulse(Center,1.85f,.26f,type,14);
+ }
+ bool Rebound(float travel,ref float x,ref float y,ref bool ground){
+    Vector2 center=Center;
+    int n=Physics2D.CircleCastNonAlloc(center,Wisp.LaunchRadius*.53f*Size85,flightDir,sweepBuffer,travel+.07f);
+    float best=float.MaxValue;HealthManager target=null;Vector2 point=center;
+    for(int i=0;i<n;i++){
+      var c=sweepBuffer[i].collider;
+      if(c==null||sweepBuffer[i].distance>=best||c.gameObject.layer==13||c.gameObject.layer==22||c.gameObject.layer==8)continue;
+      var hp=HitBody70(c);if(hp==null||hp.hp<1)continue;
+      Vector2 to=(Vector2)c.bounds.center-center;
+      var q=c.ClosestPoint(center);
+      if(Vector2.Dot(flightDir,to)<-.06f||!ClearLine(center,q,c))continue;
+      best=sweepBuffer[i].distance;point=q;target=hp;
+    }
+    if(target==null)return false;
+    var away=center-point;
+    if(away.sqrMagnitude<.02f)away=-flightDir;
+    HitSkill(target,center,point,Wisp.LaunchDamage,Skill.Launch,flightDir);
+    float dx=Mathf.Abs(flightDir.x)<.17f?Mathf.Clamp(away.normalized.x,-.36f,.36f):-Mathf.Sign(flightDir.x);
+    bounceVel=new Vector2(dx*Tuning.BounceX,flightDir.y>.68f?-Tuning.BounceY*.6f:Tuning.BounceY)*Unit;
+    x=bounceVel.x;y=bounceVel.y;bounceClock=.20f;flight=0;ground=wasGround=false;airLock=.15f;
+    sign=x<0?-1:1;pose=null;leap=false;wallFace=0;detach=.2f;leapAge=0;jumped=4;
+    shieldUntil=Mathf.Max(shieldUntil,Time.time+.28f);LaunchImpact(point);if(lumina.MoonOn)RangeBurst(7568,point,1.10f,.44f,1,Angle44(flightDir));
+    else BurstAt(point,Skill.Launch,4.1f,.34f);
+    return true;
+ }
+ void Push(HealthManager hp,Vector2 d,float speed){
+   Push70(hp,d,speed*Unit);
+ }
+ bool Deflects(GameObject source,int hazard){
+   if(hazard!=1)return false;
+   if(Time.time<shieldUntil)return true;
+   if(source==null)return false;
+   for(int i=0;i<deflected.Count;i++){
+     var p=deflected[i];
+     if(p.go!=null&&p.until>=Time.time&&(source==p.go||source.transform.IsChildOf(p.go.transform)))return true;
+   }
+   return false;
+ }
+ void Redirect(GameObject obj,Collider2D c,Vector2 dir,bool mirror=false){
+   if(obj==null||c==null||!Missile70(Object70(obj.name)))return;
+   for(int i=0;i<deflected.Count;i++)if(deflected[i].go==obj)return;
+   var body=obj.GetComponent<Rigidbody2D>();
+   Vector2 pos=c.bounds.center;
+   float v=body!=null?body.velocity.magnitude:0;
+   // Projectile.HandleMirrorStrike normalizes Damage.Force and applies the
+   // shard multiplier to Speed. Scripted HK bullets may have no Rigidbody speed.
+   float speed=mirror&&v>0?v*Val(44):Mathf.Clamp(v*Wisp.ThrowForce,22,63);
+   var proj=NewShot(Skill.Bash,pos,dir.normalized*speed,Wisp.BaseDamage*Wisp.Reflect,2.4f);
+   proj.mirror=mirror;
+   proj.original=obj;proj.body=body;proj.radius=Mathf.Clamp(c.bounds.extents.magnitude*.68f,.18f,.64f);
+   proj.offset=(Vector2)obj.transform.position-pos;
+   string label=Object70(obj.name);
+   if(body&&(Firebat86(label)||label=="Falling Barrel"||label=="Spore Bomb")){
+     proj.transfer86=obj.GetComponent<Returned86>()??obj.AddComponent<Returned86>();
+     proj.transfer86.Take(body,Firebat86(label),proj.v);
+   }else if(body!=null)body.velocity=proj.v;
+   deflected.Add(new Parry{go=obj,until=Time.time+2.5f});
+   Pulse(pos,1.7f,.19f,Skill.Bash,9);
+ }
+ // Only an actual removal in the wheel is a launch cut. Ordinary
+ // flight uses the shorter profile from before the technique update.
+ void ExitLaunch100(){
+   float age=flightTotal-flight;
+   if(age<=Wisp.LaunchEnd*Wisp.SurfTime+.00001f&&Vector2.Dot(rb.velocity,flightDir)>0){
+     // The cut retains the launch motor's instantaneous velocity. Use
+     // the last completed physics sample, never an accumulated impulse.
+     rb.velocity=JumpSpeed100(Mathf.Max(0,age-Time.fixedDeltaTime));
+     launchCarry100=true;
+   }else coast100=false;
+   flight=0;pose=null;airLock=0;
+ }
+ // SeinChargeJump.UpdateJumpSpeed before the recovery interval.
+ Vector2 JumpSpeed100(float age){
+   float speed=(Wisp.LaunchSpeed+Wisp.Boost*(1-flightDir.y*flightDir.y))*TravelUnit*LaunchRange83;
+   return flightDir*(speed*SourceCurves.At(SourceCurves.LaunchSpeed,age/Wisp.SurfTime));
+ }
+ float TravelLaunch104(float t){
+   float up=Mathf.SmoothStep(.57f,1.14f,Mathf.Clamp01(t/.16f));
+   return Wisp.LaunchSpeed*LaunchRange83*TravelUnit*up*
+     SourceCurves.At(SourceCurves.LaunchSpeed,Mathf.InverseLerp(.22f,1,t));
+ }
+ void FlightTick(float dt,ref float x,ref float y,ref bool ground){
+   float age=flightTotal-flight,t=age/flightTotal;
+   bool launch=flightType==Skill.Launch;
+   bool cut=launch&&System.Array.IndexOf(slots,Skill.Launch)<0;
+   Vector2 v=launch?(cut?JumpSpeed100(age):flightDir*TravelLaunch104(t)):
+     flightDir*(Wisp.BashSpeed*.845f*bashScale71*TravelUnit*Mathf.Lerp(1,.15f,Mathf.SmoothStep(0,1,t)));
+   float speed=v.magnitude;
+   Vector2 direction=speed>.0001f?v/speed:flightDir;
+   var hit=Physics2D.BoxCast(Center,hull.bounds.size*.91f,0,direction,speed*dt+.04f,1<<8);
+   if(hit.collider!=null&&!hit.collider.isTrigger&&hit.distance>.0001f){
+     v=direction*(Mathf.Max(0,hit.distance-.025f)/dt);flight=dt;
+     RangeBurst(3692,hit.point,.88f,.30f,1,Angle44(flightDir));
+     AtSound("oriDashIntoWall_Play",hit.point,.31f);Shake(.16f,.16f);
+     Pulse(hit.point,1.65f,.18f,flightType,6);
+   }
+   if(flightType==Skill.Launch&&Rebound(v.magnitude*dt,ref x,ref y,ref ground))return;
+   x=v.x;y=v.y;ground=false;wasGround=false;flight=Mathf.Max(0,flight-dt);
+   sign=flightDir.x<0?-1:1;SetFace(sign);
+   pose=flightType==Skill.Bash?"Bash"+DirectionName(flightDir,false):"ChargeJump"+DirectionName(flightDir,false);
+   poseTime=age;poseLoop=false;
+   if(!lumina.MoonOn)lumina.Burst(Center-flightDir*.65f,3,Tint(flightType),3,.3f);
+   if(cut&&flight>0){launchCarry100=true;flight=0;}
+   if(flight<=0){pose=null;airLock=0;}
+ }
+}
+}

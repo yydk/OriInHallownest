@@ -1,56 +1,76 @@
-# 小精灵 · Ori in Hallownest
+# 奥日×空洞
 
-以奥日的身姿探索初代《空洞骑士》。用精灵之刃迎击敌人，借一枚飞来的孢子猛击起跳，或在长椅上换一身颜色，再回到圣巢的雨中。
+以奥日的身姿探索初代《空洞骑士》。挥动精灵之刃，借飞来的孢子猛击起跳，在长椅上换一身颜色，再回到圣巢的雨中。
 
-**[下载 Windows 版](https://github.com/yydk/OriInHallownest/releases/latest)**　·　[报告问题](https://github.com/yydk/OriInHallownest/issues)
+**[下载 0.9.19 安装器](https://github.com/yydk/OriInHallownest/releases/download/v0.9.19/OriInHallownest-0.9.19-Setup-x64.exe)**　·　[最新发布与离线组件](https://github.com/yydk/OriInHallownest/releases/latest)　·　[历史版本](https://github.com/yydk/OriInHallownest/releases)　·　[反馈](https://github.com/yydk/OriInHallownest/issues)
 
-这是免费、非官方的中文 MOD。下载发布页 Assets 里的 `OriInHallownest-0.9.18-Windows-x64.zip`。GitHub 自动生成的 Source code 压缩包仅含仓库文档。
+免费中文 MOD。需要在电脑上安装 Steam 版《空洞骑士》和《精灵与萤火意志》。安装器会从本机提取素材并创建一份独立游戏副本。正常情况下只需下载一个 EXE，点击「一键安装」。
 
-**若《奥日》制作组提出要求，作者将及时删除此 MOD。**
+本版新增自动识别与手动选择游戏目录、社区组件离线安装，并修正正常退出后误报加载失败的问题。旧版发布和下载保留。
 
-## 0.9.18 的改动
+## 安装需求与版本
 
-- 两个本体版本共用一个下载包。启动时自动识别游戏版本、Unity 和接口，每次只加载一套实现。旧版沿用 0.9.17 的处理。
-- 新版调整了猛击、炮弹跳跃和锤子等动作的冲击效果，保留震动与沿地面的攻击。修正小骑士血量栏残留、精灵之色与精灵碎片页空白、获得亡者之怒时缺少背水一战提示的问题。
-- 新版重新启动后会刷新独立槽位。两版使用同一存档目录，路线、难度和移动手感保持不变。
+请在 Windows 10 / 11 64 位电脑上，用 Steam 安装并更新下列**两款游戏**。选择正式分支即可，不用降级。两款游戏可以在不同的盘上。
 
-**已经装了 0.9.17** 的玩家可以退出游戏，只替换 MOD 文件夹里的 `OriInHallownest.dll` 和 `portable.flag`，保留现有资源与个人设置。若同时更新了游戏本体，请先更换匹配的 API。
-
-新版已做部分流程试玩。通用包通过了两代运行库的加载检查，尚未从头到尾重玩。欢迎反馈具体场景。
-
-## 第一次安装
-
-需要自己安装 Windows 64 位初代《空洞骑士》和版本匹配的 Modding API。奥日运行资源已随包提供，无需在电脑上另装或启动《奥日与精灵意志》。推荐使用独立的游戏副本，先单独启用这个 MOD。
-
-| 游戏版本 | 引擎 | 需要安装的 Modding API |
+| 需要安装 | 已验证的 Steam Windows 版本 | 支持范围 |
 | --- | --- | --- |
-| 1.5.78.11833 | Unity 2020 | [API 77](https://github.com/hk-modding/api/releases/tag/1.5.78.11833-77) |
-| 1.5.12620 | Unity 6 | [API 78 预发布版](https://github.com/hk-modding/api/releases/tag/1.5.12620-78) |
+| [初代《空洞骑士》](https://store.steampowered.com/app/367520/) | 1.5.12620 · Build 22529139 · Unity 6000.0.61f1 | 从 1.5.12620、构建 22529139 起，面向后续兼容的 Unity 6 版本。不是《丝之歌》。 |
+| [《精灵与萤火意志》](https://store.steampowered.com/app/1057090/)（奥日 2） | Steam Build 5845748 · Unity 2018.4.24f1 | 以该 Steam 正式版为基线，后续版本需通过资源校验。不支持奥日 1 或奥日 2 的旧构建。 |
 
-需要 Windows x64 和 Direct3D 11。完整光效需要 Shader Model 5、至少 4 个同时渲染目标和 ARGBHalf 支持。尚未验证 Linux、Steam Deck 和 macOS。
+- **《空洞骑士》请使用干净的 Steam 本体。** 本版会复制一份游戏，在副本内安装 [Modding API 78](https://github.com/hk-modding/api/releases/tag/1.5.12620-78)（上游预发布版）。原目录已有其他 MOD 或 API 时，先备份原有环境，再准备干净本体。无需预装任何 MOD 工具。
+- **更高版本按兼容性检查。** 新版《空洞骑士》需有匹配游戏版本、带校验值的 Windows Modding API，游戏文件布局与运行接口也要兼容。新版奥日 2 需能生成匹配的资源。校验不通过时请等待适配，不要回退游戏。旧版《空洞骑士》1.5.78.11833、API 77 属于 [0.9.18 的历史支持范围](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.18)。
+- **设备与空间**　除两款游戏已有空间外，安装盘至少留 7 GiB，建议 10 GiB。需要 .NET Framework 4.8、Direct3D 11 和 Shader Model 5。完整光效需要至少 4 个同时渲染目标及 ARGBHalf 支持。
+- **平台**　以 Steam Windows x64 为准。未验证 Microsoft Store、Game Pass、GOG、Linux、Steam Deck、macOS 或与其他 MOD 混用。
 
-1. 退出游戏。找到含 `hollow_knight.exe` 的游戏文件夹。在 Steam 库右键游戏，选「管理 → 浏览本地文件」即可找到它。
-2. 已装匹配的 Modding API 就跳到下一步。第一次装 MOD 可用 [Lumafly](https://github.com/TheMulhima/Lumafly) 选择游戏目录并安装、启用匹配的 API。使用独立副本时确认工具选中了副本。先启动一次，确认 API 已加载，再退出游戏。
-3. 解压下载好的 ZIP。把整个 **OriInHallownest** 文件夹复制到游戏的 `hollow_knight_Data\Managed\Mods\` 中。保留里面的 `portable.flag` 和所有资源。
-4. 游戏标题和「选择存档」沿用原版样式。首次游玩时，打开「开始游戏」，选一个空槽。出现「成长路线」「全能力路线」「寻神者」就表示已加载。已有 MOD 存档可直接继续。
+## 一键安装
 
-正确的文件位置如下。
+1. 在 Steam 中完成两款游戏的下载和更新，关闭游戏。下载 [`OriInHallownest-0.9.19-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.19/OriInHallownest-0.9.19-Setup-x64.exe)。正常联网时只需要这个文件。
+2. 打开安装器。确认窗口里的两个游戏位置，选择有写入权限的本机英文目录。可以点「更改目录」换盘。为避免 Unity 和社区接口的路径问题，安装目标请用简短的英文和数字，放在 Steam 游戏目录以外。
+3. 点「一键安装」。安装器会自动取得社区组件，从本机奥日 2 提取所需资源，复制《空洞骑士》，再对副本进行完整校验。首次安装通常需要几分钟，复制和校验耗时取决于磁盘速度。安装过程中请保持两款游戏关闭。
+4. 完成后点「打开游戏目录」，双击 **`Play.exe`**。之后也从该入口启动。用 Steam 的原游戏按钮仍会启动原来那份游戏。首次进入「开始游戏」，选择一个空槽，看到「成长路线」「全能力路线」「寻神者」即可开始。
 
-```text
-hollow_knight_Data
-└─ Managed
-   └─ Mods
-      └─ OriInHallownest
-         ├─ OriInHallownest.dll
-         ├─ portable.flag
-         ├─ Moon45.native
-         ├─ ori.bin
-         └─ 其余随包文件
-```
+安装器自带所需运行环境，无需自己装 Python、Node.js、Unity 编辑器或音频工具。GitHub 自动生成的 `Source code` 供开发者使用。
 
-如果原本有进度的槽位显示为空，请先退出并保留存档和日志，不要在该槽新建游戏。如果选中空槽后只看到原版游戏模式，请返回并退出游戏。检查 API 是否加载、解压时是否多套了一层文件夹，以及下载的是否为 Windows 运行包。
+### 没找到游戏，怎样填写路径？
 
-新版建议使用全英文的游戏目录。如果进入标题前一直黑屏，请先检查 API 版本和路径。短暂出现的白色横条是 API 预加载进度条。
+**不需要知道 Steam 客户端装在哪里。** 两款游戏分别操作一次即可。
+
+1. 打开 Steam，点上方的「库」。在左侧游戏列表右键想查的游戏，选择「管理」→「浏览本地文件」。也可以打开游戏「属性」→「已安装文件」→「浏览」。
+2. Windows 会打开实际游戏目录。按 **Alt + D** 选中地址栏，再按 **Ctrl + C**。回到安装器，在对应一栏按 **Ctrl + V**。只缺一款就只填那一栏。
+3. 也可以点每栏右侧的「选择」，找到下面的程序。两条路径填好后点「一键安装」，安装器会继续核对版本。需要重新扫描时点「重新识别」。
+
+| 安装器中的栏位 | 打开文件夹后应看到 |
+| --- | --- |
+| 空洞骑士 | `hollow_knight.exe` 和 `hollow_knight_Data` |
+| 精灵与萤火意志 | `oriwotw.exe` 和 `oriwotw_Data` |
+
+请选**具体的游戏目录**，不要选 Steam 客户端目录、`steamapps` 或整个 `common`。若游戏正在更新、清单状态不完整或选错游戏，先在 Steam 等待更新完成，再点「重新识别」。没有可读清单时，手动路径仍需通过已验证版本的文件校验。
+
+### 网络受限或准备离线安装
+
+本次验证的两款游戏版本可以离线安装。先从本版发布页的 **Assets** 下载下面三个文件，放在**同一个文件夹**。两个 ZIP 保持原名，**不要解压**。然后运行 EXE。
+
+| 文件 | 用途 |
+| --- | --- |
+| [`OriInHallownest-0.9.19-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.19/OriInHallownest-0.9.19-Setup-x64.exe) | 一键安装器 |
+| [`moddingapi.v78.windows.zip`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.19/moddingapi.v78.windows.zip) | [空洞骑士社区接口原包](https://github.com/hk-modding/api/releases/tag/1.5.12620-78)，匹配 1.5.12620 |
+| [`vgmstream-win64.zip`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.19/vgmstream-win64.zip) | [vgmstream r2168 原包](https://github.com/vgmstream/vgmstream/releases/tag/r2168)，用于从本机奥日 2 解码音效 |
+
+安装器优先读取旁边同名的 ZIP，缺哪个才下载哪个。两个原包均按 SHA-256 核对，校验失败时请重新下载对应文件。若浏览器自动加了 `(1)`，请先确认文件来源和校验值，再恢复表中原名。更高版本的《空洞骑士》可能需要联网查询新版接口，不能套用旧接口。
+
+可选验证文件为 [`SHA256SUMS.txt`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.19/SHA256SUMS.txt)。在下载目录打开 PowerShell，执行 `Get-FileHash .\OriInHallownest-0.9.19-Setup-x64.exe -Algorithm SHA256` 可核对安装器。
+
+## 存档、设置和卸载
+
+- 0.9.19 会在选定位置新建 `OriHallownest-0.9.19\Game`。MOD 进度保存在 `Game\OriSaves`，使用独立的四个槽。初次安装是空白进度，不读取 Steam 原版存档，也不会自动导入旧版 MOD 存档。再次对同一目标安装时会检查已有文件，保留存档和个人设置。
+- **从 0.9.18 迁移**　关闭游戏，先备份 `%LOCALAPPDATA%\OriInHallownest\Saves` 和新目录 `Game\OriSaves`。在新目录为空时，可将旧 `Saves` 里面的 `Slot1` 至 `Slot4` 等目录复制进去，保留旧文件。不要把外层 `Saves` 再套一层。已有进度时不要合并、覆盖同名槽。若预期的存档没有出现，请先退出并保留日志，避免在该槽新建。
+- **按键与调参**　在 `Game\hollow_knight_Data\Managed\Mods\OriInHallownest` 内备份 `controls93.cfg`、`aim94.cfg`、`tuning.txt` 和 `damage.txt`（如有）。默认移动倍率 0.90，转向惯性 0.75，光剑间隔 60 ms。
+- **卸载**　退出游戏并备份上述进度与设置后，移除这次新建的 `OriHallownest-0.9.19` 独立目录即可。请保留两款 Steam 原游戏和其他版本的目录。
+
+- **旧版存档默认使用奥日难度。** 原「简单」「普通」继续全能力路线，并补齐奥日的能力、碎片和强化。原「困难」继续成长路线。想体验另一种组合，请选空槽开新档。
+- **进度和复活位置分开记录。** 拿到物品、打开近路或击败首领后，等事件完成，就可以从暂停菜单正常退出。下次继续时，已经获得的物品和完成的事件仍然有效。
+- 坐长椅会更新复活位置。继续游戏或死亡后通常回到最近的长椅，部分剧情会改用指定位置。比如打完收藏家再退出，重进后会回到复活点，收藏家仍然已被击败。
+- 结束游玩时，请从暂停菜单退出并等待主菜单出现。强制结束进程可能丢失尚未写盘的进度。清空某个槽会把该槽移入 `Archived`，方便误操作后找回。
 
 ## 新游戏有六种组合
 
@@ -117,20 +137,14 @@ hollow_knight_Data
 - **连续冲刺**　在冲刺收尾时挥剑，随后再次冲刺。空中冲刺次数仍有限制。
 - **炮弹切**　炮弹跳跃刚飞出时打开轮盘，用另一项未装备的技能替换炮弹跳跃。蹲跳起手、不按左右可以滑得更远。只交换已装备技能的键位会继续原来的飞行。
 
-## 存档、更新与卸载
+## 社区改造与反馈
 
-- 四个槽供「小精灵」单独使用。首次游玩请开新档，原版存档不会出现在这里，MOD 进度也不会写回原版。尚不支持导入原版进度或跨设备自动同步。
-- **旧版存档默认使用奥日难度。** 原「简单」「普通」继续全能力路线，并补齐奥日的能力、碎片和强化。原「困难」继续成长路线。想体验另一种组合，请选空槽开新档。
-- **进度和复活位置分开记录。** 拿到物品、打开近路或击败首领后，等事件完成，就可以从暂停菜单正常退出。下次继续时，已经获得的物品和完成的事件仍然有效。
-- 坐长椅会更新复活位置。继续游戏或死亡后通常回到最近的长椅，部分剧情会改用指定位置。比如打完收藏家再退出，重进后会回到复活点，收藏家仍然已被击败。
-- 结束游玩时，请从暂停菜单退出并等待主菜单出现。强制结束进程可能丢失尚未写盘的进度。清空某个槽会把该槽移入 `Archived`，方便误操作后找回。
-- 按 Win + R，输入 `%LOCALAPPDATA%\OriInHallownest\Saves` 即可找到独立存档。迁移到另一台电脑时，在游戏关闭期间备份整个 Saves 文件夹。
-- **已经装了 0.9.17** 的玩家可以退出游戏，只替换 MOD 文件夹里的 `OriInHallownest.dll` 和 `portable.flag`，保留现有资源与个人设置。若同时更新了游戏本体，请先更换匹配的 API。
-- 退出游戏后备份独立存档。更早版本更新时完整替换运行文件，保留自己修改过的 `controls93.cfg`、`aim94.cfg`、`tuning.txt` 和 `damage.txt`。
-- 卸载只需在游戏关闭时删除 `Mods\OriInHallownest` 文件夹。再次启动即可看到原版存档。Modding API 和其他模组仍会保留。重新装回此 MOD 后，原来的独立槽可以继续使用。
+这个项目免费提供，想给喜欢奥日和圣巢的朋友们抛砖引玉。欢迎 Fork、修改玩法、调整手感、制作和分享你更喜欢的版本。项目原创代码采用 [MIT 许可](https://github.com/yydk/OriInHallownest/blob/main/LICENSE)，请保留版权及许可声明。游戏、角色、原作素材与第三方组件各归原权利人，另见 [第三方说明](https://github.com/yydk/OriInHallownest/blob/main/THIRD_PARTY.md)。请勿分享整套游戏目录、提取出来的原作资源或个人存档。
 
-## 反馈
+安装器从玩家本机生成 19 个资源文件，包括角色、动作、音效、界面和使用本机贴图及着色器组装的特效。安装器保留特效编排、预渲染拾取特效和原生渲染桥。无需上传游戏文件和存档。
 
-请附上本体版本、Modding API 版本、区域、路线、难度和复现步骤。日志里搜索 `Ori 0.9.18`，`Legacy` 表示旧版，`Modern` 表示新版。分享前请移除个人路径和账号信息。
+[查看源码与编译说明](https://github.com/yydk/OriInHallownest/blob/main/DEVELOPMENT.md) · [报告问题](https://github.com/yydk/OriInHallownest/issues)
 
-本项目免费提供。仓库用于发布运行包、安装说明和问题跟踪。包中不含《空洞骑士》游戏本体及 Modding API。游戏名称及相关素材归各自权利人所有。
+- 安装日志在 `OriHallownest-0.9.19\Logs`，游戏日志在 `Game\OriLogs`。如需反馈，请附两款游戏版本、路线、难度、场景和复现步骤。分享前请隐藏个人路径与账号信息。
+- 标题前短暂的白条是 API 预加载进度。若一直黑屏，请检查安装目标是否为简短英文路径，以及社区接口与本体版本是否匹配。
+- 本项目为非官方 MOD。**若《奥日》制作组提出要求，作者将及时删除此 MOD。**

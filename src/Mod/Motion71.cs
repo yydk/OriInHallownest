@@ -1,0 +1,94 @@
+using UnityEngine;
+
+namespace OriHall {
+public partial class Bridge {
+ // A sequence of short reversals used to restart the turn, braking and idle
+ // clips faster than they could blend in. Keep a continuous step cycle while
+ // inputs alternate. Attack direction and motor input still change immediately.
+ int gaitSide71,look71;
+ float directionAt71=-10,crossAt71=-10,rapidUntil71=-10,heldSide71;
+ bool Rapid71{get{return Time.time<rapidUntil71;}}
+ void GroundInput71(bool ground){
+   if(!ground||swing!=null||dashTime>0||skill!=Skill.None||crouch||wallFace!=0){
+     gaitSide71=look71=0;rapidUntil71=directionAt71=crossAt71=-10;return;
+   }
+   float now=Time.time;
+   if(axis==0){if(now-crossAt71>.12f)rapidUntil71=-10;return;}
+   crossAt71=now;
+   if(axis!=gaitSide71){
+     if(gaitSide71!=0&&now-directionAt71<rig.Duration("RunTurn")+.06f){
+       rapidUntil71=now+.26f;turnTime=0;
+     }
+     gaitSide71=axis;directionAt71=now;heldSide71=0;
+   }
+   heldSide71+=Time.fixedDeltaTime;
+   if(!Rapid71||look71==0||heldSide71>=.075f&&axis*rb.velocity.x>0)look71=axis;
+ }
+ void GroundPose71(float speed,ref string key,ref float rate,ref bool loop,ref float clock,ref bool face){
+   bool busy=Rapid71;
+   if(busy&&look71!=0)face=look71>0;
+   // Pace hysteresis and phase continuity apply only between the three gaits.
+   string prev=rig.Current;
+   key=busy?"Jog":speed<(prev=="Walk"?4.6f:3.65f)?"Walk":speed>(prev=="Run"?8.05f:8.85f)?"Run":"Jog";
+   loop=true;
+   rate=Mathf.Clamp(speed/(key=="Run"?12.6f:key=="Jog"?7f:3.6f),busy?.72f:.60f,1.35f);
+   if(key!=prev&&(prev=="Walk"||prev=="Jog"||prev=="Run"))
+     clock=Mathf.Repeat(rig.CycleTime,1f)*rig.Duration(key);
+ }
+ // Bench motion is rendered relative to the real seat. Never move the player's
+ // physics body or change input lock, saving, or the bench's own state machine.
+ bool hop71;
+ float seatTime71;
+ float SeatLift71(){
+   if(!hop71||seatTime71>=.49f)return benchLift70;
+   float t=Mathf.Clamp01(seatTime71/.49f);
+   return Mathf.Lerp(-.16f,benchLift70,t)+.81f*4*t*(1-t);
+ }
+ void RestPose71(ref string key,ref float clock,ref bool loop){
+   float t=seatTime71;
+   if(hop71&&t<.47f){key="JumpIdle";clock=rig.Duration(key)*Mathf.Lerp(.06f,.92f,t/.47f);}
+   else if(hop71&&t<.78f){key="FallToCrouch";clock=t-.47f;}
+   else if(hop71&&t<6.8f){
+     key="Crouch";loop=true;
+     // Stay in the low, breathing portion of the native crouch cycle.
+     clock=rig.Duration(key)*(.225f+.128f*Mathf.Sin((t-.78f)*1.85f));
+   }
+   else{key="OriSleepLoop";loop=true;}
+ }
+ bool swordBrake71,shroomStep71;
+ static bool Spike71(Collider2D c){
+   if(c==null)return false;
+   var dmg=c.GetComponent<DamageHero>();
+   return dmg!=null&&dmg.isActiveAndEnabled&&dmg.hazardType==2&&dmg.damageDealt>0;
+ }
+ static bool HardBounce81(Collider2D c){
+   if(c.gameObject.layer!=11&&c.gameObject.layer!=17&&c.gameObject.layer!=19)return false;
+   if(c.GetComponentInParent<HealthManager>()!=null||(!Spike71(c)&&!HardSurface81(c)))return false;
+   var no=c.GetComponent<NonBouncer>();
+   return no==null||!no.active;
+ }
+ bool Aerial71(Move m){
+   return !hero.cState.onGround||m==airUp||m==poke||m==juggle||airMotion!=null;
+ }
+ void Refresh71(string source){
+   if(hitEnemy)return;
+   ResetMovement100();
+   chainHit=hitEnemy=true;airRestart=0;misses=0;
+ }
+ void SpikeCut71(Collider2D c,Move m,Bounds b,Vector2 foot){
+   var closest=c.ClosestPoint(b.center);
+   if(trailIndex!=4&&trailIndex!=6&&(closest.x-foot.x)*swordFace<-.54f)return;
+   if(!ClearLine(b.center,closest,c)||!struck.Add(c.GetInstanceID()))return;
+   SpikeSound80(c,closest);
+   if(NailListener81(c)){
+     float angle=m==poke?270f:m==upper||m==airUp?90f:swordFace>0?0f:180f;
+     NailContact81(c,closest,angle,SwordDamage81(1));
+   }
+   if(!Aerial71(m))return;
+   Refresh71("spikes");
+   if(m==poke){
+     var no=c.GetComponent<NonBouncer>();if(no==null||!no.active)bounced=true;
+   }
+ }
+}
+}

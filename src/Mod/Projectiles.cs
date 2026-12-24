@@ -1,0 +1,378 @@
+using System;
+using GlobalEnums;
+using System.Collections.Generic;
+using UnityEngine;
+namespace OriHall {
+public partial class Bridge {
+ sealed class Shot{
+    public Skill kind;
+    public Vector2 p,v,prev,offset;
+    public List<Pin> path;
+    public Target victim;
+    public int shotNumber;
+    public Vector2 bend;
+    public float ended;
+    public float turn,starScale=1;
+    public float power,age,life,radius=.17f*Size85,gravity,next,travel,spin,returnSpeed;
+    public bool explosive,charged,returning,alive=true,redirected,bolt;
+    public int hits,slot,salvo;
+    public bool fragment,split,linked,stopStar,fractures,remote,rapid;
+    public float disperseAt;
+    public bool mirror,piercing83;
+    public Target spinTarget;
+    public float gripEnd,again;
+    public GameObject original;public Rigidbody2D body;public Returned86 transfer86;
+    public HashSet<int> touched=new HashSet<int>();
+ }
+ sealed class Burn {public HealthManager hp;public float end,next,step,power;}
+ readonly List<Shot> shots=new List<Shot>(48);
+ readonly List<Burn> burning=new List<Burn>(32);
+ readonly Collider2D[] areaBuffer=new Collider2D[160];
+ readonly HashSet<int> areaSet=new HashSet<int>();
+ readonly RaycastHit2D[] sweepBuffer=new RaycastHit2D[96];
+ GameObject powerSource;
+ Shot NewShot(Skill s,Vector2 p,Vector2 v,float dmg,float life){
+   Shot a=new Shot{kind=s,p=p,prev=p,v=v,power=dmg,life=life};
+   shots.Add(a);return a;
+ }
+ int CountSkill(Skill s){
+   int count=0;for(int i=0;i<shots.Count;i++)if(shots[i].alive&&shots[i].kind==s&&!shots[i].bolt&&!shots[i].fragment)count++;return count;
+ }
+ bool ExplodeEarlier(){
+   // Only a parent accepts the second edge. A fast double tap can wait
+   // for the original manual-detonation window, never for the throw CD.
+   bool yes=false;
+   for(int i=shots.Count-1;i>=0;i--){
+     var a=shots[i];
+     if(a.kind!=Skill.Burst||a.fragment||!a.alive)continue;
+     a.remote=true;yes=true;
+     if(a.age>=Wisp.RemoteDelay)EndShot(a,true);
+   }
+   return yes;
+ }
+ void Ignite(HealthManager hp,bool blaze){
+   if(hp==null||hp.hp<=0)return;
+   Burn found=null;
+   for(int i=0;i<burning.Count;i++)if(burning[i].hp==hp){found=burning[i];break;}
+   if(found==null){found=new Burn{hp=hp};burning.Add(found);}
+   found.end=Time.time+(blaze?Wisp.BurnLength:Wisp.FireDuration);
+   found.step=blaze?Wisp.BurnStep:Wisp.FireInterval;found.next=Time.time+found.step;
+   found.power=blaze?Wisp.Burn:Wisp.Fire;
+ }
+ bool HitSkill(HealthManager hp,Vector2 from,Vector2 point,float damage,Skill s,Vector2 dir,bool tick=false,bool burstChain=false,Hit81? channel=null){
+   if(damage<=0||!CombatActive80(hp))return false;
+   if(powerSource==null){
+    powerSource=new GameObject("Ori | spirit attack");powerSource.transform.SetParent(transform,false);
+    powerSource.layer=bladeSource.layer;
+   }
+   bool melee=s==Skill.Smash;
+   powerSource.transform.position=new Vector3(from.x,from.y,hero.transform.position.z);
+   int initial=hp.hp;
+   int amount=SkillDamage81(s,damage,tick,damage,channel,hp);
+   float rotation=Mathf.Repeat(Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg,360);
+   HitInstance hit=new HitInstance{Source=powerSource,// Keep hammer contact, recoil, upgrades and energy gain. Use the game's
+      // spell channel on shielded targets, without ignoring invulnerability.
+      AttackType=melee&&!hp.CompareTag("Spell Vulnerable")?AttackTypes.Nail:AttackTypes.Spell,
+      DamageDealt=amount,Direction=rotation,Multiplier=1f,MagnitudeMultiplier=tick?0:melee?1.25f*Heavy83:s==Skill.Bash?BashForce71(hp):.65f,
+      // HK still checks the existing hit timer and directional blocks in Hit().
+      // A turret bolt or periodic tick is consumed once. Do not give this
+      // victim a fresh 200 ms lockout that swallows the next shot or attack.
+      CircleDirection=false,IgnoreInvulnerable=tick||s==Skill.Sentry||burstChain};
+   // A lethal hit normally asks the HK death emitter for a second freeze.
+   // Suppress only this enemy's synchronous request while resolving Blaze.
+   var death=s==Skill.Blaze&&NormalEnemy(hp)?hp.GetComponent<EnemyDeathEffects>():null;
+   bool killFreeze=death!=null&&death.doKillFreeze;
+   if(killFreeze)death.doKillFreeze=false;
+   Skill previousZote105=zoteHit105;
+   if(hp==spar89)zoteHit105=s;
+   try{
+     int finishing=WoundHits103(hp);string phase104=FinalPhase104(hp);
+     if(!Deliver(hp.gameObject,hit)||hp!=null&&hp.hp>=initial&&(finishing<0||finishing==WoundHits103(hp))&&(phase104==null||phase104==FinalPhase104(hp)))return false;
+   }finally{zoteHit105=previousZote105;if(killFreeze&&death!=null)death.doKillFreeze=true;}
+   if(melee){Harvest();if(!hero.cState.onGround){doubleSpent=dashSpent=false;dashCD=0;ResetAirCombo();}}
+   if(!tick&&(s==Skill.Blaze||s==Skill.Burst))Ignite(hp,s==Skill.Blaze);
+   StrikeAudio(point,s,tick);
+   if(!tick)HitFeedback(point,s);
+   // MeleeComboMoveHammerSimple.DamageEffectProvider -> FindVFX(1000).
+   // Stomp and its shock waves carry their own impact.
+   if(melee&&lumina.MoonOn&&skill==Skill.Smash&&!(hammerDown&&castAir)){
+     Vector2 center=hp!=null?(Vector2)hp.transform.position:point;
+     Vector2 at=Vector2.MoveTowards(point,center,Source62.HammerHitTowardCenter*Unit);
+     RangeBurst(6026,at,JumpUnit85,1.25f,1,Angle44(dir));
+   }
+   if(!tick)StartImpact(point,s);
+   else if(OriginalLight(s))RangeBurst(s==Skill.Flash?3610:2649,point,s==Skill.Flash?.51f:.45f,.24f,.75f);
+   else lumina.Burst(point,5,Tint(s),3,.32f);
+   return true;
+ }
+ void StartImpact(Vector2 p,Skill s){
+   if(s==Skill.Burst)RangeBurst(2649,p,.65f,.27f);
+   if(s==Skill.Flash)RangeBurst(3610,p,.87f,.36f);
+   Pulse(p,s==Skill.Smash?2.7f:1.35f,.205f,s,s==Skill.Smash?19:9);
+ }
+ int Area(Vector2 pos,float radius,float dmg,Skill s,HashSet<int> set,bool tick=false,bool burstChain=false,Hit81? channel=null){
+   if(set==null){areaSet.Clear();set=areaSet;}
+   if(s==Skill.Smash&&Has(44))ParryNear(pos,radius);
+   int count=Physics2D.OverlapCircleNonAlloc(pos,radius,areaBuffer);
+   int n=0;
+   for(int i=0;i<count;i++){
+    var c=areaBuffer[i];if(c==null||c.gameObject.layer==13)continue;
+    if(s==Skill.Smash&&skill==Skill.Smash&&set==smashed){
+      if(FinalStrike87(c))return n+1;
+      if(HammerScenery81(c,dmg))continue;
+    }
+    if(c.gameObject.layer==8)continue;
+    var hp=HitBody70(c);if(hp==null)continue;
+    int id=hp.GetInstanceID();if(set.Contains(id))continue;
+    Vector2 pt=c.ClosestPoint(pos);
+    // Enemy contacts follow the visible volume, even across a step.
+    // Destructible scenery remains on its own side of solid geometry.
+    if(s==Skill.Arc&&hp.IsInvincible&&hp.name.StartsWith("Blocker"))continue;
+    if((s==Skill.Arc||c.gameObject.layer==(int)PhysLayers.INTERACTIVE_OBJECT)&&!ClearLine(pos,pt,c))continue;
+    set.Add(id);
+    Vector2 dir=(Vector2)c.bounds.center-pos;
+    if(s==Skill.Smash)dir=hammerUp?Vector2.up:hammerDown?Vector2.down:Forward;
+    if(HitSkill(hp,pos,pt,dmg,s,dir,tick,burstChain,channel))n++;
+   }
+   return n;
+ }
+ void Wind(Vector2 from,Vector2 forward){
+   RangeBurst(6881,from+forward*.43f,.73f,.945f,.98f,0,forward.x);
+   int n=Physics2D.OverlapCircleNonAlloc(from,10*Unit,targets);areaSet.Clear();
+   for(int i=0;i<n;i++){
+     var c=targets[i];if(c==null||c.gameObject.layer==13||c.gameObject.layer==8)continue;
+     Vector2 d=(Vector2)c.bounds.center-from;float dist=d.magnitude;
+     if(Vector2.Dot(d.normalized,forward)<.48f)continue;
+     bool spring;var hp=c.GetComponentInParent<HealthManager>();var projectile=HostileShot(c,hp,out spring);
+     if(spring)continue;
+     if(projectile!=null){
+       if(!areaSet.Add(projectile.GetInstanceID()))continue;
+       Redirect(projectile,c,forward);
+     }else if(hp!=null&&HitBody70(c)==hp&&areaSet.Add(hp.GetInstanceID()))
+       Push(hp,forward+Vector2.up*.27f,SourceCurves.At(windStrength,dist/Unit));
+     else continue;
+     AtSound("oriLeafKnockback_Play",c.ClosestPoint(from),.22f,.18f);
+     RangeBurst(5776,c.ClosestPoint(from),.87f,.33f,.9f,0,forward.x);
+   }
+   for(int i=0;i<shots.Count;i++){
+    var a=shots[i];if(a.alive&&a.kind==Skill.Burst&&(a.p-from).sqrMagnitude<100&&Vector2.Dot((a.p-from).normalized,forward)>.48f)a.v=forward*26+Vector2.up*9;
+   }
+   for(int k=0;k<4;k++)Pulse(from+forward*(1.4f*k+.8f),1.8f+k*.55f,.25f+k*.064f,Skill.Flap,9);
+ }
+ Vector2 Nearest(Vector2 from,float max,Vector2 forward,float cosine){
+   int n=Physics2D.OverlapCircleNonAlloc(from,max,targets);
+   float best=max*max;Vector2 result=Vector2.zero;
+   for(int i=0;i<n;i++){
+     var c=targets[i];if(c==null||c.gameObject.layer==13||c.gameObject.layer==8)continue;
+     var hp=HitBody70(c);if(hp==null)continue;
+     Vector2 d=(Vector2)c.bounds.center-from;
+     if(d.sqrMagnitude>=best||Vector2.Dot(forward,d.normalized)<cosine||!ClearLine(from,c.bounds.center,c))continue;
+     best=d.sqrMagnitude;result=d;
+   }
+   return result;
+ }
+ void SentryTick(Shot a){
+   if(a.age>=a.life){EndShot(a,true);return;}
+   if(a.age>=a.life-Wisp.Warning&&a.age-Time.fixedDeltaTime<a.life-Wisp.Warning)AtSound("spiritSentryEndAntic",a.p,.22f);
+   a.p=a.offset+new Vector2(.065f*Mathf.Sin(a.age*3.2f),.105f*Mathf.Sin(a.age*5));
+   if(a.age<a.next)return;
+   var target=SentryTarget(a.p);
+   a.next=a.age+.08f;if(target==null)return;
+   ShootBolt(a,target);
+   if(++a.salvo>=Wisp.Shots){a.salvo=0;a.next=a.age+Wisp.BurstDelay/SentryRate;}else a.next=a.age+Wisp.ShotDelay/SentryRate;
+   if(OriginalLight(a.kind))RangeBurst(2612,a.p,.62f,.13f,.75f);else lumina.Burst(a.p,4,Tint(a.kind),4,.27f);
+ }
+ void ReturnStar(Shot s){
+   if(s.returning)return;s.returning=true;s.touched.Clear();s.returnSpeed=0;
+ }
+ void StarTick(Shot s,float dt){
+   float progress=Mathf.Clamp01(s.travel/(Wisp.StarDistance*Unit));
+   bool holdAtEnd=progress>=1f&&s.age>=Wisp.StarHold&&Held(s.slot);
+   bool stay=starPlus&&(s.stopStar||holdAtEnd)&&s.spin<Wisp.SpinTime&&!s.returning;
+   s.turn=Mathf.Repeat(s.turn+dt*Mathf.Deg2Rad*(stay?Wisp.HeldSpin:Wisp.Spin),Mathf.PI*2);
+   s.starScale=Mathf.MoveTowards(s.starScale,stay?2:1,dt*(stay?20:8));
+   if(!s.returning&&(progress>=1||s.stopStar)){
+     if(stay){
+       if(s.spin==0){AtSound("oriWeaponChakramSpinInPlace",s.p,.32f);RangeBurst(3463,s.p,.35f,.27f,.64f);}
+       s.spin+=dt;
+       if(s.spin>=s.next){s.touched.Clear();s.next=s.spin+.22f;}
+       var d=Nearest(s.p,Wisp.StarNear*Unit,Vector2.zero,-1);
+       Vector2 goal=d.sqrMagnitude>.04f?Vector2.ClampMagnitude(d/dt,Wisp.FollowSpeed*Unit):Vector2.zero;
+       s.v=Vector2.MoveTowards(s.v,goal,dt*(goal.sqrMagnitude>.01f?200f:100f));
+     }else ReturnStar(s);
+   }else if(!s.returning){
+     Vector2 n=s.v.normalized;
+     var near=Nearest(s.p,Wisp.StarDistance*Unit,n,Mathf.Cos(Wisp.StarCone*Mathf.Deg2Rad));
+     if(near.sqrMagnitude>.0001f)n=Vector2.Lerp(n,near.normalized,Wisp.StarTurn*dt).normalized;
+     s.v=n*Wisp.StarSpeed*Unit*SourceCurves.At(starVelocity,progress);
+   }
+   if(!s.returning)return;
+   var to=Center-s.p;s.returnSpeed=Mathf.Min(Wisp.ReturnTop*Size85,s.returnSpeed+dt*Wisp.ReturnAccel*Size85);
+   if(to.magnitude<=.64f*Size85+s.returnSpeed*dt){
+    Cue("oriWeaponChakramCatch",.33f);s.alive=false;RangeBurst(7226,Center,1.18f,.42f);Pulse(Center,1.4f,.24f,s.kind,10);
+    if(skill==Skill.None&&swing==null&&flight<=0&&dashTime<=0&&Mathf.Abs(rb.velocity.x)<1){
+     skill=Skill.Star;skillSlot=s.slot;castReleased=skillFired=true;castTime=0;castEnd=.29f;catching=true;
+    }return;
+   }
+   s.v=to.normalized*s.returnSpeed;
+ }
+ void ShotTick(Shot a,float dt){
+   a.prev=a.p;a.age+=dt;
+   if(a.kind==Skill.Edge){TickElegy83(a,dt);return;}
+   if(a.kind==Skill.Sentry&&!a.bolt){SentryTick(a);return;}
+   if(a.kind==Skill.Star||a.kind==Skill.Burst||a.kind==Skill.Arc||a.bolt){
+     if(a.path==null)a.path=new List<Pin>(32);
+     while(a.path.Count>0&&a.age-a.path[0].time>.39f)a.path.RemoveAt(0);
+     a.path.Add(new Pin{p=a.p,time=a.age-dt});
+     if(a.kind==Skill.Star){if(SpinOnEnemy(a,dt))return;StarTick(a,dt);if(!a.alive)return;}
+   }
+   if(a.kind==Skill.Bash&&(!a.original||!a.original.activeInHierarchy||a.transfer86&&!a.transfer86.owned)){
+     a.original=null;a.body=null;a.alive=false;return;
+   }
+   if(a.bolt){BoltTick(a,dt);return;}
+   a.v.y-=a.gravity*dt;
+   var d=a.v*dt;
+   float distance=d.magnitude;Vector2 dir=distance>.0001f?d/distance:Vector2.up;
+   bool disperse=a.disperseAt>0&&a.age>=a.disperseAt;
+   if(disperse){distance*=Mathf.Clamp01(1-(a.age-a.disperseAt)/dt);d=dir*distance;}
+   Vector2 end=a.p+d;
+   int n=Physics2D.CircleCastNonAlloc(a.p,a.radius,dir,sweepBuffer,Mathf.Max(distance,.003f));
+   float stop=distance+.01f;bool blocked=false;Collider2D wall88=null;
+   for(int i=0;i<n;i++){
+     var hit=sweepBuffer[i];if(hit.collider==null||hit.collider.isTrigger||hit.collider.gameObject.layer!=8)continue;
+     if(a.kind==Skill.Arc&&OpenBody88(hit.collider)!=null)continue;
+     if(hit.distance<stop){
+       wall88=hit.collider;stop=hit.distance;blocked=true;end=a.p+dir*stop;
+     }
+   }
+   HealthManager victim=null;Vector2 contact=end;
+   for(int i=0;i<n;i++){
+     var hit=sweepBuffer[i];var c=hit.collider;
+     if(c==null||c.gameObject.layer==8||c.gameObject.layer==13||hit.distance>stop||blocked&&hit.distance>=stop)continue;
+     var hp=HitBody70(c);
+     if(hp==null||hp.gameObject==a.original||a.touched.Contains(hp.GetInstanceID()))continue;
+     bool elder=a.kind==Skill.Arc&&hp.name.StartsWith("Blocker")&&FSMUtility.LocateFSM(hp.gameObject,"Blocker Control");
+     if(elder&&hp.IsInvincible)continue;
+     if(!elder&&(a.kind==Skill.Arc||a.kind==Skill.Star)&&!ClearLine(a.p,c.ClosestPoint(a.p+dir*hit.distance),c))continue;
+     if(a.kind==Skill.Arc&&a.piercing83&&c.gameObject.layer!=(int)PhysLayers.INTERACTIVE_OBJECT){
+       // stop is the nearest solid terrain, found before looking at enemies.
+       // An arrow may meet multiple hurtboxes on a single physics tick.
+       ArrowPass83(a,hp,c.ClosestPoint(a.p+dir*hit.distance),dir);
+       continue;
+     }
+     if(a.kind==Skill.Star){
+       a.touched.Add(hp.GetInstanceID());
+       var damage=a.hits==0?Wisp.Star1:a.hits==1?Wisp.Star2:a.hits==2?Wisp.Star3:Wisp.Star4;
+       if(HitSkill(hp,a.p,hit.point,damage,Skill.Star,dir)){
+         a.hits++;
+         if(!a.returning&&a.spin==0&&hp!=null&&hp.hp>0&&a.hits==1){CatchEnemy(a,hp,c,hit.point);return;}
+         if(hp==null||hp.hp<=0)RangeBurst(3464,hit.point,.55f,.41f);
+         else RangeBurst(7226,hit.point,.63f,.22f);
+       }
+       continue;
+     }
+     stop=hit.distance;victim=hp;contact=c.ClosestPoint(a.p+dir*stop);end=a.p+dir*stop;
+   }
+   if(a.kind==Skill.Arc&&victim==null&&blocked)WoodHit88(Plank88(wall88),end,dir,true);
+   a.travel+=Vector2.Distance(a.p,end);a.p=end;
+   if(a.kind==Skill.Star&&blocked){
+     if(!a.returning){
+       AtSound("oriWeaponChakramHit.oriHitBlocked",end,.28f);
+       RangeBurst(7226,end,1,.31f);
+       ReturnStar(a);
+     }else EndShot(a,false);
+     return;
+   }
+   if(a.kind==Skill.Spike&&!lumina.MoonOn)SpearStreak(a.prev,end);
+   if(a.kind==Skill.Bash&&a.original!=null){
+     var pos=a.p+a.offset;
+     if(a.body!=null&&!a.transfer86){a.body.velocity=a.v;a.body.position=pos;}
+     else a.original.transform.position=new Vector3(pos.x,pos.y,a.original.transform.position.z);
+   }
+   if(victim!=null&&a.kind!=Skill.Burst){
+     a.touched.Add(victim.GetInstanceID());
+     if(a.kind==Skill.Arc&&a.split)CollectArrow(a,victim,contact,dir);
+     else if(HitSkill(victim,a.prev,contact,a.power,a.kind,dir,false,false,a.kind==Skill.Bash?(Hit81?)Hit81.ReturnShot:null)){a.hits++;if(a.kind==Skill.Arc&&a.linked)ArcJump(victim,contact,a.power);}
+   }
+   if(a.remote&&a.age+.00001f>=Wisp.RemoteDelay){EndShot(a,true);return;}
+   if(disperse&&victim==null&&!blocked){
+     EndShot(a,false);
+     if(lumina.MoonOn)RangeBurst(5207,a.p,.43f,.31f,.88f,Angle44(a.v));
+     else BurstAt(a.p,Skill.Arc,.85f,.18f);
+     return;}
+   if(blocked||victim!=null||a.age>=a.life){EndShot(a,!a.piercing83||blocked||victim!=null);return;}
+   if(a.travel>85){EndShot(a,false);return;}
+   if(!OriginalLight(a.kind))lumina.Burst(a.p,a.kind==Skill.Spike?5:a.bolt?1:2,Tint(a.kind),1.75f,.24f);
+ }
+ void EndShot(Shot a,bool effect){
+   if(!a.alive)return;a.alive=false;KeepTrail(a);
+   if(a.transfer86)DropReturn86(a,effect);
+   if(a.kind==Skill.Bash&&a.original!=null){
+     if(a.body!=null)a.body.velocity=a.v;
+     deflected.RemoveAll(entry=>entry.go==a.original);
+     // Only retire a confirmed hostile projectile, never a boss, a fixed hazard or an enemy.
+     if(a.original.GetComponentInParent<HealthManager>()==null&&a.original.GetComponentInChildren<HealthManager>()==null&&Missile70(Object70(a.original.name))&&a.original.activeInHierarchy){
+       // ObjectPool.Recycle destroys unpooled objects. Reusable scene shots
+       // such as HiveKnightStinger need to stay around for the next volley.
+       if(ObjectPool.IsSpawned(a.original))a.original.Recycle();
+       else a.original.SetActive(false);
+     }
+   }
+   if(!effect)return;
+   if(a.kind==Skill.Arc&&a.piercing83)AtSound("oriBowArrowHit.oriHitSurface",a.p,.4f);
+   else if(a.bolt||a.hits>0||a.age<a.life||a.kind==Skill.Spike||a.kind==Skill.Burst||a.kind==Skill.Sentry&&!a.bolt)ShotAudio(a);
+   float r=1.25f;
+   if(a.kind==Skill.Burst){
+     if(a.charged&&!a.fragment)BurstFlukes83(a.p,a.v,false);
+     if(a.fractures||a.fragment)GrenadeBurst(a);
+     else{
+       r=(a.charged||a.redirected?4.5f:2.8f)*Unit;
+       Area(a.p,r,a.power,a.kind,null);
+     }
+   }
+   else if(a.kind==Skill.Arc&&a.charged&&!a.split){r=2.4f*Size85;Area(a.p,r,Wisp.Arrow,a.kind,a.touched);}
+   else if(a.kind==Skill.Spike){
+      bolts.Clear();
+      r=(a.explosive?3.9f*SpearExpansion:1.08f)*Size85;
+      if(a.explosive){
+        Area(a.p,r,Wisp.Spike*.45f,a.kind,a.touched);
+        if(!lumina.MoonOn)BurstAt(a.p,Skill.Spike,3.95f*SpearExpansion*Size85,.42f);
+      }
+   }
+   else if(a.kind==Skill.Sentry&&!a.bolt)r=2.4f;
+   if(!a.fragment)ShotFeedback(a);
+   if(OriginalLight(a.kind))HitSpell(a);
+   else Pulse(a.p,r,.32f,a.kind,r>2?23:7);
+ }
+ void WorldTick(float dt,bool ground){
+   if(ground||wallFace!=0){launchUsed=false;upperSpent=false;}
+   TickImpact(dt);TickShards(dt);TickGrenades();
+   for(int i=fadingTrails.Count-1;i>=0;i--)if(TrailFade(fadingTrails[i])<=0)fadingTrails.RemoveAt(i);
+   for(int i=deflected.Count-1;i>=0;i--)if(deflected[i].go==null||!deflected[i].go.activeInHierarchy||deflected[i].until<Time.time)deflected.RemoveAt(i);
+   if(flash){
+     energy=Mathf.Max(0,energy-Wisp.GlowDrain*CostFactor*dt);
+     if(Training)energy=pool;
+     if(energy<=0)CloseGlow();
+     else if(openingFlash){
+       Area(Center,FlashReach*GlowRadiusAt(Time.time),Wisp.Glow,Skill.Flash,openingHits);
+       if(Time.time-flashOn>=.25f){openingFlash=false;openingHits.Clear();}
+     }
+     else if(Time.time>=pulseAt){
+       pulseAt=Time.time+Wisp.GlowRate;Area(Center,FlashReach*GlowRadiusAt(Time.time),Wisp.GlowTick,Skill.Flash,null,true);
+       Pulse(Center,FlashReach*GlowRadiusAt(Time.time),.74f,Skill.Flash,10);
+     }
+   }
+   for(int i=burning.Count-1;i>=0;i--){
+     var b=burning[i];
+     if(b.hp==null||b.hp.hp<=0||!b.hp.gameObject.activeInHierarchy||Time.time>b.end+.015f){burning.RemoveAt(i);continue;}
+     if(Time.time>=b.next){b.next+=b.step;Vector2 p=b.hp.transform.position;HitSkill(b.hp,p,p,b.power,Skill.Blaze,Vector2.up,true);}
+   }
+   for(int i=shots.Count-1;i>=0;i--){
+     var a=shots[i];
+     try{if(a.alive)ShotTick(a,dt);}catch(Exception e){a.alive=false;DropReturn86(a);if(kitWarn++<5)Note("isolated projectile "+e.Message);}
+     if(!a.alive)shots.RemoveAt(i);
+   }
+   for(int i=rings.Count-1;i>=0;i--)if(Time.time-rings[i].start>rings[i].life)rings.RemoveAt(i);
+ }
+}
+}
