@@ -4,7 +4,7 @@
 
 **[下载 Windows 版](https://github.com/yydk/OriInHallownest/releases/latest)**　·　[报告问题](https://github.com/yydk/OriInHallownest/issues)
 
-这是免费、非官方的中文 MOD。下载发布页 Assets 里的 `OriInHallownest-0.9.12-Windows-x64.zip`。GitHub 自动生成的 Source code 压缩包仅含仓库文档。
+这是免费、非官方的中文 MOD。下载发布页 Assets 里的 `OriInHallownest-0.9.13-Windows-x64.zip`。GitHub 自动生成的 Source code 压缩包仅含仓库文档。
 
 ## 第一次安装
 
@@ -20,7 +20,7 @@
 1. 退出游戏。找到含 `hollow_knight.exe` 的游戏文件夹。在 Steam 库右键游戏，选「管理 → 浏览本地文件」即可找到它。
 2. 已装匹配的 Modding API 就跳到下一步。第一次装 MOD 可用 [Lumafly](https://github.com/TheMulhima/Lumafly) 选择游戏目录并安装、启用匹配的 API。使用独立副本时确认工具选中了副本。先启动一次，确认 API 已加载，再退出游戏。
 3. 解压下载好的 ZIP。把整个 **OriInHallownest** 文件夹复制到游戏的 `hollow_knight_Data\Managed\Mods\` 中。保留里面的 `portable.flag` 和所有资源。
-4. 正常打开游戏，标题下方出现「小精灵」就安装成功了。选「开始游戏 → 新游戏 → 模式」。**第一次出门，请先找到长椅坐下，等保存提示出现后再退出。**
+4. 正常打开游戏，标题下方出现「小精灵」就安装成功了。选「开始游戏 → 新游戏 → 模式」。已有「小精灵」存档的玩家可以直接继续。
 
 正确的文件位置如下。
 
@@ -66,9 +66,11 @@ hollow_knight_Data
 ## 存档、更新与卸载
 
 - 四个槽供「小精灵」单独使用。首次游玩请开新档，原版存档不会出现在这里，MOD 进度也不会写回原版。尚不支持导入原版进度或跨设备自动同步。
-- 进度以最近一次长椅保存为准。直接退出时，离开长椅后的探索可能丢失。清空某个槽会把该槽移入 `Archived`，方便误操作后找回。
+- **进度和复活位置分开记录。** 拿到物品、打开近路或击败首领后，等事件完成，就可以从暂停菜单正常退出。下次继续时，已经获得的物品和完成的事件仍然有效。
+- 坐长椅会更新复活位置。继续游戏或死亡后通常回到最近的长椅，部分剧情会改用指定位置。比如打完收藏家再退出，重进后会回到复活点，收藏家仍然已被击败。
+- 结束游玩时，请从暂停菜单退出并等待主菜单出现。强制结束进程可能丢失尚未写盘的进度。清空某个槽会把该槽移入 `Archived`，方便误操作后找回。
 - 按 Win + R，输入 `%LOCALAPPDATA%\OriInHallownest\Saves` 即可找到独立存档。迁移到另一台电脑时，在游戏关闭期间备份整个 Saves 文件夹。
-- 更新时退出游戏，替换 `Mods\OriInHallownest`。想沿用按键和瞄准设置时，可先保留 `controls93.cfg` 和 `aim94.cfg`。
+- 更新前先退出游戏，保留自定义的 `controls93.cfg`、`aim94.cfg` 和 `tuning.txt`，再用新版完整替换 `Mods\OriInHallownest` 中的运行文件。0.9.13 同时更新了渲染器和资源包，单独更换 DLL 会导致演出异常。
 - 卸载只需在游戏关闭时删除 `Mods\OriInHallownest` 文件夹。再次启动即可看到原版存档。Modding API 和其他模组仍会保留。重新装回此 MOD 后，原来的独立槽可以继续使用。
 
 ## 反馈
