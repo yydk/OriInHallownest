@@ -61,7 +61,7 @@ sealed partial class Setup {
    }
   }
   File.Copy(Safe(Engine,"runtime.json"),LogId+"-extraction.json",false);
-  Write("Reconstructed 19 runtime assets ("+Extracted+" bytes), checked against 0.9.20.");
+  Write("Reconstructed 19 runtime assets ("+Extracted+" bytes), checked against 0.9.21.");
  }
  void CopyStock(){
   NoGame();
@@ -109,6 +109,24 @@ sealed partial class Setup {
   if(fresh)Require(!Directory.EnumerateFileSystemEntries(Safe(root,"OriSaves")).Any(),"新存档目录异常。");
   Write("Verified files="+count+", SHA256="+hashed+", all 21 assets matched; full="+full);
  }
+ // The starter belongs to the player as soon as the new directory goes live.
+ // Keep it out of installation.tsv and launch.tsv so it can change or be deleted.
+ static void SeedPalace(string freshRoot){
+  Real(freshRoot);
+  string saves=Safe(freshRoot,"OriSaves");
+  Real(saves);
+  Require(!Directory.EnumerateFileSystemEntries(saves).Any(),"新存档目录已被占用，已停止写入。");
+  string slot=Safe(saves,"Slot4");
+  Directory.CreateDirectory(slot);Real(slot);
+  string file=Safe(slot,"bench.json");
+  using(var input=Resource("WhitePalace"))
+  using(var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+   input.CopyTo(output);
+   Require(output.Position==input.Length,"白宫存档写入不完整。");
+  }
+  Real(file);
+  Require(Hash(file)=="7666c6474a989a2b23055b380574dbb4d290e18850f9f26e1a0eb30a9236c2e4","白宫存档校验失败。");
+ }
  void DeleteTransient(string dir){
   string path=Path.GetFullPath(dir);
   if(path!=Path.Combine(Base,".tmp-"+token)&&path!=Path.Combine(Base,".stage-"+token))throw new IOException("无效临时目录");
@@ -128,7 +146,7 @@ sealed partial class Setup {
   try{DeleteTransient(dir);}catch(Exception e){Write("临时目录保留 "+dir+" "+e.Message);}
  }
  public void Run(string action){
-  using(var mutex=new Mutex(false,@"Local\OriHallownest_0920_Install")){
+  using(var mutex=new Mutex(false,@"Local\OriHallownest_0921_Install")){
    bool locked=false;
    try{
     try{locked=mutex.WaitOne(0);}catch(AbandonedMutexException){locked=true;}
@@ -160,6 +178,8 @@ sealed partial class Setup {
     Timed("finish",98,"正在完成安装",delegate{
      NoGame();Real(Base);Real(stage);
      Require(!File.Exists(Final)&&!Directory.Exists(Final),"目标目录出现变动，保留原有内容。");
+     SeedPalace(stage);
+     Write("Fresh MOD profile only: OriSaves/Slot4/bench.json verified.");
      Directory.Move(stage,Final);stage=null;
      Clean(scratch);scratch=null;
     });
@@ -174,7 +194,7 @@ sealed partial class Setup {
   Times["total"]=total;
   if(LastLog==null)return;
   var journal=new {
-   success=ok, mode=Mode, setup="0.9.20", steamLibraries=Libraries, hollowKnight=Hollow, wotw=Ori,
+   success=ok, mode=Mode, setup="0.9.21", steamLibraries=Libraries, hollowKnight=Hollow, wotw=Ori,
    destination=Final, generatedBytes=Mode=="install"&&ok?Extracted:0, seconds=Times, gameStarted=false
   };
   File.WriteAllText(LogId+".json",new JavaScriptSerializer().Serialize(journal),new UTF8Encoding(false));

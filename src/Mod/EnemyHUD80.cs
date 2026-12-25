@@ -17,7 +17,7 @@ public partial class Bridge {
  readonly Dictionary<HealthManager,Meter80> health80=new Dictionary<HealthManager,Meter80>();
  readonly List<Meter80> all80=new List<Meter80>(),near80=new List<Meter80>();
  readonly Rect[] placed80=new Rect[32];
- int barMode80=2;
+ int barMode80=0;
  float scan80;
  void Register80(HealthManager h){
    if(h==null||health80.ContainsKey(h)||!enabledOri)return;
