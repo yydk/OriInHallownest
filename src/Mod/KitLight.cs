@@ -82,7 +82,7 @@ public partial class Bridge {
    gripPos=rig.Hand.position-origin+feet;
    if(Time.time>=nextRibbon&&gearVisible&&skill==Skill.Smash&&hammer!=null&&hammerClock>=hammer.start-.145f&&hammerClock<=hammer.end+.075f){
      nextRibbon=Time.time+.009f;
-     if(hammerTrail.Count==0||Vector2.Distance(hammerTrail[hammerTrail.Count-1].p,head)>.10f)hammerTrail.Add(new Pin{p=head,pivot=gripPos,time=Time.time});
+     if(hammerTrail.Count==0||Vector2.Distance(hammerTrail[hammerTrail.Count-1].p,DrawHead125)>.10f)hammerTrail.Add(new Pin{p=DrawHead125,pivot=DrawGrip125,time=Time.time});
    }
  }
  internal void ExportHammer(float[] data,int i){
@@ -196,17 +196,17 @@ public partial class Bridge {
  }
  void DrawCast(float dt){
    if(OriginalLight(skill))return;
-   Color c=Tint(skill);Vector2 p=Center;
+   Color c=Tint(skill);Vector2 p=DrawCenter125;
    float time=Time.time,amount=Mathf.Clamp01(hold/.58f);
    if(skill==Skill.Smash){
      if(!gearVisible||lumina.MoonOn)return;
-     lumina.Beam(gripPos,head,.082f,c,gearFade*.41f);
-     lumina.Flare(head,.95f+amount*.55f,c,(.32f+amount*.28f)*gearFade);
+     lumina.Beam(DrawGrip125,DrawHead125,.082f,c,gearFade*.41f);
+     lumina.Flare(DrawHead125,.95f+amount*.55f,c,(.32f+amount*.28f)*gearFade);
      if(!lumina.MoonOn&&hammerClock>0&&hammer!=null&&hammerClock>=hammer.start-.12f&&hammerClock<hammer.end)
-       lumina.Glyph(head,1.35f,1.35f,time*5,c,.47f,8);
-     p=head;
+       lumina.Glyph(DrawHead125,1.35f,1.35f,time*5,c,.47f,8);
+     p=DrawHead125;
    }else if(skill==Skill.Arc||skill==Skill.Burst||skill==Skill.Spike){
-     p=skill==Skill.Arc&&gearVisible?gripPos+aim*.28f:Center+aim*.79f;
+     p=skill==Skill.Arc&&gearVisible?DrawGrip125+aim*.28f:DrawCenter125+aim*.79f;
      if(skill==Skill.Burst)lumina.Flare(p,.39f+.39f*amount,c,castReleased?.30f:.62f);
      else if(skill==Skill.Arc)lumina.Flare(p,.21f+.17f*amount,c,castReleased?.24f:.33f);
      if(!castReleased){
@@ -222,7 +222,7 @@ public partial class Bridge {
          float ang=Mathf.Atan2(aim.y,aim.x);
          if(skill==Skill.Spike){
            float f=Mathf.Clamp01(castTime/(castAir?Tuning.SpearHold:Wisp.SpikeCharge));
-           var mid=Center+Vector2.up*.17f+aim*(1.06f-f*.70f);
+           var mid=DrawCenter125+Vector2.up*.17f+aim*(1.06f-f*.70f);
            var point=mid+aim*(1.56f+f*.72f);
            var basePt=mid-aim*(1.35f+1.12f*f);
            lumina.Beam(basePt,point,.065f+.035f*f,c,.51f);
@@ -233,15 +233,15 @@ public partial class Bridge {
            lumina.Pool(point-aim*1.15f,2.29f,c,.15f);
            p=point-aim*.5f;
          }else{
-           Vector2 bow=Center+aim*1.08f;
-           if(gearVisible&&Vector2.Distance(head,Center)<2.2f&&Vector2.Dot(head-Center,aim)>.83f)bow=Vector2.Lerp(bow,head,.45f);
-           lumina.Pool(Center,2.98f,c,.05f+amount*.04f);
+           Vector2 bow=DrawCenter125+aim*1.08f;
+           if(gearVisible&&Vector2.Distance(DrawHead125,DrawCenter125)<2.2f&&Vector2.Dot(DrawHead125-DrawCenter125,aim)>.83f)bow=Vector2.Lerp(bow,DrawHead125,.45f);
+           lumina.Pool(DrawCenter125,2.98f,c,.05f+amount*.04f);
            lumina.Pool(bow,1.45f,c,.07f+amount*.059f);
-           lumina.Beam(Center-aim*.28f,bow+aim*.52f,.042f,c,.45f);
+           lumina.Beam(DrawCenter125-aim*.28f,bow+aim*.52f,.042f,c,.45f);
            for(int j=-1;j<=1;j+=2){
               var tip=bow+perp*j*.83f;
               lumina.Flare(tip,.28f,c,.39f);
-              lumina.Beam(tip,Center-aim*(amount*.34f),.022f,c,.32f);
+              lumina.Beam(tip,DrawCenter125-aim*(amount*.34f),.022f,c,.32f);
            }
            if(gearVisible)lumina.Glyph(bow,.91f,.79f,ang,c,.18f+amount*.11f,21);
            p=bow+aim*.2f;
@@ -271,7 +271,7 @@ public partial class Bridge {
    while(hammerTrail.Count>0&&Time.time-hammerTrail[0].time>.10f)hammerTrail.RemoveAt(0);
    if(lumina.MoonOn)return;
    RenderImpacts();DrawTriple(Time.time-tripleSince);
-   float time=Time.time;var p=Center;
+   float time=Time.time;var p=DrawCenter125;
    for(int i=0;i<shots.Count;i++)if(shots[i].alive)DrawShot(shots[i]);
    for(int i=0;i<fadingTrails.Count;i++)DrawLiveTrail(fadingTrails[i],fadingTrails[i].p);
    for(int i=0;i<rings.Count;i++){

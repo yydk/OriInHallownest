@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 $game=(Resolve-Path -LiteralPath $GameDirectory).ProviderPath
 $managed=Join-Path $game 'hollow_knight_Data\Managed'
 $flag=Join-Path $game 'OriInHallownest.install'
-if(!(Test-Path -LiteralPath $flag) -or (Get-Content -LiteralPath $flag -Raw) -ne 'OriHallownest/0.9.21/Steam/x64'){throw "Use a 0.9.21 Game folder with the Steam Modding API installed."}
+if(!(Test-Path -LiteralPath $flag) -or (Get-Content -LiteralPath $flag -Raw) -ne 'OriHallownest/0.9.22/Steam/x64'){throw "Use a 0.9.22 Game folder with the Steam Modding API installed."}
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $src=Join-Path $PSScriptRoot 'src\Mod'
 $files=Get-ChildItem -LiteralPath $src -File -Filter '*.cs' | Sort-Object Name
@@ -26,6 +26,11 @@ foreach($name in @('launch.tsv','installation.tsv')){
  $found=$false
  $lines=foreach($line in [System.IO.File]::ReadAllLines((Join-Path $game $name))){
   $v=$line.Split([char]9)
+  if($v.Length -eq 4 -and $v[1] -eq "launch.tsv"){
+   $launch=Join-Path $out "launch.tsv"
+   $v[2]=[string](Get-Item -LiteralPath $launch).Length
+   $v[3]=(Get-FileHash -Algorithm SHA256 -LiteralPath $launch).Hash.ToLowerInvariant()
+  }
   if($v.Length -eq 2 -and $v[0] -eq $relative){$v[1]=$sha; $found=$true}
   if($v.Length -eq 4 -and $v[1] -eq $relative){$v[2]=[string](Get-Item -LiteralPath $dll).Length; $v[3]=$sha; $found=$true}
   $v -join [char]9

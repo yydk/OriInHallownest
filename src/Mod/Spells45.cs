@@ -48,7 +48,7 @@ public partial class Bridge {
  // Only emitter centers come from the host. Textures, meshes, UV animations
  // and vertex/pixel programs are read from the local Moon pack.
  void DrawSpells(float[] data,ref int index,Vector2 feet,float time,float blend){
-    Vector2 center=Center-feet;
+    Vector2 center=DrawCenter125-feet;
     if(flash||time-flashOff<1.5f){
       float life=time-flashOn;
       float radius=GlowRadiusAt(time);
@@ -119,7 +119,7 @@ public partial class Bridge {
       }
     }else if(skill==Skill.Burst&&!skillFired){
       float q=Mathf.Clamp01(hold/Wisp.BombCharge);
-      Vector2 hand=gripPos-feet;
+      Vector2 hand=DrawGrip125-feet;
       if((hand-center).sqrMagnitude>5)hand=center+aim*.54f;
       RangedDraw(data,ref index,2660,hand,hold,2f+q,0,.93f);
       float fireAge=hold+(castReleased?castTime:0)+blend*Time.fixedDeltaTime;

@@ -29,7 +29,7 @@ public partial class Bridge {
      if(age>=0&&age<1.25f)RangedDraw(data,ref i,2652,deathPivot103-feet,age,1.24f,0);
      return i;
    }
-   Vector2 p=Center-feet;float a=Angle44(aim);
+   Vector2 p=DrawCenter125-feet;float a=Angle44(aim);
    if(Aiming){
      float t=Time.unscaledTime-uiSince;
      // Retain the original aim arrow and local light. Omit the stretched pull strip.
@@ -55,7 +55,7 @@ public partial class Bridge {
        float height=rapidBow?Source62.RapidY:Mathf.Lerp(Source62.ArrowY,Source62.ChargedY,charge);
        Vector2 notch=p-aim*(.12f+.29f*pull+.28f*charge)*Size85+Vector2.up*(.14f*Size85);
        if(gearVisible&&(head-Center).sqrMagnitude<6.25f)
-         notch=Vector2.Lerp(notch,head-feet,.40f);
+         notch=Vector2.Lerp(notch,DrawHead125-feet,.40f);
        RangedDraw(data,ref i,6344,notch,.08f+Mathf.Repeat(hold,.39f),height*pull,a,.78f+.22f*pull,width/height);
      }else if(skill==Skill.Spike){
        float k=Mathf.Clamp01(castTime/(castAir?Tuning.SpearHold:Wisp.SpikeCharge));

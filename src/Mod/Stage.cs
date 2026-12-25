@@ -43,7 +43,7 @@ internal sealed class Stage {
  }
  public void Show(Vector3 foot,Renderer original,bool blink,Vector3 pan,RenderTexture live,float opacity=1){
    var c=new Vector3(0,.95f,0)+pan;
-   lens.transform.position=ModelOrigin(foot)+c+new Vector3(0,0,-8);
+   lens.transform.position=ModelOrigin(host82==null?foot:host82.PhysicalModel125(foot))+c+new Vector3(0,0,-8);
    if(live==null){
      if(!frame.IsCreated())frame.Create();
      lens.Render();ink.mainTexture=frame;

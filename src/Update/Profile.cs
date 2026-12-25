@@ -1,0 +1,85 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+
+sealed partial class Update {
+ const string Title="奥日×空洞 · 升级到 0.9.22";
+ const string Entry="Play.exe",Subfolder="Game",Identify="OriInHallownest.install";
+ const string Guide="支持 0.9.19、0.9.20、0.9.21 一键安装版。\n请在下一步选择平时用来启动 MOD 的 Game\\Play.exe。\n也可将本程序放到 Play.exe 旁边再双击。";
+ const string Help="请使用原版一键安装程序创建的独立副本。若是 0.9.18 或更早的手动版，请另行完整安装，保留并备份旧档。";
+ const string Done="仍从原来的 Game\\OriSaves 读取进度，四个槽位均保留。";
+ const string Launch="launch.tsv",Receipt="installation.tsv";
+ static readonly string[] Locks={ "OriHallownest_Update",
+  "OriHallownest_0919_Play","OriHallownest_0920_Play","OriHallownest_0921_Play","OriHallownest_0922_Play",
+  "OriHallownest_0919_Install","OriHallownest_0920_Install","OriHallownest_0921_Install","OriHallownest_0922_Install"};
+ static readonly string[] Startup={"hollow_knight.exe","UnityPlayer.dll",@"hollow_knight_Data\globalgamemanagers",App,Core,
+  @"hollow_knight_Data\Managed\MMHOOK_Assembly-CSharp.dll",Dll,Mod+"Moon45.native",Flag};
+ static void ErrorIf(bool bad,string name){Require(!bad,"程序文件与标准安装记录不符，已停止更新。\n"+name);}
+ static byte[] Lines(string[] rows,bool bom){
+  var bytes=Encoding.UTF8.GetBytes(String.Join("\r\n",rows)+"\r\n");
+  return bom?Encoding.UTF8.GetPreamble().Concat(bytes).ToArray():bytes;
+ }
+ void Inspect(){
+  Require(Directory.Exists(PathOf("OriSaves"))&&Directory.Exists(PathOf("OriLogs")),"独立目录不完整。");
+  string id=TextOf(Identify);
+  detected=Versions.Keys.SingleOrDefault(v=>id=="OriHallownest/"+v+"/Steam/x64");
+  Require(detected!=null,"无法识别安装版本，已停止更新。");
+  var pair=Versions[detected];
+  ErrorIf(Hash(PathOf(Entry))!=pair[0],Entry);
+  ErrorIf(Hash(PathOf(Dll))!=pair[1],Dll);
+  ErrorIf(TextOf(Flag)!="Little Spirit "+detected+"\r\n",Flag);
+  string profile=TextOf(App);
+  if(detected==Current)
+   ErrorIf(!Versions.Keys.Any(v=>profile=="Team Cherry\nOri Hall "+v.Replace(".","")),App);
+  else ErrorIf(profile!="Team Cherry\nOri Hall "+detected.Replace(".",""),App);
+
+  string[] launch=File.ReadAllLines(PathOf(Launch),Encoding.ASCII);
+  ErrorIf(launch.Length!=Startup.Length,Launch);
+  var checkedHashes=new Dictionary<string,string>(CI);
+  for(int i=0;i<launch.Length;++i){
+   string key=Startup[i],hash=Hash(PathOf(key));
+   ErrorIf(launch[i]!=key+"\t"+hash,key);
+   checkedHashes.Add(key,hash);
+  }
+  // Read filenames in the receipt as data. Never resolve an arbitrary path from it.
+  var indexes=new Dictionary<string,int>(CI);
+  string[] receipt=File.ReadAllLines(PathOf(Receipt),Encoding.UTF8);
+  for(int i=0;i<receipt.Length;++i){
+   string[] r=receipt[i].Split('\t');long len;
+   ErrorIf(r.Length!=4||indexes.ContainsKey(r[1])||!long.TryParse(r[2],out len)||
+    !Regex.IsMatch(r[3],"^[a-f0-9]{64}$"),Receipt);
+   indexes.Add(r[1],i);
+  }
+  ErrorIf(indexes.Count<1800,Receipt);
+  foreach(string key in Startup.Concat(new[]{Entry,Identify,Launch})){
+   ErrorIf(!indexes.ContainsKey(key),Receipt);
+   var r=receipt[indexes[key]].Split('\t');string hash;
+   if(!checkedHashes.TryGetValue(key,out hash))hash=Hash(PathOf(key));
+   ErrorIf(r[3]!=hash||r[2]!=new FileInfo(PathOf(key)).Length.ToString(),key);
+  }
+  foreach(var item in Runtime){
+   string key=Mod+item.Key;
+   ErrorIf(!indexes.ContainsKey(key),key);
+   string[] r=receipt[indexes[key]].Split('\t');
+   ErrorIf(r[3]!=item.Value||r[2]!=new FileInfo(PathOf(key)).Length.ToString(),key);
+  }
+  if(detected==Current)return;
+  Plan(Entry,Resource("play"));
+  Plan(Dll,Resource("mod"));
+  Plan(Flag,Encoding.ASCII.GetBytes("Little Spirit "+Current+"\r\n"));
+  foreach(var key in new[]{Dll,Flag})launch[Array.IndexOf(Startup,key)]=key+"\t"+Digest(after[key]);
+  Plan(Launch,Lines(launch,false));
+  byte[] marker=Encoding.ASCII.GetBytes("OriHallownest/"+Current+"/Steam/x64");
+  foreach(var key in order.Concat(new[]{Identify})){
+   int i=indexes[key];byte[] data=key==Identify?marker:after[key];
+   ErrorIf(!receipt[i].StartsWith("include\t"+key+"\t",StringComparison.Ordinal),key);
+   receipt[i]="include\t"+key+"\t"+data.Length+"\t"+Digest(data);
+  }
+  Plan(Receipt,Lines(receipt,true));
+  Plan(Identify,marker);
+  ErrorIf(Digest(after[Entry])!=Versions[Current][0]||Digest(after[Dll])!=Versions[Current][1],"更新包");
+ }
+}

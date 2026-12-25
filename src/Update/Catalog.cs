@@ -1,0 +1,32 @@
+using System.Collections.Generic;
+sealed partial class Update {
+ static readonly Dictionary<string,string[]> Versions=new Dictionary<string,string[]> {
+  {@"0.9.19",new[]{"e30006cc20b6ded5398b1303afea2e1f5e53db1132d6e9b2388170fd40be68ad","99afcac85edd0e5ff3fbf2972957cfa405606c0d918f9c92d35c30c663638618"}},
+  {@"0.9.20",new[]{"836f3bda5c7fbc1c9a2cb9d5211c0aa71e4c26d236344cf0c4f2b8c55e5bd8fd","9d0750f9013f620670d27cfe3799934bcb13f302efd92e3c79057f2dc021c869"}},
+  {@"0.9.21",new[]{"a6ab4a5520ce9df1f8893faff5558b32eb2addb5d646635946e9511b24328dca","dcf6943a0c6dc8d6090bff03606e082a1b09dca1e4be5125fd3fcf53cdd814be"}},
+  {@"0.9.22",new[]{"851cf7e874ea1494817069499be9721a188b4a57ea88cd7561790b524aad2f27","2f226707f79ff690959b8fb9ab23a1a54f1f3f81eb1caf2a172957ec7f62a1a7"}},
+ };
+ static readonly Dictionary<string,string> Runtime=new Dictionary<string,string> {
+  {@"core95.bin","0b0cb129332d3c75fa404d6de97d0fa517a617176aed1b690c26b55a4605f6a6"},
+  {@"cell93.bin","32b0d9bf5c36ac42fdcdd24eba149d0680c604639bdb2d1df8753bcc996505da"},
+  {@"cell-audio93.bin","4143fcdf8daafa59c0ea1582eb4718e9898653b42ec891c54d875b79d1d01a4f"},
+  {@"ritual92.bin","f15ef48985cf362695ceef68d752337946d68165ada64181254a1b17330842a1"},
+  {@"ori.bin","354291a4ee3bf36a85fe8c60d6457b7759c4d53d01db4a4b9b4be4223eef9ced"},
+  {@"leaf.bin","dc99c6c11d191e51050112a56e01102d23d8f645eb2b353c24d9b8a9f9dba231"},
+  {@"sword.bin","d7d0a24363abc87f7aec9ba236a42a159faaf75a1c3fd0ec8d5fba6964256f17"},
+  {@"light.bin","c93dda91ef322f0aa18fb713b060eb90505e1af34c7ff322bb54782f9765c30c"},
+  {@"gear.bin","25fe8343de861de83c6ea1e75ef571b379c2c5938515c3c5c050018c91dfdae6"},
+  {@"kit.bin","2e948b14243d4cdc95e19feb16cba8f051c4bf11a2755c972e9390fd2e2e9d87"},
+  {@"glyph.bin","608691b054763e8c99f5fb9c4f11f59770ea5c23f42acf88d546d25e4a38ffa8"},
+  {@"wisp.bin","5f664e8eafa0da843b05dff123b1a86c14cd759c7d9fc18c703fbde9ef1d8c54"},
+  {@"moon45.bin","93e430fabb28e071af30ef7e0cda94a123b7be116f96325b6950609367010765"},
+  {@"ori-sfx.bin","91a8032ebee4de1eef932aab9a15cf14016c4b7fe81fc8d174924c5a784390f7"},
+  {@"ori-hud.bin","748a055645b7f04ca78a9e29761d110a9ca072977352c35f30992b3b5cef8314"},
+  {@"ori-shards.bin","1825713b25f6e8a00dd5e0f80a7366070ecf03f0402c58fa575948d4709822d0"},
+  {@"ori-compass.bin","06e405c228922e242626603f08c4747094e7913e25b978b10f05122db32085dd"},
+  {@"tree90.bin","fc777c04b2b463bc2cc657a76ad053b33b66813578db53dd49f9969e085c0781"},
+  {@"sound90.bin","27ee85765afdc73c4742588744caa2bb9977a9b482386f245717ed15ddb4004e"},
+  {@"Moon45.native","60740d4ef6764edd8929398795e43779ad75d03ff5932f17cd5e57079b467739"},
+  {@"cell-hud93.bin","330c555923a4aa23dade5707dff3feb037bb297296be02dc636756dca8ad2c44"},
+ };
+}

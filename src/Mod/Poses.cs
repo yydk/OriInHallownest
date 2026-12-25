@@ -5,7 +5,7 @@ public partial class Bridge {
  int liveLeaf;
  internal void ExportActor(float[] data,int i,Vector3 foot){
    if(rig==null||stage3D==null)return;
-   Vector3 origin=stage3D.ModelOrigin(foot);
+   Vector3 origin=stage3D.ModelOrigin(PhysicalModel125(foot));
    data[i++]=1;data[i++]=liveLeaf;
    i=rig.PoseMatrices(data,i,origin);
    if(liveLeaf!=0)featherRig.PoseMatrices(data,i,origin);
@@ -156,16 +156,25 @@ public partial class Bridge {
      if(wallFace!=0&&swing==null)foot.x-=wallFace*(key=="WallSlideUp"?.29f:.20f)*Size85;
      var origin=stage3D.ModelOrigin(foot);
      rig.Draw(key,rate,loop,Aiming?Mathf.Min(Time.unscaledDeltaTime,.05f):Time.deltaTime,origin,Scale,face,native,false,null,clock,stand87>0?"Idle":key==pose?pose2:null,stand87>0?stand87:aimMix,challengeYaw89);
-     ListenToPose(key);ToolShow(key,origin,foot);
-     liveLeaf=key=="Glide"||key=="GlideMove"?4945:key=="Leaf"||key=="LeafAir"?7161:0;
-     if(liveLeaf!=0)featherRig.Draw(key,rate,loop,Time.deltaTime,origin,Scale,face,native,false,rig);
-     else featherRig.Hide();
-     float swordLimit=reachLimit105>0?reachLimit105+reachAxis105.y*(rb.position.y-foot.y):0;
-     blade.Render(rig.Hand,rig.Palm,weapon,bladeFrame,live,face?1:-1,origin,foot,lumina.MoonOn,reachAxis105,swordLimit);
-     Vector3 pan=Vector3.zero;
-     bool blink86=Blink86(recovery);
-     lumina.Draw(foot,native,Time.deltaTime,blink86);
-     stage3D.Show(foot,native,blink86,pan,lumina.BodyTexture);
+     ListenToPose(key);
+     // Keep the original rig, weapon sockets, hit tests and gameplay foot.
+     // Rebase only projected pixels, retaining all pre-existing pose offsets.
+     Vector3 paint125=DisplayFoot125(foot,box,h,recovery||ritual90||benchPose70||scenePose!=null||Acquiring81);
+     original125=foot;offset125=(Vector2)(paint125-foot);presenting125=true;
+     try{
+       ToolShow(key,origin,foot);
+       liveLeaf=key=="Glide"||key=="GlideMove"?4945:key=="Leaf"||key=="LeafAir"?7161:0;
+       if(liveLeaf!=0)featherRig.Draw(key,rate,loop,Time.deltaTime,origin,Scale,face,native,false,rig);
+       else featherRig.Hide();
+       float swordLimit=reachLimit105>0?reachLimit105+reachAxis105.y*(rb.position.y-foot.y):0;
+       blade.Render(rig.Hand,rig.Palm,weapon,bladeFrame,live,face?1:-1,origin,foot,lumina.MoonOn,reachAxis105,swordLimit);
+       Vector3 pan=Vector3.zero;
+       bool blink86=Blink86(recovery);
+       lumina.Draw(paint125,native,Time.deltaTime,blink86);
+       stage3D.Show(paint125,native,blink86,pan,lumina.BodyTexture);
+     }finally{
+       presenting125=false;offset125=Vector2.zero;
+     }
      native.forceRenderingOff=true;
    }catch(Exception e){Transient(e);}
  }
