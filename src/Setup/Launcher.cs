@@ -6,17 +6,17 @@ using System.Text;
 using System.Security.Cryptography;
 using System.Diagnostics;
 using System.Windows.Forms;
-[assembly:AssemblyVersion("0.9.19.0")]
+[assembly:AssemblyVersion("0.9.20.0")]
 [assembly:AssemblyTitle("奥日×空洞")]
 class OriPlay {
- const string title="奥日×空洞 · 0.9.19";
+ const string title="奥日×空洞 · 0.9.20";
  static readonly string root=Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
  static string At(string name) {return Path.Combine(root,name);}
  public static string Diagnose(int exitCode,string file) {
   // The Modding API writes its own ModLog.txt. Only use this run's Unity log.
   bool initialized=false;
   if(File.Exists(file))foreach(string line in File.ReadLines(file)){
-   if(line.Contains("[Ori] OIH 0.9.19 initialized")||
+   if(line.Contains("[Ori] OIH 0.9.20 initialized")||
       (line.Contains("[Ori] Ready ")&&line.Contains(" vertices, 328 clips,"))){
      initialized=true;break;
    }
@@ -25,8 +25,8 @@ class OriPlay {
   return initialized?"":"本次未检测到 MOD 加载成功的记录，请检查游戏版本与接口。";
  }
  static void Check() {
-  if(File.ReadAllText(At("OriInHallownest.install"))!="OriHallownest/0.9.19/Steam/x64")throw new IOException("找不到正确的安装标记。");
-  if(File.ReadAllText(At(@"hollow_knight_Data\app.info"))!="Team Cherry\nOri Hall 0919")throw new IOException("独立游戏数据目录校验未通过。");
+  if(File.ReadAllText(At("OriInHallownest.install"))!="OriHallownest/0.9.20/Steam/x64")throw new IOException("找不到正确的安装标记。");
+  if(File.ReadAllText(At(@"hollow_knight_Data\app.info"))!="Team Cherry\nOri Hall 0920")throw new IOException("独立游戏数据目录校验未通过。");
   foreach(string line in File.ReadAllLines(At("launch.tsv"))){
    var fields=line.Split('\t');string f=At(fields[0]);
    using(var s=File.OpenRead(f))using(var sha=new SHA256CryptoServiceProvider()){
@@ -41,7 +41,7 @@ class OriPlay {
  [STAThread]static int Main(string[] args){
   bool verify=args.Length==1&&args[0]=="--check";
   try{
-   using(var gate=new Mutex(false,@"Local\OriHallownest_0919_Play")){
+   using(var gate=new Mutex(false,@"Local\OriHallownest_0920_Play")){
     if(!gate.WaitOne(0))return 3;
     try{
      Check();

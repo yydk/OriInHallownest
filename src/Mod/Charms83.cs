@@ -172,8 +172,8 @@ public partial class Bridge {
    }
  }
  string Text83(string key,string sheet,string original){
-   if(grumpy89&&talk89&&enabledOri&&sheet=="Zote"&&key=="ZOTE_BUZZER_2"&&
-       talk89.gameObject.scene.name==Grove89)return Rebuke89;
+   if(grumpy89&&talk89&&enabledOri&&Practice&&sheet=="Zote"&&
+       Reply122(EncounterOf122(talk89),key))return Rebuke89;
    if(enabledOri&&Practice&&(key=="CHARM_DESC_36"||key=="CHARM_DESC_36_B"||key=="CHARM_DESC_36_C")&&PlayerData.instance!=null&&PlayerData.instance.royalCharmState>=4)return VoidText87;
    if(paneSelector84&&enabledOri&&key=="PANE_INVENTORY")return paneIndex99==5?"精灵之色":"精灵碎片";
    if(journey70&&key!=null)original=MarketText84(key,sheet,original);

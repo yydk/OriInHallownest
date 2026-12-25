@@ -61,7 +61,7 @@ sealed partial class Setup {
    }
   }
   File.Copy(Safe(Engine,"runtime.json"),LogId+"-extraction.json",false);
-  Write("Reconstructed 19 runtime assets ("+Extracted+" bytes), checked against 0.9.19.");
+  Write("Reconstructed 19 runtime assets ("+Extracted+" bytes), checked against 0.9.20.");
  }
  void CopyStock(){
   NoGame();
@@ -128,7 +128,7 @@ sealed partial class Setup {
   try{DeleteTransient(dir);}catch(Exception e){Write("临时目录保留 "+dir+" "+e.Message);}
  }
  public void Run(string action){
-  using(var mutex=new Mutex(false,@"Local\OriHallownest_0919_Install")){
+  using(var mutex=new Mutex(false,@"Local\OriHallownest_0920_Install")){
    bool locked=false;
    try{
     try{locked=mutex.WaitOne(0);}catch(AbandonedMutexException){locked=true;}
@@ -174,7 +174,7 @@ sealed partial class Setup {
   Times["total"]=total;
   if(LastLog==null)return;
   var journal=new {
-   success=ok, mode=Mode, setup="0.9.19", steamLibraries=Libraries, hollowKnight=Hollow, wotw=Ori,
+   success=ok, mode=Mode, setup="0.9.20", steamLibraries=Libraries, hollowKnight=Hollow, wotw=Ori,
    destination=Final, generatedBytes=Mode=="install"&&ok?Extracted:0, seconds=Times, gameStarted=false
   };
   File.WriteAllText(LogId+".json",new JavaScriptSerializer().Serialize(journal),new UTF8Encoding(false));

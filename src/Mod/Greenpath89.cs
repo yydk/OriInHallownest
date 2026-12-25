@@ -16,15 +16,14 @@ public partial class Bridge {
    var st=f.ActiveStateName;
    return st=="Hanging"||st=="Unfurl"||st!=null&&st.StartsWith("Intro ");
  }
- // The Greenpath rescue actor is replaced by a fresh conversation actor.
- // Wait for TALK FINISH, not p.zote (set at the start of the first page).
+ // Attach only after the native conversation completes. A rescue flag
+ // alone must never make a prop, captive or unfinished dialogue hittable.
  void ZoteTalk89(H89.SendEventByName.orig_OnEnter orig,A89.SendEventByName action){
    var f=action.Fsm;
    var npc=enabledOri&&Practice&&action.sendEvent!=null&&action.sendEvent.Value=="TALK FINISH"&&
      f!=null&&f.Name=="Conversation Control"?f.FsmComponent:null;
    orig(action);
-   if(npc==null||npc.gameObject.scene.name!=Grove89||Object70(npc.name)!="Zote Buzzer Convo"||
-       !PlayerData.instance.zoteRescuedBuzzer||PlayerData.instance.zoteDead||npc==talk89)return;
+   if(npc==null||npc==talk89||EncounterOf122(npc)==Encounter122.None)return;
    var control=FSMUtility.LocateFSM(npc.gameObject,"npc_control");
    var anim=npc.GetComponent<tk2dSpriteAnimator>();
    if(!anim||!control)return;

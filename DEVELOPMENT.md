@@ -4,12 +4,12 @@
 
 ## 先改一个玩法
 
-1. 用 [0.9.19 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.19) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
+1. 用 [0.9.20 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.20) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
 2. 下载或克隆本仓库。修改 `src/Mod` 中的 C# 代码。入口是 [Entry.cs](src/Mod/Entry.cs)，由 [Practice.cs](src/Mod/Practice.cs) 的 `PublicRuntime.Install` 注册游戏组件。存档槽处理见 [Profiles102.cs](src/Mod/Profiles102.cs)。
 3. 在 Windows PowerShell 或 PowerShell 7 中进入仓库根目录，把下面路径改成自己的 `Game` 目录，运行编译脚本。
 
 ```powershell
-.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.19\Game'
+.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.20\Game'
 ```
 
 脚本调用 Windows .NET Framework 自带的 64 位 C# 编译器，按 [引用清单](src/references.txt) 从给定的游戏副本读取程序集。结果写入仓库 `out` 下的新目录，包含 `OriInHallownest.dll` 和与之对应的两份校验记录。编译不会修改传入的游戏。
@@ -23,7 +23,7 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.19 游戏逻辑、输入、存档、战斗和菜单 |
+| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.20 游戏逻辑、输入、存档、战斗和菜单 |
 | [Setup](src/Setup) | Steam 检测与路径回退、上游组件校验、独立安装、启动器。`Launcher.cs` 是单独的程序入口 |
 | [Extract](src/Extract) | 动作、音效、材质、图标等本机转换逻辑，资源索引、校验值和打包脚本 |
 | [Renderer](src/Renderer) | Direct3D 11 渲染桥及角色、特效处理 |

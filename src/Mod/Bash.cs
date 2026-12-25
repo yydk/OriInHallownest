@@ -8,13 +8,14 @@ public partial class Bridge {
    public Collider2D col;
    public GameObject projectile;
    public Shot ball;
-   public bool spring,requireBashBody,knight105;
+   public bool spring,requireBashBody,knight105,bee122;
    public Lamp71 lamp;
    public BounceShroom shroom;
    public bool Valid{get{
     if(ball!=null)return ball.alive&&ball.charged;
     if(lamp!=null)return lamp.Live;
     if(col==null||!col.enabled||!col.gameObject.activeInHierarchy)return false;
+    if(bee122)return LiveBee122(col);
     if(shroom!=null)return shroom.active&&shroom.isActiveAndEnabled;
     if(projectile!=null)return VisibleShot71(projectile);
     return requireBashBody?BashBody105(hp,col,knight105):CombatActive80(hp);
@@ -78,12 +79,13 @@ public partial class Bridge {
      bool spring;GameObject hostile=HostileShot(c,hp,out spring);
      var shroom=c.GetComponent<BounceShroom>();
      if(shroom!=null&&(!shroom.active||!shroom.isActiveAndEnabled||hp!=null))shroom=null;
-     if(hostile==null&&shroom==null&&!BashBody105(hp,c))continue;
+     bool tinyBee=hp==null&&LiveBee122(c);
+     if(!tinyBee&&hostile==null&&shroom==null&&!BashBody105(hp,c))continue;
      var a=c.ClosestPoint(p);float d=Vector2.Distance(p,a);
      if(d>radius||!ClearLine(p,a,c))continue;
      float score=screen?(ScreenPoint(c.bounds.center)-mouse).sqrMagnitude:d*d;
      if(score>=best)continue;
-     best=score;choice=new Target{requireBashBody=true,knight105=Knight105,hp=hostile==null?hp:null,projectile=hostile,col=c,spring=spring||shroom!=null,shroom=shroom};
+     best=score;choice=new Target{bee122=tinyBee,requireBashBody=true,knight105=Knight105,hp=hostile==null?hp:null,projectile=hostile,col=c,spring=spring||shroom!=null,shroom=shroom};
    }
    for(int i=0;i<shots.Count;i++){
      Shot s=shots[i];if(!s.alive||s.kind!=Skill.Burst||!s.charged)continue;
@@ -128,6 +130,7 @@ public partial class Bridge {
      if(t==null||!t.Valid)return;
      bashScale71=t.shroom!=null?1.32f:1f;
      if(t.shroom!=null)t.shroom.BounceLarge(true);
+     else if(t.bee122)PushBee122(t.col,-aim);
      else if(t.lamp!=null){/* Borrow the light without hitting a switch or breaking it. */}
      else if(t.ball!=null){t.ball.v=-aim*Wisp.AimHigh*Unit;t.ball.age=0;t.ball.travel=0;if(t.ball.path!=null)t.ball.path.Clear();t.ball.charged=false;t.ball.redirected=true;}
      else if(t.projectile!=null){if(!t.spring)Redirect(t.projectile,t.col,-aim);}
