@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 [assembly:AssemblyVersion("0.9.22.0")]
 [assembly:AssemblyTitle("奥日×空洞 · Steam 一键安装")]
-[assembly:AssemblyDescription("Steam 本机提取与独立副本安装 · 0.9.22")]
+[assembly:AssemblyDescription("Steam 本机提取与独立副本安装 · 0.9.22 安装修正版")]
 class InstallForm : Form {
  static Color ink=Color.FromArgb(223,242,246), dim=Color.FromArgb(164,192,207), ice=Color.FromArgb(109,227,212);
  Label status,detail,folder;
@@ -62,7 +62,7 @@ class InstallForm : Form {
   FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   ClientSize=new Size(730,601);
   Txt("奥日×空洞",32,21,370,49,23,ink,true);
-  Txt("0.9.22  /  Steam 版",492,30,210,32,11,ice,true);
+  Txt("0.9.22  /  安装修正版",492,30,210,32,11,ice,true);
   Txt("自动读取 Steam 游戏库。也可以直接粘贴游戏文件夹路径，或点「选择」找到游戏程序。",35,70,664,28,9.5f,dim);
   Txt("空洞骑士   ·   hollow_knight.exe",35,107,656,25,10.5f,ink,true);
   hk=PathField(138,"hollow_knight.exe",out findHK);

@@ -63,9 +63,27 @@ sealed partial class Setup {
   File.Copy(Safe(Engine,"runtime.json"),LogId+"-extraction.json",false);
   Write("Reconstructed 19 runtime assets ("+Extracted+" bytes), checked against 0.9.22.");
  }
+ // Preserve small text notices when present, outside the mandatory receipt.
+ // Never follow links, synthesize a legacy config, or write to the Steam tree.
+ void CopyOptionalNotes(){
+  foreach(string name in OptionalNotes){
+   try{
+    string src=Safe(Hollow.Root,name),dest=Safe(stage,name);
+    Real(Hollow.Root);Real(Hollow.Data);Real(Path.GetDirectoryName(src));
+    var info=new FileInfo(src);
+    if(!info.Exists||info.Length>65536)continue;
+    Real(src);
+    Directory.CreateDirectory(Path.GetDirectoryName(dest));
+    Real(Path.GetDirectoryName(dest));
+    File.Copy(src,dest,false);
+   }catch(InvalidDataException){Write("Skipped linked note "+name);}
+    catch(IOException){Write("Skipped optional note "+name);}
+    catch(UnauthorizedAccessException){Write("Skipped optional note "+name);}
+   }
+ }
  void CopyStock(){
   NoGame();
-  long total=0;int files=0,previous=-1;
+  long total=0,expected=catalog.Where(x=>x.Kind=="stock").Sum(x=>x.Size);int files=0,previous=-1;
   var parents=new HashSet<string>(CI);
   foreach(var entry in catalog.Where(x=>x.Kind=="stock")){
    string src=Safe(Hollow.Root,entry.Name),dest=Safe(stage,entry.Name);
@@ -77,12 +95,13 @@ sealed partial class Setup {
    Real(src);
    File.Copy(src,dest,false);if(entry.Hash=="-")entry.Hash=Hash(src);
    ++files;total+=entry.Size;
-   int progress=Math.Min(74,48+(int)(total*26/5231996041L));
+   int progress=Math.Min(74,48+(int)(total*26/Math.Max(1L,expected)));
    if(progress!=previous){
     previous=progress;
-    Report(progress,"正在复制独立游戏本体   "+(total/1048576)+" / 4989 MiB");
+    Report(progress,"正在复制独立游戏本体   "+(total/1048576)+" / "+(expected/1048576)+" MiB");
    }
   }
+  CopyOptionalNotes();
   Write("Full physical copy "+files+" files, "+total+" bytes");
  }
  void Verify(string root,bool full,bool fresh){

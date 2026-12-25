@@ -80,6 +80,16 @@ sealed partial class Setup {
    }
   }
  }
+ // The 1.5.12620 Windows depot has 1,785 files. Only 1,783 are required.
+ // The legacy Config.ini is user data and is absent from clean Steam installs.
+ // Neither of the two informational text files participates in runtime checks.
+ static readonly string[] OptionalNotes={
+  @"hollow_knight_Data\Plugins\Steamworks.NET.txt",
+  @"hollow_knight_Data\StreamingAssets\StreamingAssets.txt"
+ };
+ static bool IgnoreStock(Item x){
+  return x.Kind=="stock"&&(CI.Equals(x.Name,@"hollow_knight_Data\Config.ini")||OptionalNotes.Contains(x.Name,CI));
+ }
  public void StartLog(string mode){
   Choose(Parent);
   if(!Directory.Exists(Base))Directory.CreateDirectory(Base);
@@ -92,13 +102,15 @@ sealed partial class Setup {
   using(var reader=new StreamReader(Resource("files"),Encoding.UTF8)){
    string line;
    while((line=reader.ReadLine())!=null) {
-    Item x=new Item(line);catalog.Add(x);
+    Item x=new Item(line);
+    if(IgnoreStock(x))continue;
+    catalog.Add(x);
     if(x.Kind!="ori")installed[x.Name]=x;
     if(x.Kind=="generate")Extracted+=x.Size;
    }
   }
-  Require(catalog.Count(x=>x.Kind=="stock")==1786&&catalog.Count(x=>x.Kind=="generate")==19,"安装清单损坏");
-  Write("Ori Hall 0922 0.9.22 | "+mode+" | "+DateTime.Now.ToString("O"));
+  Require(catalog.Count(x=>x.Kind=="stock")==1783&&catalog.Count(x=>x.Kind=="generate")==19,"安装清单损坏");
+  Write("Ori Hall 0922 0.9.22 | clean-install fix | "+mode+" | "+DateTime.Now.ToString("O"));
   Write("Target "+Final);
  }
  public void Write(string text) {

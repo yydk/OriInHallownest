@@ -2,7 +2,7 @@
 
 以奥日的身姿探索初代《空洞骑士》。挥动精灵之刃，借飞来的孢子猛击起跳，在长椅上换一身颜色，再回到圣巢的雨中。
 
-**[完整安装包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe)**　·　**[升级包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Update-x64.exe)**　·　[最新发布与离线组件](https://github.com/yydk/OriInHallownest/releases/latest)　·　[历史版本](https://github.com/yydk/OriInHallownest/releases)　·　[反馈](https://github.com/yydk/OriInHallownest/issues)
+**[完整安装包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe?fix=clean-install)**　·　**[升级包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Update-x64.exe)**　·　[最新发布与离线组件](https://github.com/yydk/OriInHallownest/releases/latest)　·　[历史版本](https://github.com/yydk/OriInHallownest/releases)　·　[反馈](https://github.com/yydk/OriInHallownest/issues)
 
 免费中文 MOD。首次安装需要 Steam 版初代《空洞骑士》和《精灵与萤火意志》。安装器从本机提取素材，在 Steam 目录外创建独立副本。
 
@@ -10,10 +10,12 @@
 
 优化了奥日移动过程中的模糊和重影问题。
 
+> **0.9.22 安装器已修正。** 如果安装时提示 `hollow_knight_Data\Config.ini` 缺失或大小有变化，请重新下载本页的**完整安装包**，打开后确认右上角写着「0.9.22 / 安装修正版」，然后直接重试。无需重装两款游戏、手动创建文件或删除存档。已经能正常游玩的玩家无需操作。
+
 | 你现在的版本 | 下载和使用 |
 | --- | --- |
 | 已用 0.9.19、0.9.20 或 0.9.21 一键安装 | **[升级包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Update-x64.exe)**。可以直接升到 0.9.22，无需依次更新。 |
-| 第一次安装，或使用 0.9.18 及更早的手动版 | **[完整安装包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe)**。请在独立目录安装。旧版玩家可按下文复制进度。 |
+| 第一次安装，或使用 0.9.18 及更早的手动版 | **[完整安装包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe?fix=clean-install)**。请在独立目录安装。旧版玩家可按下文复制进度。 |
 
 ### 已装一键版，怎样升级
 
@@ -41,7 +43,7 @@
 
 ## 完整安装
 
-1. 在 Steam 中完成两款游戏的下载和更新，关闭游戏。下载 [`OriInHallownest-0.9.22-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe)。正常联网时只需要这个文件。
+1. 在 Steam 中完成两款游戏的下载和更新，关闭游戏。下载 [`OriInHallownest-0.9.22-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe?fix=clean-install)。正常联网时只需要这个文件。
 2. 打开安装器。确认窗口里的两个游戏位置，选择有写入权限的本机英文目录。可以点「更改目录」换盘。为避免 Unity 和社区接口的路径问题，安装目标请用简短的英文和数字，放在 Steam 游戏目录以外。
 3. 点「一键安装」。安装器会自动取得社区组件，从本机奥日 2 提取所需资源，复制《空洞骑士》，再对副本进行完整校验。首次安装通常需要几分钟，复制和校验耗时取决于磁盘速度。安装过程中请保持两款游戏关闭。
 4. 完成后点「打开游戏目录」，双击 **`Play.exe`**。之后也从该入口启动。用 Steam 的原游戏按钮仍会启动原来那份游戏。进入「开始游戏」，选第 1 至 3 槽开始新游戏，或选第 4 槽体验白宫。
@@ -69,13 +71,13 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [`OriInHallownest-0.9.22-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe) | 一键安装器 |
+| [`OriInHallownest-0.9.22-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe?fix=clean-install) | 一键安装器 |
 | [`moddingapi.v78.windows.zip`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/moddingapi.v78.windows.zip) | [空洞骑士社区接口原包](https://github.com/hk-modding/api/releases/tag/1.5.12620-78)，匹配 1.5.12620 |
 | [`vgmstream-win64.zip`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/vgmstream-win64.zip) | [vgmstream r2168 原包](https://github.com/vgmstream/vgmstream/releases/tag/r2168)，用于从本机奥日 2 解码音效 |
 
 安装器优先读取旁边同名的 ZIP，缺哪个才下载哪个。两个原包均按 SHA-256 核对，校验失败时请重新下载对应文件。若浏览器自动加了 `(1)`，请先确认文件来源和校验值，再恢复表中原名。更高版本的《空洞骑士》可能需要联网查询新版接口，不能套用旧接口。
 
-可选验证文件为 [`SHA256SUMS.txt`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/SHA256SUMS.txt)。在下载目录打开 PowerShell，执行 `Get-FileHash .\OriInHallownest-0.9.22-Setup-x64.exe -Algorithm SHA256` 可核对安装器。
+可选验证文件为 [`SHA256SUMS.txt`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/SHA256SUMS.txt?fix=clean-install)。在下载目录打开 PowerShell，执行 `Get-FileHash .\OriInHallownest-0.9.22-Setup-x64.exe -Algorithm SHA256` 可核对安装器。
 
 ## 白宫入口存档
 

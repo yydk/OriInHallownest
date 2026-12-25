@@ -122,6 +122,7 @@ sealed partial class Setup {
   var used=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   foreach(string row in File.ReadAllLines(p)){
    var item=new Item(row);Safe(Final,item.Name);
+   if(IgnoreStock(item))continue;
    Require(used.Add(item.Name)&&Regex.IsMatch(item.Hash,"^[a-f0-9]{64}$"),"安装记录有误。");
    if(!installed.ContainsKey(item.Name)||installed[item.Name].Kind=="stock")installed[item.Name]=item;
   }
