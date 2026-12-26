@@ -16,7 +16,7 @@ public partial class Bridge {
    Pad93.Action1,Pad93.Action3,Pad93.Action4,Pad93.Action2,Pad93.LeftTrigger,Pad93.RightTrigger,
    Pad93.RightBumper,Pad93.LeftBumper,Pad93.RightStickButton,Pad93.LeftStickButton,
    Pad93.DPadUp,Pad93.DPadDown,Pad93.DPadRight,Pad93.DPadLeft};
- static readonly string[] padNames93={"LS←","LS→","LS↑","LS↓","A","X","Y","B","LT","RT","RB","LB","RS","LS","十字↑","十字↓","十字→","十字←"};
+ static readonly string[] padNames93={"LS←","LS→","LS↑","LS↓","A","X","Y","B","LT","RT","RB","LB","右杆按键","左杆按键","十字↑","十字↓","十字→","十字←"};
  static readonly string[] actionNames93={"向左","向右","向上 / 交互","向下 / 坐下","跳跃 / 确认","技能一","技能二","技能三","猛击 / 取消瞄准",
    "冲刺","羽毛滑翔","能力轮盘","梦之钉","萨鲁巴商店","","","地图 / 切页","背包"};
  static readonly string[] modes93={"键盘与鼠标","方向键","手柄"};
@@ -110,6 +110,8 @@ public partial class Bridge {
  }
  bool PadButton93(Pad93 control,bool edge){
    var d=Gamepad93();if(d==null)return false;
+   if(control==Pad93.LeftStickLeft||control==Pad93.LeftStickRight||
+      control==Pad93.LeftStickUp||control==Pad93.LeftStickDown)return StickButton130(d,control,edge);
    var button=d[control];return button!=null&&(edge?button.WasPressed:button.IsPressed);
  }
  bool PadOpen93(){
@@ -127,7 +129,8 @@ public partial class Bridge {
    int i=Array.IndexOf(action93,k);
    if(i==14||i==15)return false;
    if(i>=0){
-     if(PadMode93)return PadButton93((Pad93)Active93[i],edge);
+     if(PadMode93)return !unfocused&&(blocked131&(1<<i))==0&&
+       (PadButton93((Pad93)Active93[i],edge)||UpDown131(i,edge));
      return Physical93((K)Active93[i],edge);
    }
    if(k==K.RightShift||k==K.RightControl||k==K.Mouse2||k==K.Mouse3||k==K.Mouse4||k==K.F){
@@ -143,19 +146,25 @@ public partial class Bridge {
  bool Down93(K k){
    return Action93(k,true);
  }
- bool Confirm93{get{return Down93(K.Space)||Down93(K.Mouse0)||Down93(K.Return);}}
+ bool Confirm93{get{return PadMenu131(Pad93.Action1,true)||Down93(K.Space)||Down93(K.Mouse0)||Down93(K.Return);}}
  Vector2 Stick93(bool right){
    var pad=Gamepad93();if(pad==null)return Vector2.zero;
    if(right)return new Vector2(pad.RightStickX.Value,pad.RightStickY.Value);
-   var a=Active93;
-   return new Vector2(pad[(Pad93)a[1]].Value-pad[(Pad93)a[0]].Value,pad[(Pad93)a[2]].Value-pad[(Pad93)a[3]].Value);
+   return MappedStick130(pad);
  }
  Vector2 Direction93(bool aimInput){
    if(!PadMode93)return new Vector2(Horizontal,Vertical);
    if(aimInput){
      var r=Stick93(true);if(r.sqrMagnitude>Dead93*Dead93)return r;
    }
-   return Stick93(false);
+   var left=Stick93(false);
+   if(aimInput&&aimMode==Skill.Launch&&left.sqrMagnitude<=Dead93*Dead93){
+     var pad=Gamepad93();var cross=pad==null?Vector2.zero:FreeDPad130(pad,false);
+     if(cross.sqrMagnitude>0)return cross.normalized;
+   }
+   if(UpDown131(2,false))left.y=1;
+   else if(UpDown131(3,false))left.y=-1;
+   return left;
  }
 }
 }

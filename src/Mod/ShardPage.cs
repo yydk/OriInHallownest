@@ -54,20 +54,33 @@ public partial class Bridge {
  void PanelTip(string msg){panelMessage=msg;panelUntil=Time.unscaledTime+1.45f;}
  void OpenPage(){
    if(skill!=Skill.None&&!castReleased)StopSkill();
-   prevLeft=Key(KeyCode.Mouse0);prevRight=Key(KeyCode.Mouse1);prevSwitch=Key(KeyCode.Tab);lastSetKey=0;BeginNavigation87();
+   prevLeft=PadMode93?Input.GetMouseButton(0):Key(KeyCode.Mouse0);
+   prevRight=PadMode93?Input.GetMouseButton(1):Key(KeyCode.Mouse1);
+   prevSwitch=ShardTab131;lastSetKey=0;BeginNavigation87();
    panelUntil=0;underMouse=-1;selectPulse=Time.unscaledTime;
  }
  bool Near(Vector2 p,float d){return (Pointer-p).sqrMagnitude<d*d*PageSize*PageSize;}
+ bool ShardTab131{get{return PadMode93?PadMenu131(InControl.InputControlType.Action3,false):Key(KeyCode.Tab);}}
+ int ShardPreset131(){
+   if(!PadMode93||upgradePage)return 0;
+   if(PadMenu131(InControl.InputControlType.Action4,true))return 1;
+   return PadMenu131(InControl.InputControlType.LeftStickButton,true)?-1:0;
+ }
  void PanelControls(){
-   bool l=Input.GetMouseButton(0),r=Input.GetMouseButton(1),tab=Key(KeyCode.Tab);
+   bool l=Input.GetMouseButton(0),r=Input.GetMouseButton(1),tab=ShardTab131;
    bool left=l&&!prevLeft,right=r&&!prevRight,swap=tab&&!prevSwitch;
    prevLeft=l;prevRight=r;prevSwitch=tab;
    if(swap||left&&Near(At(.486f,upgradePage?.87f:.790f),.08f)){
-     upgradePage=!upgradePage;underMouse=-1;selectPulse=Time.unscaledTime;return;
+     upgradePage=!upgradePage;underMouse=-1;selectPulse=Time.unscaledTime;confirm87=Action87;
+     if(PadMode93)keyboard87=true;
+     return;
    }
-   if(PadMode93&&!upgradePage&&(Down93(KeyCode.E)||Down93(KeyCode.R))){
-     if(BenchOnly88()){preset=(preset+(Down93(KeyCode.E)?2:1))%3;ActivateSet();navSlot87=-1;SaveBuild();PanelTip("已切换到配装 "+(preset+1));}return;
+   if(Back131)return;
+   int step=ShardPreset131();
+   if(step!=0){
+     if(BenchOnly88()){preset=(preset+step+3)%3;ActivateSet();navSlot87=-1;SaveBuild();PanelTip("已切换到配装 "+(preset+1));}return;
    }
+   if(!upgradePage&&PadMenu131(InControl.InputControlType.RightStickButton,true)){ChangeLevel(focusId);return;}
    if(Navigate87(left,right))return;
    int key=Key(KeyCode.Alpha1)?1:Key(KeyCode.Alpha2)?2:Key(KeyCode.Alpha3)?3:0;
    int pick=key!=lastSetKey?key-1:-1;lastSetKey=key;
@@ -180,8 +193,9 @@ public partial class Bridge {
  }
  void PageHUD(){
    if(upgradePage)UpgradesPage();else GemPage();
-   PageWords(.486f,upgradePage?.87f:.790f,(upgradePage?"精灵碎片   ":"技能升级   ")+Label93(16),.023f,ice);
-   string tip=!PointerMode93?(upgradePage?"用方向键查看强化来源":Label93(4)+" 装备或卸下     "+(PadMode93?Label93(6)+" / "+Label93(7):"1 – 3")+" 切换配装") :upgradePage?(journey70?"指向技能查看强化来源":"左键切换强化等级"):journey70&&!palace84?"左键装备或卸下      1 – 3 切换配装      萨鲁巴商店升级":"左键装备或卸下      右键切换等级      1 – 3 切换配装";
+   PageWords(.486f,upgradePage?.87f:.790f,(upgradePage?"精灵碎片   ":"技能升级   ")+(PadMode93?"X":Label93(16)),.023f,ice);
+   string tip=PadMode93?(upgradePage?(journey70?"A 查看强化来源    X 返回碎片    B 关闭":"A 切换强化    X 返回碎片    B 关闭"):"A 装卸    Y 下一套    按左杆 上一套    按右杆 等级    B 关闭"):
+     !PointerMode93?(upgradePage?"用方向键查看强化来源":Label93(4)+" 装备或卸下     1 – 3 切换配装") :upgradePage?(journey70?"指向技能查看强化来源":"左键切换强化等级"):journey70&&!palace84?"左键装备或卸下      1 – 3 切换配装      萨鲁巴商店升级":"左键装备或卸下      右键切换等级      1 – 3 切换配装";
    if(!upgradePage&&!PlayerData.instance.atBench)tip="坐在长椅上才能更换精灵碎片和配装";
    PageWords(0,.943f,panelUntil>Time.unscaledTime?panelMessage:tip,.0205f,pearl);
  }

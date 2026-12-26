@@ -71,8 +71,9 @@ public partial class Bridge {
  Target FindBash(){
    Vector2 p=Center;float radius=Wisp.Range*Unit;
    int n=Physics2D.OverlapCircleNonAlloc(p,radius,targets);
-   float best=float.MaxValue;Target choice=null;
-   var mouse=Pointer;bool screen=Camera.main!=null;
+   bool pad=PadMode93;
+   var best=new BashRank130(pad,0,float.MaxValue);Target choice=null;
+   var mouse=pad?Vector2.zero:Pointer;bool screen=!pad&&Camera.main!=null;
    for(int i=0;i<n;i++){
      var c=targets[i];if(c==null||c.gameObject.layer==13||c.gameObject.layer==8||c.transform.IsChildOf(hero.transform))continue;
      var hp=c.GetComponentInParent<HealthManager>();
@@ -83,17 +84,21 @@ public partial class Bridge {
      if(!tinyBee&&hostile==null&&shroom==null&&!BashBody105(hp,c))continue;
      var a=c.ClosestPoint(p);float d=Vector2.Distance(p,a);
      if(d>radius||!ClearLine(p,a,c))continue;
-     float score=screen?(ScreenPoint(c.bounds.center)-mouse).sqrMagnitude:d*d;
-     if(score>=best)continue;
-     best=score;choice=new Target{bee122=tinyBee,requireBashBody=true,knight105=Knight105,hp=hostile==null?hp:null,projectile=hostile,col=c,spring=spring||shroom!=null,shroom=shroom};
+     // The range check still uses the nearest collider edge for large HK
+     // bodies. Rank by the grab anchor. Mushrooms and saws are traversal aids.
+     int kind=spring||shroom!=null?Lamp130:hostile!=null?Projectile130:Body130;
+     float squared=pad?((Vector2)c.bounds.center-p).sqrMagnitude:screen?(ScreenPoint(c.bounds.center)-mouse).sqrMagnitude:d*d;
+     if(squared>=best.LimitFor(pad,kind))continue;
+     best=new BashRank130(pad,kind,squared);choice=new Target{bee122=tinyBee,requireBashBody=true,knight105=Knight105,hp=hostile==null?hp:null,projectile=hostile,col=c,spring=spring||shroom!=null,shroom=shroom};
    }
    for(int i=0;i<shots.Count;i++){
      Shot s=shots[i];if(!s.alive||s.kind!=Skill.Burst||!s.charged)continue;
      float d=Vector2.Distance(p,s.p);
      float score=screen?(ScreenPoint(s.p)-mouse).sqrMagnitude:d*d;
-     if(d<=radius&&score<best&&ClearLine(p,s.p)){best=score;choice=new Target{ball=s};}
+     if(d<=radius&&score<best.LimitFor(pad,Body130)&&ClearLine(p,s.p)){best=new BashRank130(pad,Body130,score);choice=new Target{ball=s};}
    }
-   FindLamp71(p,radius,mouse,screen,ref best,ref choice);
+   float lampLimit=best.LimitFor(pad,Lamp130);
+   FindLamp71(p,radius,mouse,screen,ref lampLimit,ref choice);
    return choice;
  }
  void StartAim(Skill which,Target t,int index){
@@ -101,7 +106,7 @@ public partial class Bridge {
    launchStartedGround=hero.cState.onGround;flight=0;aimMode=which;aimTarget=t;skillSlot=index;
    focus=t==null?Center:t.At;
    if(t!=null&&Vector2.Distance(Center,focus)>Wisp.Range*Unit)focus=t.col!=null?t.col.ClosestPoint(Center):focus;
-   PullPlan(t);bounceClock=0;aim=Vector2.zero;aim=AimVector(focus);FreezeClock();SetAimPose();
+   PullPlan(t);bounceClock=0;aim=Vector2.zero;aim=GrabDirection130();FreezeClock();SetAimPose();
    if(which==Skill.Launch)StartAimPad();
    Cue(which==Skill.Bash?"oriBashStart_Play":"oriUpgradedBashStart_Play",.38f,"aim",0);
    Cue(which==Skill.Bash?"oriBashLoop_Play":"oriUpgradedBashLoop_Play",.16f,"aim",0);
@@ -117,7 +122,7 @@ public partial class Bridge {
  void UpdateAim(bool held){
    if(aimTarget!=null&&!aimTarget.Valid){CloseAim();StopSkill();return;}
    if(aimMode==Skill.Bash)PullStep(Time.unscaledTime-uiSince);
-   aim=AimVector(focus);SetAimPose();
+   aim=GrabDirection130();SetAimPose();
    if((aimMode==Skill.Bash?held:Held(skillSlot))&&Time.unscaledTime-uiSince<AimLimit)return;
    var type=aimMode;var t=aimTarget;float elapsed=Time.unscaledTime-uiSince;
    if(type==Skill.Bash)PullStep(1);

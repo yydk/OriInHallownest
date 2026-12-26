@@ -124,7 +124,9 @@ public partial class Bridge {
      step93=0;StopSkill();FreezeClock();wheel=ShopOpen84=true;shopClick84=Key(KeyCode.Mouse0);panelUntil=0;
      return true;
    }
-   if(start||!AtStore84){CloseAim();return true;}
+   bool again=PadMode93&&Active93[13]==(int)InControl.InputControlType.LeftStickButton&&
+              PadMenu131(InControl.InputControlType.LeftStickButton,true);
+   if(start||Back131||again||!AtStore84){CloseAim();return true;}
    NavigateStore93();
    bool click=Input.GetMouseButtonDown(0);shopClick84=Key(KeyCode.Mouse0);
    if(click&&Near(At(.692f,.916f),.08f)){CloseAim();return true;}
@@ -132,7 +134,7 @@ public partial class Bridge {
      {int i=0;foreach(var g in catalog)if(!Reserved(g.id)&&Near(StoreAt84(i++),.055f))shopSel84=g.id;}
      if(Near(At(.41f,.785f),.104f))Buy84();
    }
-   if(Down93(KeyCode.Return)||Down93(KeyCode.Space))Buy84();
+   if(Down93(KeyCode.Return)||(PadMode93?PadMenu131(InControl.InputControlType.Action1,true):Down93(KeyCode.Space)))Buy84();
    return true;
  }
  void ShopHUD84(){
@@ -170,8 +172,8 @@ public partial class Bridge {
    var atBuy=At(.41f,.785f);
    RectMark(icons[17],atBuy.x-s*.274f,atBuy.y-s*.081f,s*.548f,s*.162f,Alpha(sky,.7f));
    Word(atBuy,label,s*.028f,Color.white);
-   PageWords(0,.916f,Time.unscaledTime<panelUntil?panelMessage:"方向选择　 "+Label93(4)+" 确认　 ·　 下次坐长椅时保存",.023f,pearl);
-   PageWords(.692f,.916f,Label93(13)+"   返回",.024f,sky);
+   PageWords(0,.916f,Time.unscaledTime<panelUntil?panelMessage:"方向选择　 "+AcceptLabel131+" 确认　 ·　 下次坐长椅时保存",.023f,pearl);
+   PageWords(.692f,.916f,(PadMode93?"B":Label93(13))+"   返回",.024f,sky);
  }
 }
 }

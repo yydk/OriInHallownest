@@ -26,6 +26,8 @@ public partial class Bridge {
   // leave a pressed cast on the first frame of the new room. Claim these actions
   // throughout loading, even before the replacement actor is attached.
   var actions=a.Owner as HeroActions;
+  if(enabledOri&&ready&&actions!=null&&gm!=null&&(gm.gameState==GameState.PLAYING||gm.isPaused)&&
+      gm.inputHandler!=null&&actions==gm.inputHandler.inputActions)Context131(gm,tick);
   if((setup93||Time.frameCount<=muteThrough93)&&actions!=null&&gm!=null&&!gm.isPaused&&gm.gameState==GameState.PLAYING){
     a.CommitWithValue(0,tick,dt);return;
   }
@@ -34,7 +36,7 @@ public partial class Bridge {
      (gm==null||gm.gameState!=GameState.MAIN_MENU)){
     // The Knight's own spell key is never a fallback while Ori owns movement.
     // The additional binding is allowed only during the native ritual.
-    bool allow=!cellPlaying93&&ready&&hero!=null&&hero.cState!=null&&gm!=null&&gm.inputHandler!=null&&
+    bool allow=!cellPlaying93&&!(PadMode93&&book131)&&ready&&hero!=null&&hero.cState!=null&&gm!=null&&gm.inputHandler!=null&&
        gm.inputHandler.inputActions==actions&&gm.gameState==GameState.PLAYING&&!gm.isPaused&&
        !hero.cState.transitioning&&!hero.cState.hazardDeath&&!hero.cState.dead&&
        a.EnabledInHierarchy&&actions.Enabled&&!wheel&&!Aiming&&!Key(KeyCode.Q);
@@ -52,8 +54,16 @@ public partial class Bridge {
   }
   var p=gm.inputHandler.inputActions;
   bool on;
+  int nav;
   if(cellPlaying93)on=false;
   else if(paneActive84&&a==p.quickMap)on=false;
+  else if((a==p.left||a==p.right||a==p.up||a==p.down)&&opened131&&
+          ((nav=PanelPad130(Panel130.Book))!=0||PadMode93)){
+    on=nav==(a==p.left?-1:a==p.right?1:a==p.up?-2:2);
+  }
+  else if(book131&&PadMode93&&(a==p.left||a==p.right||a==p.up||a==p.down||a==p.openInventory||
+          a==p.quickMap||a==p.attack||a==p.dash||a==p.evade||a==p.superDash||a==p.dreamNail))on=false;
+  else if(book131&&PadMode93&&a==p.jump)on=opened131&&Accept131;
   else if((wheel||Aiming||Key(KeyCode.Q))&&(a==p.left||a==p.right||a==p.up||a==p.down||a==p.jump||a==p.attack||a==p.dash||a==p.evade||a==p.focus||a==p.cast||a==p.quickCast||a==p.superDash||a==p.dreamNail))on=false;
   else if(a==p.openInventory)on=!wheel&&!Aiming&&!Key(KeyCode.Q)&&Key(KeyCode.I);
   else if(a==p.quickMap)on=!wheel&&!Aiming&&!Key(KeyCode.Q)&&Key(KeyCode.Tab);

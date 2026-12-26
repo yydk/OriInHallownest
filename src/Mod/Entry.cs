@@ -8,9 +8,9 @@ namespace OriHall {
  public sealed class OriInHallownest : Mod {
   // Upgrades keep the Unity profile of the original standalone installation.
   static bool IsolatedProduct(string name){
-   return name=="Ori Hall 0919"||name=="Ori Hall 0920"||name=="Ori Hall 0921"||name=="Ori Hall 0922";
+   return name=="Ori Hall 0919"||name=="Ori Hall 0920"||name=="Ori Hall 0921"||name=="Ori Hall 0922"||name=="Ori Hall 0923";
   }
-  public override string GetVersion(){return "0.9.22";}
+  public override string GetVersion(){return "0.9.23";}
   internal static string GameVersion(){
    var f=typeof(Constants).GetField("GAME_VERSION",BindingFlags.Static|BindingFlags.Public);
    return f!=null?Convert.ToString(f.GetValue(null)):Application.version;
@@ -39,7 +39,7 @@ namespace OriHall {
     PublicRuntime.Install(folder,game);
     started=true;
     Log("Ori Modern ready");
-    UnityEngine.Debug.Log("[Ori] OIH 0.9.22 initialized");
+    UnityEngine.Debug.Log("[Ori] OIH 0.9.23 initialized");
    }catch(Exception ex){LogError(info+" / "+ex.GetBaseException().ToString());throw;}
   }
   static bool started;

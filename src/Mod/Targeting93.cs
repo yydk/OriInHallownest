@@ -167,8 +167,10 @@ public partial class Bridge {
    // BeginAiming writes scheme == Controller. Keyboard and KeyboardAndMouse
    // do not enter this branch. Long throws preserve the player's own aim.
    if(!assist94||!PadMode93||hold>Wisp.QuickThrow)return;
-   lock93=Find93(Pick93.Grenade,wallFace!=0?Vector2.left*wallFace:Vector2.right*(hero.cState.facingRight?1:-1));
+   float face=wallFace!=0?-wallFace:hero.cState.facingRight?1:-1;
+   lock93=Find93(Pick93.Grenade,Vector2.right*face);
    if(lock93)aim=Grenade93((Vector2)lock93.bounds.center-Center).normalized;
+   else aim=QuickLob130(aim,castAir,face);
  }
 }
 }

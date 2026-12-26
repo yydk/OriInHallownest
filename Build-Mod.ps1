@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 $game=(Resolve-Path -LiteralPath $GameDirectory).ProviderPath
 $managed=Join-Path $game 'hollow_knight_Data\Managed'
 $flag=Join-Path $game 'OriInHallownest.install'
-if(!(Test-Path -LiteralPath $flag) -or (Get-Content -LiteralPath $flag -Raw) -ne 'OriHallownest/0.9.22/Steam/x64'){throw "Use a 0.9.22 Game folder with the Steam Modding API installed."}
+if(!(Test-Path -LiteralPath $flag) -or (Get-Content -LiteralPath $flag -Raw) -ne 'OriHallownest/0.9.23/Steam/x64'){throw "Use a 0.9.23 Game folder with the Steam Modding API installed."}
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $src=Join-Path $PSScriptRoot 'src\Mod'
 $files=Get-ChildItem -LiteralPath $src -File -Filter '*.cs' | Sort-Object Name

@@ -23,7 +23,9 @@ public partial class Bridge {
    f.SendEvent(dir<0?"MOVE PANE L":"MOVE PANE R");
  }
  void ColorKeys99(PlayMakerFSM f){
-   int raw=Horizontal!=0?Horizontal:-Vertical*2;
+   int raw=PanelPad130(Panel130.Book);
+   if(raw!=0)oldMouse87=Pointer;
+   if(!PadMode93&&raw==0)raw=Horizontal!=0?Horizontal:-Vertical*2;
    bool action=Action87,press=action&&!confirm99;confirm99=action;
    bool mouse=Input.GetMouseButton(0),click=mouse&&!prevLeft;prevLeft=mouse;
    if(neutral99&&raw==0)neutral99=false;
@@ -84,8 +86,9 @@ public partial class Bridge {
        Mark(icons[16],pos,r*.27f,Color.white);
      }
    }
-   string hint=ColorSeat99?Label93(4)+"  选用颜色": "坐在长椅上才能更换颜色";
-   if(edge99!=0)hint=Label93(4)+"  翻页";
+   string hint=ColorSeat99?AcceptLabel131+"  选用颜色": "坐在长椅上才能更换颜色";
+   if(edge99!=0)hint=AcceptLabel131+"  翻页";
+   if(PadMode93)hint+="      B  关闭";
    PageWords(0,.94f,hint,.022f,pearl);
  }
 }

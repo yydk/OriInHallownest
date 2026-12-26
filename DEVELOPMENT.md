@@ -4,12 +4,12 @@
 
 ## 先改一个玩法
 
-1. 用 [0.9.22 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.22) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
+1. 用 [0.9.23 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.23) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
 2. 下载或克隆本仓库。修改 `src/Mod` 中的 C# 代码。入口是 [Entry.cs](src/Mod/Entry.cs)，由 [Practice.cs](src/Mod/Practice.cs) 的 `PublicRuntime.Install` 注册游戏组件。存档槽处理见 [Profiles102.cs](src/Mod/Profiles102.cs)。
 3. 在 Windows PowerShell 或 PowerShell 7 中进入仓库根目录，把下面路径改成自己的 `Game` 目录，运行编译脚本。
 
 ```powershell
-.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.22\Game'
+.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.23\Game'
 ```
 
 脚本调用 Windows .NET Framework 自带的 64 位 C# 编译器，按 [引用清单](src/references.txt) 从给定的游戏副本读取程序集。结果写入仓库 `out` 下的新目录，包含 `OriInHallownest.dll` 和与之对应的两份校验记录。编译不会修改传入的游戏。
@@ -23,7 +23,7 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.22 游戏逻辑、输入、存档、战斗和菜单 |
+| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.23 游戏逻辑、输入、存档、战斗和菜单 |
 | [Setup](src/Setup) | Steam 检测与路径回退、上游组件校验、独立安装、启动器。`Launcher.cs` 是单独的程序入口 |
 | [Update](src/Update) | 独立升级程序、标准发行文件的校验值与更新范围 |
 | [Extract](src/Extract) | 动作、音效、材质、图标等本机转换逻辑，资源索引、校验值和打包脚本 |
@@ -50,3 +50,7 @@
 ## 0.9.22 安装器修正
 
 生成本体清单时以 Steam Windows 文件清单为准。当前基线有 1,785 个文件，其中 1,783 个参与运行校验。排除旧版留在游戏目录的 `hollow_knight_Data\Config.ini`，不要读取、复制或补写玩家的历史设置。`Plugins\Steamworks.NET.txt` 和 `StreamingAssets\StreamingAssets.txt` 属于可选文本，存在时可随副本保留，缺少时继续安装。读取以往的安装记录时也跳过这三项，不改写旧记录。保留可执行文件、游戏程序集、资源、接口、独立存档和启动清单的原有检查。
+
+## 0.9.23 手柄输入
+
+手柄和键鼠仍使用同一份操作配置。手柄在背包、商店和操作设置中按物理方向导航，回到跑图后恢复玩家的按键映射。测试时可检查握住开包键、切页、关包后继续按住按键，以及改键后重新打开背包。猛击抓取和发射方向分开判断。升级时保留首次安装使用的 Unity 配置名，启动清单和安装记录仍须通过校验。

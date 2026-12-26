@@ -67,9 +67,9 @@ public partial class Bridge {
    float pulse=Mathf.Clamp01(1-(Time.unscaledTime-selectPulse)*7);
    cursor.localScale=Vector3.one*(size+.15f*pulse);
  }
- bool Action87{get{return Key(KeyCode.Space)||Key(KeyCode.Return);}}
+ bool Action87{get{return Accept131||Key(KeyCode.Return);}}
  void BeginNavigation87(){
-   navSlot87=-1;repeatDir87=0;oldMouse87=Pointer;keyboard87=false;confirm87=Action87;
+   navSlot87=-1;repeatDir87=0;oldMouse87=Pointer;keyboard87=PadMode93;confirm87=Action87;
    if(System.Array.IndexOf(shardOrder,focusId)<0)focusId=shardOrder[0];
    PositionTrim87();
  }
@@ -80,8 +80,10 @@ public partial class Bridge {
  }
  bool Navigate87(bool left,bool right){
    if(LockCharms105)navSlot87=-1;
+   int dir=PanelPad130(Panel130.Book);
+   if(dir!=0)oldMouse87=Pointer;
    if(left||right||(Pointer-oldMouse87).sqrMagnitude>1){keyboard87=false;oldMouse87=Pointer;}
-   int dir=Key(KeyCode.A)?-1:Key(KeyCode.D)?1:
+   if(!PadMode93&&dir==0)dir=Key(KeyCode.A)?-1:Key(KeyCode.D)?1:
        Key(KeyCode.W)?-2:Key(KeyCode.S)?2:0;
    bool act=Action87,press=act&&!confirm87;confirm87=act;
    bool move=dir!=0&&(dir!=repeatDir87||Time.unscaledTime>=repeatAt87);

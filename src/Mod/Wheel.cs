@@ -123,7 +123,7 @@ public partial class Bridge {
      if(trail!=null)Word(center+Vector2.up*s*(slot>=0?.172f:.146f),trail,Mathf.Min(.0168f,.27f/trail.Length)*s,sky);
    }
    DrawTravel91();
-   Word(new Vector2(center.x,Screen.height*.929f),"按 "+string.Join(" / ",slotNames)+" 装备      松开 "+Label93(11)+" 返回      "+(Growth81&&!PointerMode93?(PadMode93?"十字键上下切换线索":"上下切换线索"):journey70?Label93(17)+" 背包":"P 精灵碎片"),s*.021f,Color.white);
+   Word(new Vector2(center.x,Screen.height*.929f),"按 "+string.Join(" / ",slotNames)+" 装备      松开 "+Label93(11)+" 返回      "+(PadMode93?(Growth81?"十字键 ↓ 线索 / ↑ 技能":"十字键左右逐项选择"):Growth81&&!PointerMode93?"上下切换线索":journey70?Label93(17)+" 背包":"P 精灵碎片"),s*.021f,Color.white);
  }
  Vector2 ScreenPoint(Vector2 world){
    Vector3 v=Camera.main.WorldToScreenPoint(new Vector3(world.x,world.y,hero.transform.position.z));

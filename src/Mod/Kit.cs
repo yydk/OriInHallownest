@@ -194,7 +194,7 @@ public partial class Bridge {
    if(qDown){
      if(skill!=Skill.None&&!castReleased)StopSkill();
      queued=false;
-     choice93=step93=0;guides93=false;wheel=true;FreezeClock();hover=SelectSector();return;
+     choice93=step93=0;guides93=wheelCross131=wheelStick131=false;wheel=true;FreezeClock();hover=SelectSector();return;
    }
    if(bDown&&!unfocused)bashWaiting=true;
    // Waiting for a candidate is unbounded. A successful grab consumes this

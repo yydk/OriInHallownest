@@ -13,18 +13,29 @@ public partial class Bridge {
    repeat93=Time.unscaledTime+(held?.14f:.34f);
    return dir;
  }
+ bool wheelCross131,wheelStick131;
  int Radial93(){
+   int raw;
    if(PadMode93){
+     var pad=Gamepad93();
+     Vector2 cross=pad==null?Vector2.zero:FreeDPad130(pad,false);
+     raw=Cardinal130(cross.x,cross.y,step93);
      var axis=Direction93(true);
-     if(axis.sqrMagnitude>.25f){
+     // A held movement stick must not immediately undo a D-pad step
+     // or a trip to the movement guide. Re-centering gives it control back.
+     if(axis.sqrMagnitude<=.32f*.32f){wheelCross131=false;wheelStick131=false;}
+     if(raw!=0){wheelCross131=true;wheelStick131=false;}
+     if(!wheelCross131&&axis.sqrMagnitude>(wheelStick131?.32f*.32f:.25f)){
+       float angle=Mathf.Atan2(axis.x,axis.y)*Mathf.Rad2Deg;
+       if(!wheelStick131||guides93||Mathf.Abs(Mathf.DeltaAngle(choice93*30,angle))>18)
+         choice93=Array.IndexOf(wheelOrder,SectorAt(new Vector2(axis.x,-axis.y)));
        guides93=false;
-       choice93=Array.IndexOf(wheelOrder,SectorAt(new Vector2(axis.x,-axis.y)));
+       wheelStick131=true;
      }
-   }
-   int h=PadMode93?(PadButton93(InputControlType.DPadRight,false)?1:PadButton93(InputControlType.DPadLeft,false)?-1:0):Horizontal;
-   int v=PadMode93?(PadButton93(InputControlType.DPadUp,false)?1:PadButton93(InputControlType.DPadDown,false)?-1:0):Vertical;
-   int d=PrevDir93(h!=0?h:v*2);
-   if(Math.Abs(d)==2&&Growth81){guides93=d<0;choice93=0;}
+   }else raw=Horizontal!=0?Horizontal:Vertical*2;
+   int d=PrevDir93(raw);
+   if(Math.Abs(d)==2&&Growth81){guides93=PadMode93?d>0:d<0;choice93=0;}
+   else if(PadMode93&&Math.Abs(d)==2)choice93=d<0?0:wheelOrder.Length/2;
    else if(d!=0){
      int n=guides93?10:wheelOrder.Length;
      choice93=(choice93+(d>0?1:-1)+n)%n;
@@ -33,7 +44,9 @@ public partial class Bridge {
    return guides93?-1:wheelOrder[choice93];
  }
  void NavigateStore93(){
-   int d=PrevDir93(Horizontal!=0?Horizontal:-Vertical*2);if(d==0)return;
+   int raw=PanelPad130(Panel130.Shop);
+   if(!PadMode93&&raw==0)raw=Horizontal!=0?Horizontal:-Vertical*2;
+   int d=PrevDir93(raw);if(d==0)return;
    int columns=6;
    int count=0,at=0;
    foreach(var g in catalog)if(!Reserved(g.id)){if(shopSel84==g.id)at=count;count++;}

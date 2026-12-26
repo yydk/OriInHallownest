@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.Globalization;
 
 sealed partial class Setup {
- public const string FolderName="OriHallownest-0.9.22";
+ public const string FolderName="OriHallownest-0.9.23";
  public static string Parent=DefaultParent();
  public static string Base {get{return Path.Combine(Parent,FolderName);}}
  public static string Final {get{return Path.Combine(Base,"Game");}}

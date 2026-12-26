@@ -2,30 +2,33 @@
 
 以奥日的身姿探索初代《空洞骑士》。挥动精灵之刃，借飞来的孢子猛击起跳，在长椅上换一身颜色，再回到圣巢的雨中。
 
-**[完整安装包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe?fix=clean-install)**　·　**[升级包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Update-x64.exe)**　·　[最新发布与离线组件](https://github.com/yydk/OriInHallownest/releases/latest)　·　[历史版本](https://github.com/yydk/OriInHallownest/releases)　·　[反馈](https://github.com/yydk/OriInHallownest/issues)
+**[完整安装包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/OriInHallownest-0.9.23-Setup-x64.exe)**　·　**[升级包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/OriInHallownest-0.9.23-Update-x64.exe)**　·　[最新发布与离线组件](https://github.com/yydk/OriInHallownest/releases/latest)　·　[历史版本](https://github.com/yydk/OriInHallownest/releases)　·　[反馈](https://github.com/yydk/OriInHallownest/issues)
 
 免费中文 MOD。首次安装需要 Steam 版初代《空洞骑士》和《精灵与萤火意志》。安装器从本机提取素材，在 Steam 目录外创建独立副本。
 
-## 0.9.22 更新
+## 0.9.23 手柄优化
 
-优化了奥日移动过程中的模糊和重影问题。
-
-> **0.9.22 安装器已修正。** 如果安装时提示 `hollow_knight_Data\Config.ini` 缺失或大小有变化，请重新下载本页的**完整安装包**，打开后确认右上角写着「0.9.22 / 安装修正版」，然后直接重试。无需重装两款游戏、手动创建文件或删除存档。已经能正常游玩的玩家无需操作。
+- 修复手柄在护符页上下选不中、十字键左右触发背包或地图的问题。背包内可用左摇杆或十字键四向选择，A 确认，B 关闭。
+- 横向跑动时轻微推偏不容易误蹲。左摇杆向下推深才蹲下，回中时留有余量，减少反复蹲起。默认十字键下仍可直接蹲下或坐长椅。
+- 优化跑图与菜单之间的按键切换。按住开包键时光标不会多走一格，退出菜单后松开再按才会触发相应动作。
+- 优化技能轮盘、猛击选点和光之爆裂快投。手柄猛击按目标优先级和距离选点，不再受鼠标位置影响。保留右摇杆手动瞄准。
 
 | 你现在的版本 | 下载和使用 |
 | --- | --- |
-| 已用 0.9.19、0.9.20 或 0.9.21 一键安装 | **[升级包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Update-x64.exe)**。可以直接升到 0.9.22，无需依次更新。 |
-| 第一次安装，或使用 0.9.18 及更早的手动版 | **[完整安装包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe?fix=clean-install)**。请在独立目录安装。旧版玩家可按下文复制进度。 |
+| 已用 0.9.19 至 0.9.22 一键安装 | **[升级包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/OriInHallownest-0.9.23-Update-x64.exe)**。可以直接升到 0.9.23，无需依次更新。 |
+| 第一次安装，或使用 0.9.18 及更早的手动版 | **[完整安装包](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/OriInHallownest-0.9.23-Setup-x64.exe)**。请在独立目录安装。旧版玩家可按下文复制进度。 |
 
 ### 已装一键版，怎样升级
 
 1. 退出游戏和启动器。建议先把原 `Game\OriSaves` 文件夹整体复制到其他位置备份。
-2. 双击 `OriInHallownest-0.9.22-Update-x64.exe`，选择你平时启动 MOD 用的 `Game\Play.exe`。也可以将升级包放到 `Play.exe` 旁边运行。
+2. 双击 `OriInHallownest-0.9.23-Update-x64.exe`，选择你平时启动 MOD 用的 `Game\Play.exe`。也可以将升级包放到 `Play.exe` 旁边运行。
 3. 核对显示的旧版本和目录，确认升级。完成后仍用原来的 `Play.exe` 启动。**上层文件夹名保留旧版本号**，不用改名、换目录或搬存档。
 
-升级可离线完成，无需重新提取奥日资源或下载两个 ZIP。升级器只替换程序、版本标记和校验清单，原文件备份在 `Game\OriUpdate-旧版本号-随机编号`。四个槽位、按键和调参原样保留，**升级不会写入第 4 槽**。如需白宫入口，可按下文把 [白宫入口存档 `bench.json`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/bench.json) 放入空槽。
+升级可离线完成，无需重新提取奥日资源或下载两个 ZIP。升级器只替换程序、版本标记和校验清单，原文件备份在 `Game\OriUpdate-旧版本号-随机编号`。四个槽位、按键和调参原样保留，**升级不会写入第 4 槽**。如需白宫入口，可按下文把 [白宫入口存档 `bench.json`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/bench.json) 放入空槽。
 
 请勿选择 Steam 的游戏目录。若主程序或 MOD DLL 已自行修改、版本不匹配或清单缺失，升级器会停止。请备份好进度，保留原副本，在另一个位置完整安装。
+
+**自行改过手柄输入的玩家**　手柄适配已内置于 MOD。若自行修改过独立副本的 `Assembly-CSharp.dll`，请先备份存档，再用这份副本修改前的同版本备份恢复该文件。没有原文件备份时请另选空目录完整安装。请勿用 Steam 原版的 DLL 替换，也不要叠加旧手柄补丁。
 
 ## 安装需求与版本
 
@@ -43,7 +46,7 @@
 
 ## 完整安装
 
-1. 在 Steam 中完成两款游戏的下载和更新，关闭游戏。下载 [`OriInHallownest-0.9.22-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe?fix=clean-install)。正常联网时只需要这个文件。
+1. 在 Steam 中完成两款游戏的下载和更新，关闭游戏。下载 [`OriInHallownest-0.9.23-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/OriInHallownest-0.9.23-Setup-x64.exe)。正常联网时只需要这个文件。
 2. 打开安装器。确认窗口里的两个游戏位置，选择有写入权限的本机英文目录。可以点「更改目录」换盘。为避免 Unity 和社区接口的路径问题，安装目标请用简短的英文和数字，放在 Steam 游戏目录以外。
 3. 点「一键安装」。安装器会自动取得社区组件，从本机奥日 2 提取所需资源，复制《空洞骑士》，再对副本进行完整校验。首次安装通常需要几分钟，复制和校验耗时取决于磁盘速度。安装过程中请保持两款游戏关闭。
 4. 完成后点「打开游戏目录」，双击 **`Play.exe`**。之后也从该入口启动。用 Steam 的原游戏按钮仍会启动原来那份游戏。进入「开始游戏」，选第 1 至 3 槽开始新游戏，或选第 4 槽体验白宫。
@@ -71,13 +74,13 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [`OriInHallownest-0.9.22-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/OriInHallownest-0.9.22-Setup-x64.exe?fix=clean-install) | 一键安装器 |
-| [`moddingapi.v78.windows.zip`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/moddingapi.v78.windows.zip) | [空洞骑士社区接口原包](https://github.com/hk-modding/api/releases/tag/1.5.12620-78)，匹配 1.5.12620 |
-| [`vgmstream-win64.zip`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/vgmstream-win64.zip) | [vgmstream r2168 原包](https://github.com/vgmstream/vgmstream/releases/tag/r2168)，用于从本机奥日 2 解码音效 |
+| [`OriInHallownest-0.9.23-Setup-x64.exe`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/OriInHallownest-0.9.23-Setup-x64.exe) | 一键安装器 |
+| [`moddingapi.v78.windows.zip`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/moddingapi.v78.windows.zip) | [空洞骑士社区接口原包](https://github.com/hk-modding/api/releases/tag/1.5.12620-78)，匹配 1.5.12620 |
+| [`vgmstream-win64.zip`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/vgmstream-win64.zip) | [vgmstream r2168 原包](https://github.com/vgmstream/vgmstream/releases/tag/r2168)，用于从本机奥日 2 解码音效 |
 
 安装器优先读取旁边同名的 ZIP，缺哪个才下载哪个。两个原包均按 SHA-256 核对，校验失败时请重新下载对应文件。若浏览器自动加了 `(1)`，请先确认文件来源和校验值，再恢复表中原名。更高版本的《空洞骑士》可能需要联网查询新版接口，不能套用旧接口。
 
-可选验证文件为 [`SHA256SUMS.txt`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/SHA256SUMS.txt?fix=clean-install)。在下载目录打开 PowerShell，执行 `Get-FileHash .\OriInHallownest-0.9.22-Setup-x64.exe -Algorithm SHA256` 可核对安装器。
+可选验证文件为 [`SHA256SUMS.txt`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/SHA256SUMS.txt)。在下载目录打开 PowerShell，执行 `Get-FileHash .\OriInHallownest-0.9.23-Setup-x64.exe -Algorithm SHA256` 可核对安装器。
 
 ## 白宫入口存档
 
@@ -90,15 +93,15 @@
 首次安装无需另下存档。想换槽、恢复初始白宫档，或已有游戏进度时，可以按以下步骤操作。
 
 1. 退出游戏。找到安装后用来启动游戏的 `Play.exe`，它所在的文件夹就是 `Game`。先把旁边的 **整个 `OriSaves` 文件夹** 复制到其他位置备份。
-2. 下载[白宫存档源文件 `bench.json`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.22/bench.json)。文件名应为 `bench.json`，如有 `(1)` 或额外的 `.txt` 后缀请去掉。
-3. 在 `Game\OriSaves` 下选一个**游戏里显示为空、磁盘上也没有任何文件**的槽位。四个文件夹依次叫 `Slot1`、`Slot2`、`Slot3`、`Slot4`，缺少时可直接新建。把下载的文件复制进去，第 4 槽的完整相对路径为 `OriHallownest-0.9.22\Game\OriSaves\Slot4\bench.json`。
+2. 下载[白宫存档源文件 `bench.json`](https://github.com/yydk/OriInHallownest/releases/download/v0.9.23/bench.json)。文件名应为 `bench.json`，如有 `(1)` 或额外的 `.txt` 后缀请去掉。
+3. 在 `Game\OriSaves` 下选一个**游戏里显示为空、磁盘上也没有任何文件**的槽位。四个文件夹依次叫 `Slot1`、`Slot2`、`Slot3`、`Slot4`，缺少时可直接新建。把下载的文件复制进去，第 4 槽的完整相对路径为 `OriHallownest-0.9.23\Game\OriSaves\Slot4\bench.json`。
 4. 原槽已有 `bench.json`、`bench.json.bak` 或其他文件时，请换空槽。若要重置某槽，先备份，再把该槽的整个文件夹移到 `OriSaves` 外，重新建空文件夹。切勿在 Windows 的替换提示中覆盖原文件。重新打开 `Play.exe`，选择对应槽位。
 
 只在这份 MOD 的 `Game\OriSaves` 下操作。请勿放入 Steam 云存档目录或原版 `Team Cherry\Hollow Knight` 目录，也不要改名为 `user4.dat`。同一版本重复安装只检查程序，保留玩家已修改或已删除的存档。
 
 ## 存档、设置和卸载
 
-- **从一键版直接升级**　继续使用原 `Game\OriSaves`。所有槽位都留在原处。完整安装才会新建 `OriHallownest-0.9.22\Game` 和独立存档。
+- **从一键版直接升级**　继续使用原 `Game\OriSaves`。所有槽位都留在原处。完整安装才会新建 `OriHallownest-0.9.23\Game` 和独立存档。
 - **从 0.9.18 及更早的手动版迁移**　关闭游戏，按 `Win + R`，输入 `%LOCALAPPDATA%\OriInHallownest\Saves` 并回车。先备份该文件夹，再用完整安装包另建副本。旧版仍用原有路径，新副本不会自动导入旧存档。
 - **完整安装后续玩旧档**　备份新旧存档。旧一键版的存档在旧 `Game\OriSaves`，手动版见上一条。把想保留的 `Slot1` 至 `Slot4` 分别**复制**到新 `Game\OriSaves` 内对应的空槽。若原先第 4 槽已有进度，先把新预置的整个 `Slot4` 文件夹移到备份目录。请保留旧版原件，避免合并同名文件夹。进游戏确认场景和进度后再使用新副本。
 - **按键与调参**　在 `Game\hollow_knight_Data\Managed\Mods\OriInHallownest` 内备份 `controls93.cfg`、`aim94.cfg`、`tuning.txt` 和 `damage.txt`（如有）。默认移动倍率 0.90，转向惯性 0.75，光剑间隔 60 ms。
@@ -168,6 +171,12 @@
 | 梦之钉 | G | W | 按下右摇杆 |
 | 物品栏、地图 | I、Tab | I、Tab | 十字键左、右 |
 
+手柄可按 **View / Back** 打开奥日操作设置，用 LB / RB 切到「手柄」。跑图时十字键左开背包、右开地图。默认也可以按十字键上交互、下坐长椅，已改绑的键优先执行自己的动作。按住右摇杆按键蓄力梦之钉，配合下或上建立、传送到梦之门，需先取得对应能力。推动右摇杆可以手动瞄准。
+
+打开背包后，左摇杆和十字键都可四向移动光标，A 确认、B 关闭，肩键或扳机翻页。碎片页按 X 查看技能升级，再按 X 回到碎片。坐在长椅时按 Y 切到下一套配装，按下左摇杆切回上一套。萨鲁巴商店按 A 确认、B 返回。
+
+按住轮盘键，可用摇杆选技能或用十字键左右逐项切换。成长路线按十字键下进入移动能力线索，按上回到技能。十字键接管后，先让摇杆回中再推即可恢复摇杆选择。
+
 按住轮盘键，选中技能后按要绑定的技能键。坐在长椅上打开物品栏，翻页可换碎片和颜色。
 
 ### 进阶操作
@@ -184,6 +193,6 @@
 
 [查看源码与编译说明](https://github.com/yydk/OriInHallownest/blob/main/DEVELOPMENT.md) · [报告问题](https://github.com/yydk/OriInHallownest/issues)
 
-- 安装日志在 `OriHallownest-0.9.22\Logs`，游戏日志在 `Game\OriLogs`。如需反馈，请附两款游戏版本、路线、难度、场景和复现步骤。分享前请隐藏个人路径与账号信息。
+- 安装日志在 `OriHallownest-0.9.23\Logs`，游戏日志在 `Game\OriLogs`。如需反馈，请附两款游戏版本、路线、难度、场景和复现步骤。分享前请隐藏个人路径与账号信息。
 - 标题前短暂的白条是 API 预加载进度。若一直黑屏，请检查安装目标是否为简短英文路径，以及社区接口与本体版本是否匹配。
 - 本项目为非官方 MOD。**若《奥日》制作组提出要求，作者将及时删除此 MOD。**

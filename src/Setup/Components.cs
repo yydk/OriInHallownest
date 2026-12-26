@@ -21,7 +21,7 @@ sealed partial class Setup {
  string sdk;
  static WebClient Client(){
   var c=new WebClient();
-  c.Headers[HttpRequestHeader.UserAgent]="OriInHallownest-Installer/0.9.22";
+  c.Headers[HttpRequestHeader.UserAgent]="OriInHallownest-Installer/0.9.23";
   c.Encoding=Encoding.UTF8;
   return c;
  }

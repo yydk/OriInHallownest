@@ -33,6 +33,7 @@ public partial class Bridge {
  }
  void BeginSettings93(){
    setup93=true;record93=-1;selected93=0;hint93=null;oldPointer93=Pointer;
+   step93=0;waitNeutral93=false;
    if(!return95)FreezeClock();jumpBuf=dashBuf=0;bashWaiting=false;
  }
  bool ButtonAt93(float x,float y,float w,float h){
@@ -41,11 +42,21 @@ public partial class Bridge {
  }
  void Listen93(){
    if(PadMode93){
+     var pad=Gamepad93();if(pad==null)return;
+     int dir=Cardinal130(pad.LeftStickRight.Value-pad.LeftStickLeft.Value,
+                          pad.LeftStickUp.Value-pad.LeftStickDown.Value,0);
      if(waitNeutral93){
-       foreach(var c in pad93)if(PadButton93(c,false))return;
+       if(dir!=0)return;
+       for(int i=4;i<pad93.Length;i++)if(PadButton93(pad93[i],false))return;
        waitNeutral93=false;return;
      }
-     foreach(var c in pad93)if(PadButton93(c,true)){Assign93(record93,(int)c);return;}
+     for(int i=4;i<pad93.Length;i++)if(PadButton93(pad93[i],true)){
+       Assign93(record93,(int)pad93[i]);waitNeutral93=true;return;
+     }
+     if(dir!=0){
+       Assign93(record93,(int)pad93[dir==-1?0:dir==1?1:dir==-2?2:3]);
+       waitNeutral93=true;
+     }
    }else if(Input.anyKeyDown){
      foreach(K k in rawKeys93)if(Bindable93(k)&&Input.GetKeyDown(k)){Assign93(record93,(int)k);return;}
      hint93="功能键留作系统操作，请换一个按键";
@@ -72,10 +83,15 @@ public partial class Bridge {
      StopSettings93(true);return true;
    }
    if(record93>=0){Listen93();return true;}
-   bool left=Input.GetKeyDown(K.LeftArrow)||PadButton93(Pad93.DPadLeft,true);
-   bool right=Input.GetKeyDown(K.RightArrow)||PadButton93(Pad93.DPadRight,true);
-   bool up=Input.GetKeyDown(K.UpArrow)||PadButton93(Pad93.DPadUp,true);
-   bool down=Input.GetKeyDown(K.DownArrow)||PadButton93(Pad93.DPadDown,true);
+   int dir=PanelPad130(Panel130.Settings);
+   if(dir!=0)oldPointer93=Pointer;
+   if(dir==0)waitNeutral93=false;
+   int move=PrevDir93(waitNeutral93?0:dir);
+   // A mapped keyboard may also produce the original arrow key.
+   bool left=move==-1||dir==0&&Input.GetKeyDown(K.LeftArrow);
+   bool right=move==1||dir==0&&Input.GetKeyDown(K.RightArrow);
+   bool up=move==-2||dir==0&&Input.GetKeyDown(K.UpArrow);
+   bool down=move==2||dir==0&&Input.GetKeyDown(K.DownArrow);
    if(PadButton93(Pad93.Action2,true)){StopSettings93(true);return true;}
    if(PadButton93(Pad93.LeftBumper,true))SelectProfile93(profile93-1);
    if(Input.GetKeyDown(K.Tab)||PadButton93(Pad93.RightBumper,true))SelectProfile93(profile93+1);
@@ -113,17 +129,19 @@ public partial class Bridge {
    for(int j=0;j<16;j++){
      float x=j<8?-.3f:.3f,y=.282f+j%8*.061f;
      PanelButton93(x,y,.558f,.049f,null,j==selected93);
-     PageWords(x-.105f,y,actionNames93[ControlIndex98(j)],.021f,j==selected93?Color.white:pearl);
+     string name=PadMode93&&ControlIndex98(j)==16?"快捷地图":actionNames93[ControlIndex98(j)];
+     PageWords(x-.105f,y,name,.021f,j==selected93?Color.white:pearl);
      string cap=ControlIndex98(j)==record93?"等待输入":Label93(ControlIndex98(j));
      PageWords(x+.148f,y,cap,Mathf.Min(.022f,.205f/cap.Length),ControlIndex98(j)==record93?Color.yellow:ice);
    }
    PageWords(0,.788f,record93>=0?(hint93??(PadMode93?"按下手柄按键或推动左摇杆，按 View 取消":"按下键盘或鼠标按键，Esc 取消")):
-     hint93??(PadMode93?(Gamepad93()==null?"尚未检测到手柄，连接后按任意手柄键":"左摇杆移动，右摇杆瞄准，按住轮盘键后可选技能"):
+     hint93??(PadMode93?(Gamepad93()==null?"尚未检测到手柄，连接后按任意手柄键":selected93==12?
+       "按住 "+Label93(12)+" 蓄力梦钉，配合下 / 上建立或传送到梦之门":"左杆移动，右杆瞄准。背包用十字键四向选择，A 确认，B 返回"):
      PointerMode93?"移动鼠标瞄准，按住轮盘键选择技能":"配合方向键瞄准，按住轮盘键时用左右键逐项选择"),.022f,sky);
    PanelButton93(-.45f,.864f,.27f,.056f,"恢复默认",false);
    PageWords(0,.864f,"重复绑定会交换两个操作",.019f,dimText);
    PanelButton93(.45f,.864f,.27f,.056f,"保存并返回",true);
-   PageWords(0,.941f,"Tab / LB、RB 切换方案     回车 / A 改键     Delete / Y 恢复     Esc / View 返回",.019f,pearl);
+   PageWords(0,.941f,"Tab / LB、RB 切换方案     回车 / A 改键     Delete / Y 恢复     Esc / B / View 返回",.019f,pearl);
  }
 }
 }

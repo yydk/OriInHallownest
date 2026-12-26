@@ -5,6 +5,7 @@ sealed partial class Update {
   {@"0.9.20",new[]{"836f3bda5c7fbc1c9a2cb9d5211c0aa71e4c26d236344cf0c4f2b8c55e5bd8fd","9d0750f9013f620670d27cfe3799934bcb13f302efd92e3c79057f2dc021c869"}},
   {@"0.9.21",new[]{"a6ab4a5520ce9df1f8893faff5558b32eb2addb5d646635946e9511b24328dca","dcf6943a0c6dc8d6090bff03606e082a1b09dca1e4be5125fd3fcf53cdd814be"}},
   {@"0.9.22",new[]{"851cf7e874ea1494817069499be9721a188b4a57ea88cd7561790b524aad2f27","2f226707f79ff690959b8fb9ab23a1a54f1f3f81eb1caf2a172957ec7f62a1a7"}},
+  {@"0.9.23",new[]{"674fdf3ba1619b258b486bbc93eb0c79528b73200d0b0492f3e900f9c379ede7","008977aa539ef6cdf2ad36a076a9ba632c7ad4542b306fefebf4de0df8de74a9"}},
  };
  static readonly Dictionary<string,string> Runtime=new Dictionary<string,string> {
   {@"core95.bin","0b0cb129332d3c75fa404d6de97d0fa517a617176aed1b690c26b55a4605f6a6"},

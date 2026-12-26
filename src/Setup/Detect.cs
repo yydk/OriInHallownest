@@ -26,7 +26,7 @@ sealed class Item {
 }
 sealed partial class Setup {
  public const string Mod=@"hollow_knight_Data\Managed\Mods\OriInHallownest";
- public const string Label="Ori Hall 0922", Marker="OriHallownest/0.9.22/Steam/x64";
+ public const string Label="Ori Hall 0923", Marker="OriHallownest/0.9.23/Steam/x64";
  static readonly StringComparer CI=StringComparer.OrdinalIgnoreCase;
  public readonly List<string> Libraries=new List<string>();
  public App Hollow,Ori;
@@ -110,7 +110,7 @@ sealed partial class Setup {
    }
   }
   Require(catalog.Count(x=>x.Kind=="stock")==1783&&catalog.Count(x=>x.Kind=="generate")==19,"安装清单损坏");
-  Write("Ori Hall 0922 0.9.22 | clean-install fix | "+mode+" | "+DateTime.Now.ToString("O"));
+  Write("Ori Hall 0923 0.9.23 | clean-install fix | "+mode+" | "+DateTime.Now.ToString("O"));
   Write("Target "+Final);
  }
  public void Write(string text) {
