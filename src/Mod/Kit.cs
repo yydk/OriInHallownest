@@ -37,7 +37,10 @@ public partial class Bridge {
  int toolIndex;
  bool wheel;
  int hover=-1,blockMask,prevButtons,stopTaps;
- float uiSince,priorTime;
+ float uiSince;
+ // The game combines this factor with hit slowdown, menus and focus.
+ // Release only our factor. A snapshot of Time.timeScale may already be stale.
+ TimeManager.TimeControlInstance clock138;
  bool prevCancel86;
  bool ownsClock,prevQ,prevBash,prevEsc,wasCursor,bashWaiting;
  CursorLockMode wasLock;
@@ -104,16 +107,16 @@ public partial class Bridge {
  }
  void FreezeClock(){
    if(ownsClock)return;
-   EndHitPause();priorTime=Time.timeScale;wasCursor=Cursor.visible;wasLock=Cursor.lockState;
+   EndHitPause();wasCursor=Cursor.visible;wasLock=Cursor.lockState;
+   clock138=TimeManager.CreateTimeControl(0f,(TimeManager.TimeControlInstance.Type)0);
    uiSince=Time.unscaledTime;ownsClock=true;
-   Cursor.lockState=CursorLockMode.None;Cursor.visible=false;Time.timeScale=0;
+   Cursor.lockState=CursorLockMode.None;Cursor.visible=false;
  }
  void ResumeClock(){
    if(!ownsClock)return;
-   ownsClock=false;
-   if(Time.timeScale<.00001f&&(GameManager.instance==null||!GameManager.instance.isPaused))Time.timeScale=priorTime>0?priorTime:1;
-   Cursor.lockState=wasLock;Cursor.visible=wasCursor;
-   blockMask|=prevButtons;
+   var clock=clock138;clock138=null;ownsClock=false;
+   try{if(clock!=null)clock.Release();}
+   finally{Cursor.lockState=wasLock;Cursor.visible=wasCursor;blockMask|=prevButtons;}
  }
  void CloseAim(){ShopOpen84=false;bashWaiting=false;if(Aiming){ReleaseSound("aim");EndAimPad();}ResumeClock();wheel=false;aimMode=Skill.None;aimTarget=null;hover=-1;}
  void OnDestroy(){ReleaseProfiles102();On.HutongGames.PlayMaker.Actions.Wait.OnEnter-=MasterWait100;ReleaseCores95();ReleaseAim94();ReleaseCells93();ReleaseSoul85();ReleaseBoxes85();ReleasePane84();ReleaseInterface83();ReleaseTree90();ReleaseLights82();ReleaseDream82();ReleaseShade82();ResumeClock();ReleaseShards();ReleaseShakes();StopAudio();if(playerSfx!=null)playerSfx.Dispose();ReleaseRumble();if(lumina!=null)lumina.ReleaseMoon();Camera.onPostRender-=AbilityGUI;HideOriginal(false);StopShock();}
@@ -160,7 +163,6 @@ public partial class Bridge {
    if(escaped||!Usable(hero)||GameManager.instance.isPaused){
      if(ownsClock){CloseAim();StopSkill();}return;
    }
-   if(ownsClock)Time.timeScale=0;
    if(ShopInput84())return;
    if(paneActive84)return;
    if(wheel){

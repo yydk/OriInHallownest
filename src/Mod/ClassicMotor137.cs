@@ -50,7 +50,7 @@ public partial class Bridge {
    }
    wasGround=ground;
    crouch=ground&&v<0&&dashTime<=0;
-   float gravity=Gravity*JumpUnit85;
+   float gravity=Gravity*JumpUnit85*tune138[Tune138.GravityScale];
    float x=old.x-(old.x*rootSpeed>0?Mathf.Sign(rootSpeed)*Mathf.Min(Mathf.Abs(rootSpeed),Mathf.Abs(old.x)):0);
    rootSpeed=0;
    // Apply CharacterInstantStop to the landing after a launch. Keep the
@@ -109,7 +109,7 @@ public partial class Bridge {
     bool extra=!wallJump&&!normal137;
     bool third=extra&&usedDouble;
     if(extra){if(third){usedTriple=true;TripleShock(axis);}doubleSpent=true;}
-    gravity=Gravity*JumpUnit85;
+    gravity=Gravity*JumpUnit85*tune138[Tune138.GravityScale];
     float lift=Mathf.Sqrt(2*Gravity*KnightApex84(h,dt,extra)/JumpUnit85);
     if(extra)lift=Mathf.Max(AirImpulse,lift);
     if(!wallJump)lift*=1.025f;
@@ -122,7 +122,7 @@ public partial class Bridge {
     if(!extra&&!wallJump)jumpSeq=(jumpSeq+1)%3;
     crouchJump=crouch&&!extra&&!wallJump;
     coast100=crouchJump;launchCarry100=false;
-    y=lift*JumpUnit85+gravity*dt*.5f;
+    y=lift*JumpUnit85*tune138[wallJump?Tune138.WallJumpPower:extra?Tune138.AirJumpPower:Tune138.JumpPower]+gravity*dt*.5f;
     jumped=extra?2:wallJump?3:1;leapAge=0;leap=true;
     coyote=Motion133.JumpClock(true,ground,0,dt);
     ground=wasGround=grip=crouch=ceiling=false;wallFace=0;
@@ -134,7 +134,7 @@ public partial class Bridge {
    if(dashTime>0){
      float length=dashInAir?13f/60f:12f/60f;
      float v0=dashAge/length,v1=Mathf.Min(1,(dashAge+dt)/length);
-     float dist=(dashInAir?AirDash:GroundDash)*DashUnit85*travelScale;
+     float dist=(dashInAir?AirDash:GroundDash)*DashUnit85*travelScale*tune138[Tune138.DashDistance];
      var hb=hull.bounds;int faceDash=(int)dashFace;
      if((WallRay(hb,faceDash,hb.center.y)||WallRay(hb,faceDash,hb.min.y+.10f)||WallRay(hb,faceDash,hb.max.y-.13f))&&dashAge>.015f){
        Cue("oriDashIntoWall_Play",.35f);dashTime=dashAge=0;x=0;y=0;dashExit=.16f;dashBump=true;
@@ -158,7 +158,7 @@ public partial class Bridge {
     if(dashAge<0){x=dashFace*Source62.DashExitSpeed*TravelUnit;dashAge=0;dashCoast89=true;}
     if(axis!=0||x==0||leap||swing!=null||skill!=Skill.None||flight>0||bounceClock>0)dashCoast89=false;
     float stride=Stride83;
-    float top=(ground?MaxSpeed:Source62.AirSpeed)*TravelUnit*stride;
+    float top=(ground?MaxSpeed:Source62.AirSpeed)*TravelUnit*stride*tune138[ground?Tune138.GroundSpeed:Tune138.AirSpeed];
     if(s.inWalkZone)top*=.52f;
     if(crouch)top*=.45f;
     if(ground&&!Rapid71&&!crouch&&axis*x<0&&Mathf.Abs(x)>top*.52f&&turnTime<=0&&swing==null)turnTime=.19f;
@@ -196,7 +196,7 @@ public partial class Bridge {
      glide=gliding&&y<=0;
      if(glide){
        glideAge=prev?glideAge+dt:0;glideExit=0;
-       y=Mathf.Max(-GlideFall*Unit,y-GlideBrake*Unit*dt);
+       y=Mathf.Max(-GlideFall*Unit*tune138[Tune138.GlideFall],y-GlideBrake*Unit*dt);
        if(y>-6)drop=peakDown=0;
      }else{
        if(prev)glideExit=.14f;
@@ -240,7 +240,7 @@ public partial class Bridge {
  }
  float TravelLaunch104(float t){
    float up=Mathf.SmoothStep(.57f,1.14f,Mathf.Clamp01(t/.16f));
-   return Wisp.LaunchSpeed*LaunchRange83*TravelUnit*up*
+   return Wisp.LaunchSpeed*LaunchRange83*tune138[Tune138.LaunchSpeed]*TravelUnit*up*
      SourceCurves.At(SourceCurves.LaunchSpeed,Mathf.InverseLerp(.22f,1,t));
  }
  void ClassicFlight137(float dt,ref float x,ref float y,ref bool ground){
@@ -248,7 +248,7 @@ public partial class Bridge {
    bool launch=flightType==Skill.Launch;
    bool cut=launch&&System.Array.IndexOf(slots,Skill.Launch)<0;
    Vector2 v=launch?(cut?JumpSpeed100(age):flightDir*TravelLaunch104(t)):
-     flightDir*(Wisp.BashSpeed*.845f*bashScale71*TravelUnit*Mathf.Lerp(1,.15f,Mathf.SmoothStep(0,1,t)));
+     flightDir*(Wisp.BashSpeed*.845f*bashScale71*TravelUnit*tune138[Tune138.BashSpeed]*Mathf.Lerp(1,.15f,Mathf.SmoothStep(0,1,t)));
    float speed=v.magnitude;
    Vector2 direction=speed>.0001f?v/speed:flightDir;
    var hit=Physics2D.BoxCast(Center,hull.bounds.size*.91f,0,direction,speed*dt+.04f,1<<8);

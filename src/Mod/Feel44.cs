@@ -5,29 +5,20 @@ using UnityEngine;
 namespace OriHall {
 public partial class Bridge {
  float travelScale=Native137?1f:.90f,linkDelay=Native137?0f:.06f,turnInertia89=Native137?1f:.75f;
- // Do not change the rig, ballistic gravity, jump height or collision skin.
+ Parameters138 tune138=new Parameters138(Native137);
  float TravelUnit {get{return Unit*travelScale;}}
  bool ReloadFeel(){
-    if(Native137){travelScale=turnInertia89=1;linkDelay=0;return true;}
    try {
-     ApplyFeel(File.ReadAllLines(Path.Combine(PublicRuntime.Folder,"tuning.txt")));
+     string file=Path.Combine(PublicRuntime.Folder,"tuning.txt");
+     ApplyFeel(File.Exists(file)?File.ReadAllLines(file):new string[0]);
      return true;
    }catch(Exception err){Note("tuning.txt "+err.Message);return false;}
  }
  void ApplyFeel(string[] lines){
-    if(Native137){travelScale=turnInertia89=1;linkDelay=0;return;}
-     float scale=.90f,delay=.06f,inertia=.75f;
-     foreach(string line in lines){
-       var pair=line.Split(new[]{'#'})[0].Trim().Split(new[]{'='});
-       if(pair.Length<2)continue;
-       string key=pair[0].Trim();float val;
-       if(!float.TryParse(pair[1].Trim(),NumberStyles.Float,CultureInfo.InvariantCulture,out val)||float.IsNaN(val)||float.IsInfinity(val))
-         throw new InvalidDataException(key);
-       if(key=="TurnInertia")inertia=Mathf.Clamp(val,.35f,1.5f);
-       if(key=="MovementScale")scale=Mathf.Clamp(val,.65f,1.15f);
-       if(key=="SwordGapMs")delay=Mathf.Clamp(val,0,150)*.001f;
-     }
-     travelScale=scale;linkDelay=delay;turnInertia89=inertia;Note("Travel "+travelScale+" / extra sword gap "+linkDelay+" / turn inertia "+inertia);
+   var next=Parameters138.Parse(lines,Native137);
+   travelScale=next[Tune138.MovementScale];turnInertia89=next[Tune138.TurnInertia];
+   linkDelay=next[Tune138.SwordGapMs]*.001f;tune138=next;
+   Note("Travel "+travelScale+" / extra sword gap "+linkDelay+" / turn inertia "+turnInertia89);
  }
 }
 }

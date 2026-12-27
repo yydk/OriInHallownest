@@ -16,8 +16,13 @@ public partial class Bridge {
  }
  void ReloadSettings81(){
    bool movement=ReloadFeel(),damage=ReloadDamage81();
+   int ranges=0,moves=0;
+   foreach(var r in Parameters138.rows)if(tune138[r.id]!=r.Default(Native137)){
+     if((int)r.id>=(int)Tune138.BashRange)ranges++;else moves++;
+   }
    string travel=movement?"移动 "+Mathf.RoundToInt(travelScale*100)+"%  惯性 "+Mathf.RoundToInt(turnInertia89*100)+"%  剑 +"+Mathf.RoundToInt(linkDelay*1000)+" ms":"手感读取失败";
    string numbers=damage?(damage81.Changed==0?"伤害 · 基准":"伤害 · 已调 "+damage81.Changed+" 项"):"伤害读取失败，沿用上次";
+   if(movement&&(ranges>0||moves>0))travel="移动与连击 "+moves+" 项   判定 "+ranges+" 项";
    Tip(travel+"   "+numbers);
  }
  // The channel must be chosen before bonuses. In particular, a boosted

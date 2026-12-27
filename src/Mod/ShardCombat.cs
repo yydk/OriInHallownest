@@ -31,7 +31,7 @@ public partial class Bridge {
      arrow.rapid=Has(14)&&!full;arrow.shotNumber=j;arrow.piercing83=Piercing83;
      // BowArrow.Release samples each arrow's lifetime separately.
      if(split)arrow.disperseAt=Val(9,3)*(1+ArrowVariation(Source62.LifetimeDeviation));
-     arrow.gravity=Wisp.ArrowGravity*Unit;arrow.charged=full;arrow.radius=(full?.34f:.16f)*Size85;
+     arrow.gravity=Wisp.ArrowGravity*Unit;arrow.charged=full;arrow.radius=(full?.34f:.16f)*Size85*tune138[Tune138.ArrowRadius];
      arrow.split=split;arrow.salvo=id;arrow.linked=Has(47);
    }
  }

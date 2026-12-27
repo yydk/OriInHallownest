@@ -77,7 +77,7 @@ public partial class Bridge {
      if(!options95||!options95.gameObject.activeInHierarchy){StopSettings93(true);return true;}
      options95.alpha=0;
      if(Time.frameCount<=opened95+1)return true;
-   }else Time.timeScale=0;
+   }
    if(open||Input.GetKeyDown(K.Escape)){
      if(record93>=0){record93=-1;hint93=null;return true;}
      StopSettings93(true);return true;

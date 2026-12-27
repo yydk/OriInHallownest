@@ -72,7 +72,7 @@ public partial class Bridge {
    return !blade.ClipToTerrain(a,ref tmp,out hit)||hit.collider==c||(tmp-b).sqrMagnitude<.015f;
  }
  Target FindBash(){
-   Vector2 p=Center;float radius=Wisp.Range*Unit*(Native137?1f:.85f);
+   Vector2 p=Center;float radius=Wisp.Range*Unit*tune138[Tune138.BashRange]*(Native137?1f:.85f);
    int n=Physics2D.OverlapCircleNonAlloc(p,radius,targets);
    bool pad=PadMode93;
    var best=new BashRank130(pad,0,float.MaxValue);Target choice=null;
@@ -114,7 +114,7 @@ public partial class Bridge {
      if(floor.collider!=null)launchSlope135=-floor.normal.x;
    }
    focus=t==null?Center:t.At;
-   if(t!=null&&Vector2.Distance(Center,focus)>Wisp.Range*Unit)focus=t.col!=null?t.col.ClosestPoint(Center):focus;
+   if(t!=null&&Vector2.Distance(Center,focus)>Wisp.Range*Unit*tune138[Tune138.BashRange])focus=t.col!=null?t.col.ClosestPoint(Center):focus;
    PullPlan(t);bounceClock=0;aim=Vector2.zero;aim=GrabDirection130();FreezeClock();SetAimPose();
    if(which==Skill.Launch)StartAimPad();
    Cue(which==Skill.Bash?"oriBashStart_Play":"oriUpgradedBashStart_Play",.38f,"aim",0);
@@ -205,7 +205,7 @@ public partial class Bridge {
  bool Rebound(float travel,Vector2 velocity,float age,ref float x,ref float y,ref bool ground){
     if(age>Data135.LaunchAttackOff||through135&&launchDelay135>0)return false;
     Vector2 center=Center;
-    int n=Physics2D.CircleCastNonAlloc(center,Wisp.LaunchRadius*.53f*Size85,flightDir,sweepBuffer,travel+.07f);
+    int n=Physics2D.CircleCastNonAlloc(center,Wisp.LaunchRadius*.53f*Size85*tune138[Tune138.LaunchRadius],flightDir,sweepBuffer,travel+.07f);
     float best=float.MaxValue;HealthManager target=null;Vector2 point=center;
     for(int i=0;i<n;i++){
       var c=sweepBuffer[i].collider;
@@ -274,7 +274,7 @@ public partial class Bridge {
    flight=0;pose=null;airLock=0;
  }
  Vector2 JumpSpeed100(float age){
-   float speed=Physics134.Launch(flightDir.y,Wisp.Boost,Wisp.LaunchSpeed)*TravelUnit*LaunchRange83;
+   float speed=Physics134.Launch(flightDir.y,Wisp.Boost,Wisp.LaunchSpeed)*TravelUnit*LaunchRange83*tune138[Tune138.LaunchSpeed];
    return flightDir*(speed*SourceCurves.At(SourceCurves.LaunchSpeed,age/Wisp.SurfTime));
  }
  static readonly float[] bashCurve134={0,250,-704.5877075f,-704.5877075f,.399999976f,-.59274423f,0,0};
@@ -290,7 +290,7 @@ public partial class Bridge {
    y=Physics134.Friction(y,bashAxis134.y,dir.y,force,dt);
  }
  Vector2 BashInitial134(){
-   float speed=Wisp.BashSpeed*bashScale71*TravelUnit;
+   float speed=Wisp.BashSpeed*bashScale71*TravelUnit*tune138[Tune138.BashSpeed];
    return new Vector2(Physics134.Bash(flightDir.x,speed),Physics134.Bash(flightDir.y,speed));
  }
  void FlightTick(float dt,ref float x,ref float y,ref bool ground){

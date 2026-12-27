@@ -124,6 +124,11 @@ public partial class Bridge {
    Pulse(p,s==Skill.Smash?2.7f:1.35f,.205f,s,s==Skill.Smash?19:9);
  }
  int Area(Vector2 pos,float radius,float dmg,Skill s,HashSet<int> set,bool tick=false,bool burstChain=false,Hit81? channel=null){
+   if(s==Skill.Smash)radius*=tune138[Tune138.HammerRange];
+   else if(s==Skill.Burst)radius*=tune138[Tune138.BurstRadius];
+   else if(s==Skill.Blaze)radius*=tune138[Tune138.BlazeRadius];
+   else if(s==Skill.Spike)radius*=tune138[Tune138.SpikeRadius];
+   else if(s==Skill.Arc)radius*=tune138[Tune138.ArrowRadius];
    if(set==null){areaSet.Clear();set=areaSet;}
    if(s==Skill.Smash&&Has(44))ParryNear(pos,radius);
    int count=Physics2D.OverlapCircleNonAlloc(pos,radius,areaBuffer);
@@ -151,7 +156,7 @@ public partial class Bridge {
  }
  void Wind(Vector2 from,Vector2 forward){
    RangeBurst(6881,from+forward*.43f,.73f,.945f,.98f,0,forward.x);
-   int n=Physics2D.OverlapCircleNonAlloc(from,10*Unit,targets);areaSet.Clear();
+   int n=Physics2D.OverlapCircleNonAlloc(from,10*Unit*tune138[Tune138.FlapRange],targets);areaSet.Clear();
    for(int i=0;i<n;i++){
      var c=targets[i];if(c==null||c.gameObject.layer==13||c.gameObject.layer==8)continue;
      Vector2 d=(Vector2)c.bounds.center-from;float dist=d.magnitude;
@@ -162,13 +167,13 @@ public partial class Bridge {
        if(!areaSet.Add(projectile.GetInstanceID()))continue;
        Redirect(projectile,c,forward);
      }else if(hp!=null&&HitBody70(c)==hp&&areaSet.Add(hp.GetInstanceID()))
-       Push(hp,forward+Vector2.up*.27f,SourceCurves.At(windStrength,dist/Unit));
+       Push(hp,forward+Vector2.up*.27f,SourceCurves.At(windStrength,dist/(Unit*tune138[Tune138.FlapRange])));
      else continue;
      AtSound("oriLeafKnockback_Play",c.ClosestPoint(from),.22f,.18f);
      RangeBurst(5776,c.ClosestPoint(from),.87f,.33f,.9f,0,forward.x);
    }
    for(int i=0;i<shots.Count;i++){
-    var a=shots[i];if(a.alive&&a.kind==Skill.Burst&&(a.p-from).sqrMagnitude<100&&Vector2.Dot((a.p-from).normalized,forward)>.48f)a.v=forward*26+Vector2.up*9;
+    var a=shots[i];if(a.alive&&a.kind==Skill.Burst&&(a.p-from).sqrMagnitude<100*tune138[Tune138.FlapRange]*tune138[Tune138.FlapRange]&&Vector2.Dot((a.p-from).normalized,forward)>.48f)a.v=forward*26+Vector2.up*9;
    }
    for(int k=0;k<4;k++)Pulse(from+forward*(1.4f*k+.8f),1.8f+k*.55f,.25f+k*.064f,Skill.Flap,9);
  }

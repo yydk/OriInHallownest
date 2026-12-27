@@ -11,8 +11,8 @@ public partial class Bridge {
  const float boltFlight=.20f;
  readonly List<Shot> fadingTrails=new List<Shot>(20);
  Target SentryTarget(Vector2 from){
-   int n=Physics2D.OverlapCircleNonAlloc(from,Wisp.SentryRange*Size85,targets);
-   float best=Wisp.SentryRange*Wisp.SentryRange*Size85*Size85;
+   int n=Physics2D.OverlapCircleNonAlloc(from,Wisp.SentryRange*Size85*tune138[Tune138.SentryRange],targets);
+   float best=Wisp.SentryRange*Wisp.SentryRange*Size85*Size85*tune138[Tune138.SentryRange]*tune138[Tune138.SentryRange];
    Collider2D chosen=null;HealthManager enemy=null;
    for(int i=0;i<n;i++){
      var c=targets[i];if(c==null||c.gameObject.layer==8||c.gameObject.layer==13||c.gameObject.layer==22||c.transform.IsChildOf(hero.transform))continue;

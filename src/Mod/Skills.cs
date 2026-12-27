@@ -329,9 +329,9 @@ public partial class Bridge {
      lock93=null;wait=0;break;
    case Skill.Spike:
      var spear=NewShot(skill,origin,Vector2.ClampMagnitude(SpikeVector93(),Wisp.SpikeRange*Unit)/Wisp.SpikeFlight,Wisp.Spike,Wisp.SpikeFlight);
-     spear.explosive=spearPlus;Shake(.19f,.17f);Pad(0);Pulse(origin,1.76f,.19f,skill,12);spear.radius=.46f*Size85;wait=Wisp.SpikeSettle;break;
+     spear.explosive=spearPlus;Shake(.19f,.17f);Pad(0);Pulse(origin,1.76f,.19f,skill,12);spear.radius=.46f*Size85*tune138[Tune138.SpikeRadius];wait=Wisp.SpikeSettle;break;
    case Skill.Star:
-     var star=NewShot(skill,origin,aim*Wisp.StarSpeed*Unit,Wisp.Star1,3.3f);star.slot=skillSlot;star.upgraded134=starPlus;star.radius=.51f*Size85;wait=Data135.StarCoolDownTime;break;
+     var star=NewShot(skill,origin,aim*Wisp.StarSpeed*Unit,Wisp.Star1,3.3f);star.slot=skillSlot;star.upgraded134=starPlus;star.radius=.51f*Size85*tune138[Tune138.StarRadius];wait=Data135.StarCoolDownTime;break;
    case Skill.Burst:
      var bomb=NewShot(skill,origin,BombVelocity(),full?Wisp.ChargedBurst:Wisp.Burst,4f);
      bomb.fractures=Has(46);bomb.gravity=Wisp.BombGravity*Unit;bomb.charged=full;bomb.radius=.34f*Size85;wait=Data135.BurstThrowCooldown;break;

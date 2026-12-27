@@ -134,7 +134,7 @@ public partial class Bridge {
    if(t<hammer.start||t>=hammer.end)return;
    var point=Center+Size85*(hammerUp?new Vector2(sign*.34f,2.7f):new Vector2(sign*2.45f,hammerDown?-.38f:.22f));
    bool heavy=hammer==groundSmash[2]||hammerDown;
-   if(shots.Count>0&&Has(44))CutShots100(point,Vector2.zero,(heavy?4.25f:2.87f)*Size85,true);
+   if(shots.Count>0&&Has(44))CutShots100(point,Vector2.zero,(heavy?4.25f:2.87f)*Size85*tune138[Tune138.HammerRange],true);
    if(!skillFired){
      int fx=hammerUp?(castAir?4:3):hammerDown?9:castAir?5+hammerStep:hammerStep;
      lumina.SmashTrail(fx,Center,sign);

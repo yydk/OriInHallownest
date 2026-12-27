@@ -4,7 +4,7 @@ namespace OriHall {
 public partial class Bridge {
  const float SpearExpansion=2f;
  // Full brightness rim is ~335 px from the player at 720p, 43.2 px per unit.
- const float FlashReach=8.64f*Size85;
+ float FlashReach{get{return 8.64f*Size85*tune138[Tune138.FlashRadius];}}
  bool openingFlash,hammerBraked,slamHit;
  readonly HashSet<int> openingHits=new HashSet<int>();
  readonly RaycastHit2D[] hammerSweep=new RaycastHit2D[64];
@@ -18,7 +18,7 @@ public partial class Bridge {
  bool ContactSlam(float dt,ref float y){
    var b=hull.bounds;var origin=Center;
    float depth=b.extents.y+.16f;
-   int n=Physics2D.BoxCastNonAlloc(origin,new Vector2(Mathf.Max(b.size.x,1.46f*Size85),.16f),0,Vector2.down,hammerSweep,depth-y*dt);
+   int n=Physics2D.BoxCastNonAlloc(origin,new Vector2(Mathf.Max(b.size.x,1.46f*Size85*tune138[Tune138.HammerRange]),.16f),0,Vector2.down,hammerSweep,depth-y*dt);
    float first=9999,floor=9999;Vector2 point=origin;Collider2D hit=null,support=null;
    for(int i=0;i<n;i++){
      var h=hammerSweep[i];var c=h.collider;
@@ -42,7 +42,7 @@ public partial class Bridge {
        if(c!=null&&h.distance<=end&&c.gameObject.layer!=8&&c.bounds.min.y<origin.y&&ClearLine(origin,c.ClosestPoint(origin),c))
          ParryShot(c,true);
      }
-     if(shots.Count>0)CutShots100(origin,Vector2.down*end,.73f*Size85,true);
+     if(shots.Count>0)CutShots100(origin,Vector2.down*end,.73f*Size85*tune138[Tune138.HammerRange],true);
    }
    if(diving83){
      // The cast is not ordered. Resolve the nearest floor or hard surface

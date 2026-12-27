@@ -114,7 +114,7 @@ public partial class Bridge {
      (swing==low?.74f:ground?.80f:.69f)*Size85;
    // NailSlash.StartSlash uses 1.40 with both charms. The sweep and the
    // MoonTrail must take their scale from the very same attack snapshot.
-   reach83=Reach83(Charm83(13),Charm83(18));trailSize*=reach83;
+   reach83=Reach83(Charm83(13),Charm83(18))*tune138[Tune138.SwordRange];trailSize*=reach83;
    SwordRange105();
    steadySword83=Charm83(14);steadyContact83=false;
    // Quick Slash reduces Ori's combo delays by 20%. The hit frames stay fixed.
@@ -210,7 +210,7 @@ public partial class Bridge {
    // authored MoonTrail. Both share the same terrain test & per-move hit set.
    bool forward=trailIndex!=4&&trailIndex!=6&&!vertical;
    bool back=forward&&(tip.x-foot.x)*swordFace<.1f;
-   if(!back)CheckCut(m,f,hand,tip,reachLimit105>0?.55f*Size85*reach83:lumina.Radius*Unit,foot,true);
+   if(!back)CheckCut(m,f,hand,tip,reachLimit105>0?.55f*Size85*reach83:lumina.Radius*Unit*tune138[Tune138.SwordRange],foot,true);
    else {bladeContact.enabled=false;priorBlade137=false;}
    if(swing!=m)return;
    float age=(f-m.first)/60f+Time.fixedDeltaTime*.42f;

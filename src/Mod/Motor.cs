@@ -267,7 +267,7 @@ public partial class Bridge {
    if(!grip){y=beltY97+Motion133.Slide(y-previousBelt,JumpUnit85,dt);return;}
    y=!wasGrip?0:y-previousBelt;
    float scale=TravelUnit*Stride83*(Native137?1f:1.18f);
-   y=beltY97+Climb134(y,v,Source62.ClimbUp*scale,Source62.ClimbDown*scale,Source62.ClimbAccel*scale,dt);
+   y=beltY97+Climb134(y,v,Source62.ClimbUp*scale*tune138[Tune138.ClimbSpeed],Source62.ClimbDown*scale*tune138[Tune138.ClimbSpeed],Source62.ClimbAccel*scale,dt);
    if(grip&&v>0&&grounded&&y>0){if(beltY97==0)y=Mathf.Max(.8f,y);LeaveFloor();}
  }
  // Slot numbers are the ordering in SeinLogicCycle, not ability ids.
@@ -323,7 +323,7 @@ public partial class Bridge {
    }
    wasGround=ground;
    crouch=ground&&v<0&&dashTime<=0;
-   float gravity=Gravity*JumpUnit85;
+   float gravity=Gravity*JumpUnit85*tune138[Tune138.GravityScale];
    float x=old.x-(old.x*rootSpeed>0?Mathf.Sign(rootSpeed)*Mathf.Min(Mathf.Abs(rootSpeed),Mathf.Abs(old.x)):0);
    rootSpeed=0;
    float y=old.y < -h.MAX_FALL_VELOCITY ? old.y : rb.velocity.y;
@@ -353,7 +353,7 @@ public partial class Bridge {
          if(leap&&y<=0){s.jumping=false;leap=false;}
          bool open=gliding&&y<=0;
          y=Physics134.Gravity(y,Motion133.GlideGravity(open,y,gravity),80*Unit,dt);
-         if(open)y=Mathf.Max(-GlideFall*Unit,y);
+         if(open)y=Mathf.Max(-GlideFall*Unit*tune138[Tune138.GlideFall],y);
        }
        break;
      }
@@ -367,7 +367,7 @@ public partial class Bridge {
        if(dashAge<0){x=Physics134.DashEnd(axis,Source62.DashExitSpeed)*TravelUnit;dashAge=0;dashCoast89=true;}
        if(axis!=0||x==0||leap||swing!=null||skill!=Skill.None||spell133!=null||flight>0||bounceClock>0)dashCoast89=false;
        float stride=Stride83;
-       float top=(ground?MaxSpeed:Source62.AirSpeed)*TravelUnit*stride;
+       float top=(ground?MaxSpeed:Source62.AirSpeed)*TravelUnit*stride*tune138[ground?Tune138.GroundSpeed:Tune138.AirSpeed];
        if(s.inWalkZone)top*=.52f;
        if(crouch)top*=.45f;
        if(ground&&!Rapid71&&!crouch&&axis*x<0&&Mathf.Abs(x)>top*.52f&&turnTime<=0&&swing==null)turnTime=.19f;
@@ -433,13 +433,13 @@ public partial class Bridge {
        bool extra=!wallJump&&!normal133;
        bool third=extra&&usedDouble;
        if(extra){if(third){usedTriple=true;TripleShock(axis);}doubleSpent=true;}
-       gravity=Gravity*JumpUnit85;
-       y=Motion133.Jump(extra,JumpUnit85,dt);
+       gravity=Gravity*JumpUnit85*tune138[Tune138.GravityScale];
+       y=Motion133.Jump(extra,JumpUnit85,dt)*tune138[extra?Tune138.AirJumpPower:Tune138.JumpPower];
        if(wallJump){
          history133.Refresh();
          bool lowRoof=Roof(hull.bounds);
          x=-nearSide*(lowRoof?Source62.RoofX:Source62.WallX)*TravelUnit;
-         y=(lowRoof?Source62.RoofY:Source62.WallY)*JumpUnit85+gravity*dt*.5f;
+         y=(lowRoof?Source62.RoofY:Source62.WallY)*JumpUnit85*tune138[Tune138.WallJumpPower]+gravity*dt*.5f;
          // LockForDuration applies to the double jump only on input into the wall.
          if(axis*nearSide>0)wallDouble134=WallJumpLock134(wallDouble134,Source62.WallLock);
          airLock=wallLock=0;wallCoast135=axis==0?Data135.WallAirNoDecelerationDurationForNoInputWallJump:0;
@@ -509,7 +509,7 @@ public partial class Bridge {
           float next=Math.Min(duration,dashAge+dt);
           if(duration-next<.0001f)next=duration; // MoonTimeline.IsStoppingThisFrame
           float delta=rig.RootAt(DashKey135,next).z-rig.RootAt(DashKey135,dashAge).z;
-          x=Physics134.DashRoot(dashFace*delta*DashUnit85*travelScale/dt,1);y=0;
+          x=Physics134.DashRoot(dashFace*delta*DashUnit85*travelScale*tune138[Tune138.DashDistance]/dt,1);y=0;
           dashAge=next;dashTime=duration-next;
           if(dashTime<=0){
             if(!endingDash135){
