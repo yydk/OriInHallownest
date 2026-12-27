@@ -195,6 +195,11 @@ public partial class Bridge {
     }
  }
  void DrawCast(float dt){
+   var state=this.skill==Skill.None?spell133:null;
+   Skill skill=state==null?this.skill:state.kind;
+   float hold=state==null?this.hold:state.held;
+   bool castReleased=state==null?this.castReleased:!state.charging;
+   bool skillFired=state==null?this.skillFired:state.fired;
    if(OriginalLight(skill))return;
    Color c=Tint(skill);Vector2 p=DrawCenter125;
    float time=Time.time,amount=Mathf.Clamp01(hold/.58f);
@@ -211,7 +216,7 @@ public partial class Bridge {
      else if(skill==Skill.Arc)lumina.Flare(p,.21f+.17f*amount,c,castReleased?.24f:.33f);
      if(!castReleased){
        if(skill==Skill.Burst){
-         var v=BombVelocity(hold);
+         var v=BombVelocity();
          for(int i=1;i<=21;i++){
           float t=i*.063f;var pt=Center+v*t-Vector2.up*Wisp.BombGravity*Unit*(t*t*.5f);
           if(!ClearLine(i==1?Center:Center+v*(t-.063f)-Vector2.up*Wisp.BombGravity*Unit*((t-.063f)*(t-.063f)*.5f),pt))break;
@@ -221,7 +226,7 @@ public partial class Bridge {
          Vector2 perp=new Vector2(-aim.y,aim.x);
          float ang=Mathf.Atan2(aim.y,aim.x);
          if(skill==Skill.Spike){
-           float f=Mathf.Clamp01(castTime/(castAir?Tuning.SpearHold:Wisp.SpikeCharge));
+           float f=SpikePhase133;
            var mid=DrawCenter125+Vector2.up*.17f+aim*(1.06f-f*.70f);
            var point=mid+aim*(1.56f+f*.72f);
            var basePt=mid-aim*(1.35f+1.12f*f);
@@ -314,16 +319,21 @@ public partial class Bridge {
        lumina.Flare(core-aim*(.28f+1.36f*k)+Polar(i*2.39f,k*.39f),.10f,c,1-k);
      }
    }else if(flight>0&&!lumina.MoonOn){
-     float fade=Mathf.Min(1,flight*10);
-     var c=Tint(flightType);var dir=flightDir;
-     float dist=Mathf.Min((p-jetStart).magnitude,flightType==Skill.Launch?9.4f:6.5f);
-     if(flightType==Skill.Launch)for(int j=0;j<8;j++){
-       float u=j/8f;
-       lumina.Beam(p-dir*dist*(u+.125f),p-dir*dist*u,(.43f-u*.32f)*fade,c,(1-u*.61f)*.89f);
+     bool jet=flightType==Skill.Launch;
+     float fade=jet?LaunchTrail136(flightTotal-flight,flight):Mathf.Min(1,flight*10);
+     if(fade>.001f){
+       var c=Tint(flightType);var dir=flightDir;
+       if(jet){
+         float dist=LaunchLength136((p-jetStart).magnitude/Size85,fade)*Size85;
+         for(int j=0;j<8;j++){
+           float u=j/8f;
+           lumina.Beam(p-dir*dist*(u+.125f),p-dir*dist*u,(.43f-u*.32f)*fade,c,(1-u*.61f)*.89f*fade);
+         }
+       }
+       lumina.Glyph(p,2.36f,1.19f,Mathf.Atan2(dir.y,dir.x),Color.white,.83f*fade,21);
+       lumina.Flare(p,1.63f,c,.65f*fade);
      }
-     lumina.Glyph(p,2.36f,1.19f,Mathf.Atan2(dir.y,dir.x),Color.white,.83f*fade,21);
-     lumina.Flare(p,1.63f,c,.65f*fade);
-   }else if(!Aiming&&flight<=0&&skill!=Skill.None)DrawCast(dt);
+   }else if(!Aiming&&flight<=0&&(skill!=Skill.None||spell133!=null))DrawCast(dt);
    for(int j=1;!lumina.MoonOn&&j<hammerTrail.Count;j++){
      Pin b=hammerTrail[j];float f=1-(time-b.time)*10;
      // The auxiliary streak should fade into the source curved trail.

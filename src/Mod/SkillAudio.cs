@@ -32,9 +32,9 @@ public partial class Bridge {
    if(skill==Skill.Heal)Cue(healLoop?"meditateSpellRelease":"meditateSpellChargeStop",.21f);
    if(skill==Skill.Burst&&!skillFired&&hold>Wisp.QuickThrow)Cue("oriGrenadeAimStop_Play",.17f);
  }
- void FireAudio(bool full){
+ void FireAudio(bool full,Skill provider=Skill.None){
    ReleaseSound("cast");
-   switch(skill){
+   switch(provider==Skill.None?skill:provider){
     case Skill.Arc:
      Cue(full?"oriBowLooseCharged":"oriBowLoose",full?.46f:.38f);
      Cue("oriBowArrowFly",.18f);break;

@@ -32,7 +32,8 @@ public partial class Bridge {
     case 41:return "吉欧越多，伤害越高\n"+(3000*n)+" 枚时达到上限\n最高增加 "+DisplayValue84(Hit81.Surge1+rank[id])+"%";
     case 35:return "受近身攻击后反击\n反弹 "+DisplayValue84(Hit81.Briar1+rank[id])+"% 的伤害";
     case 18:return "承受的伤害降低 "+UnityEngine.Mathf.RoundToInt((1-Val(id))*100)+"%\n每次受击直接扣除相应生命";
-    case 44:return "用光剑或猛锤迎击敌弹\n按招式方向弹出，速度提高 25%";
+    case 39:return "贴墙时自动吸附，可松开方向键\n推向反方向即可离墙";
+    case 44:return "光剑或猛锤可反弹敌弹与火球\n击中火球或回旋镖可恢复空中行动";
     case 38:return "离开房间后再回来\n原本坐椅子才刷新的\n普通敌人会重新出现";
     case 4:return "普通敌人变强\n生命和伤害增加 70%\n掉落双倍吉欧";
     case 36:return "近战命中额外回复\n"+DisplayValue84(Hit81.Catalyst1+rank[id])+" 格能量";

@@ -2,6 +2,27 @@ using UnityEngine;
 namespace OriHall {
 public partial class Bridge {
  readonly Collider2D[] near86=new Collider2D[80];
+ bool CloseTarget133(float drive){
+   Vector2 p=Center;
+   int n=Physics2D.OverlapCircleNonAlloc(p,2.5f*Unit,near86);
+   for(int i=0;i<n;i++){
+     var c=near86[i];if(!c||c.gameObject.layer==13||c.gameObject.layer==8)continue;
+     Vector2 d=(Vector2)c.bounds.center-p;
+     if(Motion133.Near(d.x,d.y,drive,Unit)&&HitBody70(c)!=null&&ClearLine(p,c.ClosestPoint(p),c))return true;
+   }
+   return false;
+ }
+ readonly RaycastHit2D[] below133=new RaycastHit2D[32];
+ bool DownTarget133(float distance){
+   Vector2 p=Center;
+   int n=Physics2D.CircleCastNonAlloc(p,.75f*Unit,Vector2.down,below133,distance*Unit);
+   for(int i=0;i<n;i++){
+     var c=below133[i].collider;
+     if(!c||c.gameObject.layer==13||c.bounds.center.y>=p.y||HitBody70(c)==null)continue;
+     if(ClearLine(p,c.ClosestPoint(p),c))return true;
+   }
+   return false;
+ }
  bool DrivesInto86(Collider2D c){
     if(c==null||!c.enabled||c.gameObject.layer==8||c.gameObject.layer==13||Detector80(c)||
        c.transform.IsChildOf(hero.transform)||c.transform.IsChildOf(transform))return false;
@@ -59,24 +80,8 @@ public partial class Bridge {
    return amount;
  }
 
- int earlySlot86=-1;
- Vector2 airCarry86;
- const float startAir86=.08f, coast86=.22f;
- static bool InFlightCharge86(Skill s){return s==Skill.Blaze||s==Skill.Spike;}
- void AirBuffer86(){
-   if(earlySlot86<0)return;
-   int slot=earlySlot86;
-   if(!Held(slot)||!InFlightCharge86(slots[slot])||Aiming||wheel){earlySlot86=-1;return;}
-   if(flight>0&&flightTotal-flight+.0001f<startAir86)return;
-   earlySlot86=-1;UseSlot(slot);
- }
- void Coast86(float dt,bool ground,ref float x,ref float y){
-   if(airCarry86==Vector2.zero||castReleased||skill!=Skill.Arc&&!InFlightCharge86(skill))return;
-   if(ground||castTime>=coast86){airCarry86=Vector2.zero;return;}
-   Vector2 drift=GuardDrive86(airCarry86*(1-Mathf.SmoothStep(0,1,castTime/coast86)),Vector2.zero,dt);
-   if(drift.sqrMagnitude<.0001f)airCarry86=Vector2.zero;
-   x=drift.x;
-   if(airCarry86.y!=0)y=drift.y+Mathf.Min(y,0)*Mathf.Clamp01(castTime/coast86);
- }
+ // Velocity sampled by the current aiming state, excluding additive root motion.
+ Vector2 aimSpeed135;
+
 }
 }

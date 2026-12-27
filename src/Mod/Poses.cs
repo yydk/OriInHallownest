@@ -63,6 +63,7 @@ public partial class Bridge {
      bool face=s.facingRight;
      bool swim86=(SurfaceActive86||s.swimming||h.inAcid)&&!recovery&&!s.dead;
      if(!swim86)onWater86=false;
+     gaitNext134=null;gaitWeight134=0;
      float speed=Mathf.Abs(rb.velocity.x);bool loop=false;float rate=1f,clock=-1f;
      string key="Idle",weapon=null;bool live=false;float bladeFrame=frame;
      if(hitTime>0&&Usable(h)&&(axis!=0||leap||dashTime>0||wallFace!=0))hitTime=0;
@@ -76,7 +77,9 @@ public partial class Bridge {
      else if((Aiming||flight>0||skill!=Skill.None&&swing==null)&&pose!=null){
        if(skill==Skill.Arc&&!castReleased)BowPose(Mathf.Clamp(Time.time-Time.fixedTime,0,Time.fixedDeltaTime));
        key=pose;clock=poseTime;loop=poseLoop;face=sign>0;
-     }else if(bounceClock>0){key="BounceJumpA";clock=.2f-bounceClock;}
+     }else if(spell133!=null&&swing==null&&skill==Skill.None){
+       key=spell133.Clip;clock=spell133.SampleTime;loop=spell133.charging;face=spell133.face>0;
+     }else if(bounceClock>0){key="BounceJumpA";clock=Data135.BounceMotion-bounceClock;}
      else if(arrival>0){
        key="FallToCrouch";clock=Mathf.Min(.45f,(.66f-arrival)*1.23f);
      }else if(entryFall>3f&&rb.velocity.y<-.1f){key="FallLongLoop";loop=true;
@@ -95,9 +98,9 @@ public partial class Bridge {
        clock=impactMove==poke.key?impactAge:bladeFrame/60;
        impactAge+=Time.deltaTime;
      }
-     else if((dashTime>0||s.dashing||s.superDashing||dashAge<0)&&wallFace==0&&!ceiling&&clamber<=0){
-       key=dashInAir?"AirDashForwardStart":"DashForwardStart";
-       if(dashTime>0||dashAge<0)clock=dashAge<0?rig.Duration(key):dashAge;
+     else if((dashTime>0||s.dashing||s.superDashing||!Native137&&dashAge<0)&&wallFace==0&&!ceiling&&clamber<=0){
+       key=Native137?DashKey135:dashInAir?"AirDashForwardStart":"DashForwardStart";
+       if(dashTime>0||!Native137&&dashAge<0)clock=dashAge<0?rig.Duration(key):dashAge;
        if(!s.dashing&&!s.superDashing)face=dashFace>0;
      }else if(clamber>0){key="EdgeClamber";face=kickSide>0;rate=2.3f;}
      else if(ceiling){
@@ -133,12 +136,18 @@ public partial class Bridge {
         if(leapAge<.15f)face=kickSide>0;
        }else if((jumped==1&&leapAge<.62f)||rb.velocity.y>.18f){
          key=crouchJump?"CrouchJump":speed<.6f?"JumpIdle":jumpSeq==2?"JumpB":jumpSeq==0?"JumpC":"Jump";
-       }else {key=drop>7?"FallLongLoop":speed>.65f?"Fall":"FallIdle";loop=true;}
+       }else {
+         bool longFall=rb.velocity.y< -30;
+         key=longFall?"FallIdleLong":"FallIdle";gaitNext134=longFall?"FallLongLoop":"Fall";loop=true;
+         gaitWeight134=Mathf.Clamp01(speed/(Source62.AirSpeed*TravelUnit));
+         float span=Mathf.Lerp(rig.Duration(key),rig.Duration(gaitNext134),gaitWeight134);
+         rate=rig.Duration(key)/Mathf.Max(.001f,span);
+       }
      }else if(turnTime>0){key="RunTurn";}
      else if(landing>.01f){key=speed>1?"FallToRun":"FallToCrouch";rate=speed>1?1.15f:2.7f;}
      else if(speed>.3f||Rapid71)GroundPose71(speed,ref key,ref rate,ref loop,ref clock,ref face);
      else if(s.lookingUp||Vertical>0)key="IdleUp";
-     else if(rig.Current=="Run"||rig.Current=="Jog"||rig.Current=="RunToIdle"&&rig.Age<.72f)key="RunToIdle";
+     else if(rig.Current=="Run"||rig.Current=="Jog"||rig.Current=="JogFast"||rig.Current=="RunToIdle"&&rig.Age<.72f)key="RunToIdle";
      else loop=true;
      if(hitTime>0)hitTime=Mathf.Max(0,hitTime-Time.deltaTime);
      var box=hull.bounds;var foot=new Vector3(box.center.x,box.min.y,h.transform.position.z);
@@ -155,7 +164,7 @@ public partial class Bridge {
      // Match the hand reach of the climbing poses to the narrower terrain hull.
      if(wallFace!=0&&swing==null)foot.x-=wallFace*(key=="WallSlideUp"?.29f:.20f)*Size85;
      var origin=stage3D.ModelOrigin(foot);
-     rig.Draw(key,rate,loop,Aiming?Mathf.Min(Time.unscaledDeltaTime,.05f):Time.deltaTime,origin,Scale,face,native,false,null,clock,stand87>0?"Idle":key==pose?pose2:null,stand87>0?stand87:aimMix,challengeYaw89);
+     rig.Draw(key,rate,loop,Aiming?Mathf.Min(Time.unscaledDeltaTime,.05f):Time.deltaTime,origin,Scale,face,native,false,null,clock,stand87>0?"Idle":gaitNext134!=null?gaitNext134:key==pose?pose2:null,stand87>0?stand87:gaitNext134!=null?gaitWeight134:aimMix,challengeYaw89);
      ListenToPose(key);
      // Keep the original rig, weapon sockets, hit tests and gameplay foot.
      // Rebase only projected pixels, retaining all pre-existing pose offsets.

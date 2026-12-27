@@ -6,17 +6,25 @@ using System.Text;
 using System.Security.Cryptography;
 using System.Diagnostics;
 using System.Windows.Forms;
-[assembly:AssemblyVersion("0.9.23.0")]
+[assembly:AssemblyVersion("0.9.24.0")]
+#if MOTION
+[assembly:AssemblyTitle("完全奥日手感还原测试版")]
+#else
 [assembly:AssemblyTitle("奥日×空洞")]
+#endif
 class OriPlay {
- const string title="奥日×空洞 · 0.9.23";
+ #if MOTION
+ const string mode="-ori-motion137 ",title="完全奥日手感还原测试版 · 0.9.24";
+#else
+ const string mode="",title="奥日×空洞 · 0.9.24";
+#endif
  static readonly string root=Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
  static string At(string name) {return Path.Combine(root,name);}
  public static string Diagnose(int exitCode,string file) {
   // The Modding API writes its own ModLog.txt. Only use this run's Unity log.
   bool initialized=false;
   if(File.Exists(file))foreach(string line in File.ReadLines(file)){
-   if(line.Contains("[Ori] OIH 0.9.23 initialized")||
+   if(line.Contains("[Ori] OIH 0.9.24 initialized")||
       (line.Contains("[Ori] Ready ")&&line.Contains(" vertices, 328 clips,"))){
      initialized=true;break;
    }
@@ -25,10 +33,10 @@ class OriPlay {
   return initialized?"":"本次未检测到 MOD 加载成功的记录，请检查游戏版本与接口。";
  }
  static void Check() {
-  if(File.ReadAllText(At("OriInHallownest.install"))!="OriHallownest/0.9.23/Steam/x64")throw new IOException("找不到正确的安装标记。");
+  if(File.ReadAllText(At("OriInHallownest.install"))!="OriHallownest/0.9.24/Steam/x64")throw new IOException("找不到正确的安装标记。");
   string app=File.ReadAllText(At(@"hollow_knight_Data\app.info"));
   if(app!="Team Cherry\nOri Hall 0919"&&app!="Team Cherry\nOri Hall 0920"&&
-     app!="Team Cherry\nOri Hall 0921"&&app!="Team Cherry\nOri Hall 0922"&&app!="Team Cherry\nOri Hall 0923")throw new IOException("独立游戏数据目录校验未通过。");
+     app!="Team Cherry\nOri Hall 0921"&&app!="Team Cherry\nOri Hall 0922"&&app!="Team Cherry\nOri Hall 0923"&&app!="Team Cherry\nOri Hall 0924")throw new IOException("独立游戏数据目录校验未通过。");
   foreach(string line in File.ReadAllLines(At("launch.tsv"))){
    var fields=line.Split('\t');string f=At(fields[0]);
    using(var s=File.OpenRead(f))using(var sha=new SHA256CryptoServiceProvider()){
@@ -43,14 +51,14 @@ class OriPlay {
  [STAThread]static int Main(string[] args){
   bool verify=args.Length==1&&args[0]=="--check";
   try{
-   using(var gate=new Mutex(false,@"Local\OriHallownest_0923_Play")){
+   using(var gate=new Mutex(false,@"Local\OriHallownest_0924_Play")){
     if(!gate.WaitOne(0))return 3;
     try{
      Check();
      if(verify)return 0;
      if(args.Length!=0)return 2;
      var log=At(@"OriLogs\Player-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".log");
-     var info=new ProcessStartInfo(At("hollow_knight.exe"),"-force-d3d11 -logFile \""+log+"\"");
+     var info=new ProcessStartInfo(At("hollow_knight.exe"),mode+"-force-d3d11 -logFile \""+log+"\"");
      info.UseShellExecute=false;info.WorkingDirectory=root;
      using(var p=Process.Start(info)){
       p.WaitForExit();

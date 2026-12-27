@@ -47,7 +47,7 @@ public partial class Bridge {
    gifts81["fireballLevel"]=new Gift81("Fireball",2,"精灵之弓","按住技能键瞄准，松开射出灵箭。","按住 Q 并按左键、E 或 R 更换技能。");
    gifts81["flare84"]=new Gift81(null,7,"闪光","点亮周围的黑暗，灼伤附近敌人。","持续消耗能量，再次使用即可熄灭。");
    gifts81["feather84"]=new Gift81(null,10,"羽毛","在空中按住 Shift 滑翔。","装备拍打后，挥动羽毛吹开敌人和飞弹。");
-   gifts81["hasWalljump"]=new Gift81("Walljump",0,"攀爬与蹬墙","贴墙时按住方向键攀爬。","按空格蹬离墙面。");
+   gifts81["hasWalljump"]=new Gift81("Walljump",0,"攀爬与蹬墙","贴墙按上攀爬，按空格蹬墙。","获得精灵碎片「吸力」，装备后可自动吸附墙面。");
    gifts81["bomb84"]=new Gift81(null,5,"光之爆裂","按住瞄准，松开掷出火球。","在地面蓄力，提升火球的威力。");
    gifts81["quakeLevel"]=new Gift81("Quake",1,"精灵之锤","在空中按住 S 和猛锤向下重砸。","砸中地面时，冲击波向两侧扩散。");
    gifts81["hasSuperDash"]=new Gift81("Super Dash",11,"炮弹跳跃","按住技能键瞄准，松开高速飞出。","借助金色光点和猛击穿过水晶长廊。");

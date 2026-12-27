@@ -8,9 +8,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Runtime.InteropServices;
-[assembly:AssemblyVersion("0.9.23.0")]
+[assembly:AssemblyVersion("0.9.24.0")]
 [assembly:AssemblyTitle("奥日×空洞 · Steam 一键安装")]
-[assembly:AssemblyDescription("Steam 本机提取与独立副本安装 · 0.9.23 手柄优化")]
+[assembly:AssemblyDescription("Steam 本机提取与独立副本安装 · 0.9.24 双入口")]
 class InstallForm : Form {
  static Color ink=Color.FromArgb(223,242,246), dim=Color.FromArgb(164,192,207), ice=Color.FromArgb(109,227,212);
  Label status,detail,folder;
@@ -62,7 +62,7 @@ class InstallForm : Form {
   FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   ClientSize=new Size(730,601);
   Txt("奥日×空洞",32,21,370,49,23,ink,true);
-  Txt("0.9.23  /  手柄优化",492,30,210,32,11,ice,true);
+  Txt("0.9.24  /  双入口",492,30,210,32,11,ice,true);
   Txt("自动读取 Steam 游戏库。也可以直接粘贴游戏文件夹路径，或点「选择」找到游戏程序。",35,70,664,28,9.5f,dim);
   Txt("空洞骑士   ·   hollow_knight.exe",35,107,656,25,10.5f,ink,true);
   hk=PathField(138,"hollow_knight.exe",out findHK);
@@ -121,8 +121,8 @@ class InstallForm : Form {
     done=true;bar.Value=100;
     status.Text=(task.Mode=="install"?"独立副本安装完成":"已有安装检查通过")+"    耗时 "+task.Times["total"].ToString("F1")+" 秒";
     detail.Text=task.Mode=="install"
-     ?"双击 Play.exe。第 1 至 3 槽可开新档，第 4 槽从白宫广场开始。"
-     :"打开游戏目录，双击 Play.exe 即可游玩。原有存档保持不变。";
+     ?"Play.exe 保留经典手感，完全奥日手感还原测试版.exe 共用存档。"
+     :"Play.exe 和完全奥日手感还原测试版.exe 均可读取原有存档。";
     next.Text="打开游戏目录";
    });
   });

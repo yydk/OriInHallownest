@@ -116,7 +116,7 @@ public partial class Bridge {
      string cost=price<=0?"无需能量":hover==7?"持续消耗能量":
        volley?"满蓄连射":(hover==2||hover==6&&blazePlus)&&!Charm83(26)?"蓄力消耗更多能量":"消耗能量";
      Word(center+Vector2.up*s*.038f,cost,s*.021f,energy<price?new Color(1,.56f,.4f):sky);
-     Word(center+Vector2.up*s*.095f,volley?"按住连续射出满蓄箭，能量不足时停止":hover==9&&Joni83?"乔尼的祝福已禁用再生":hover==9&&Charm83(34)?"按住再生，恢复更多生命":hover==2&&Piercing83?"贯穿敌人，碰到地形停止":hover==4&&!starPlus?"投出回旋星，命中后自动返回":hover==6&&!blazePlus?"点按引燃周围敌人":Template93(help[hover]),s*.0175f,Color.white);
+     Word(center+Vector2.up*s*.095f,volley?"按住连续射出满蓄箭，能量不足时停止":hover==9&&Joni83?"乔尼的祝福已禁用再生":hover==9&&Charm83(34)?"按住再生，恢复更多生命":hover==2&&Piercing83?"贯穿敌人，碰到地形停止":hover==4&&!starPlus?"投出回旋星，飞至极限或撞墙后返回":hover==6&&!blazePlus?"点按引燃周围敌人":Template93(help[hover]),s*.0175f,Color.white);
      int slot=System.Array.IndexOf(slots,(Skill)hover);
      string trail=ExtraHint91(hover);
      if(slot>=0)Word(center+Vector2.up*s*.134f,"已装备    "+slotNames[slot],s*.0185f,Tint((Skill)hover));

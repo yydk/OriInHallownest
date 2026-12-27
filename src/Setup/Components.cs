@@ -11,7 +11,7 @@ using System.Linq;
 
 sealed partial class Setup {
  const string API="moddingapi.v78.windows.zip";
- const string ApiHash="2215288bdff23f2cd5df4df1af81da09238c67bef4318ea61bc132523d19b4f0";
+ const string ApiHash="2215288bdff23f2cd5df4df1af81da09248c67bef4318ea61bc132523d19b4f0";
  const string Sound="vgmstream-win64.zip";
  const string SoundHash="692d45070852a35c1fa42726aa3c9de528e44eec925d37d99b1074256b99a229";
  const string ApiBase="https://github.com/hk-modding/api/releases/download/";
@@ -21,7 +21,7 @@ sealed partial class Setup {
  string sdk;
  static WebClient Client(){
   var c=new WebClient();
-  c.Headers[HttpRequestHeader.UserAgent]="OriInHallownest-Installer/0.9.23";
+  c.Headers[HttpRequestHeader.UserAgent]="OriInHallownest-Installer/0.9.24";
   c.Encoding=Encoding.UTF8;
   return c;
  }

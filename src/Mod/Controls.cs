@@ -83,13 +83,13 @@ public partial class Bridge {
  void ReadInput(On.HeroController.orig_LookForQueueInput orig,HeroController h){
   if(!Usable(h)){orig(h);return;}
   bool open=wheel||Aiming||Key(KeyCode.Q);
-  bool j=!open&&Key(KeyCode.Space),d=!open&&DashKey,m=Mouse;
+  bool j=!open&&Key(KeyCode.Space),d=DashKey,m=Mouse;
   bool down=m&&!lastMouse;
     down|=!open&&SwordPressed;
   if(j&&!lastJump)jumpBuf=Buffer;
-  if(d&&!lastDash)dashBuf=Buffer;
-  if(down&&Casting100&&castTime<releaseAt)PressSword();
-  else if(down&&MayUseSword()){StopSkill();PressSword();}
+  // A press is consumed by a single combo update, including a rejected press.
+  if(Edge135(lastDash,d,open)&&(!Native137||dashTime<=0))dashBuf=Buffer;
+  if(!open&&down)PressSword();
   lastMouse=m;lastJump=j;lastDash=d;
   suppress=true;
   try{orig(h);}finally{suppress=false;}

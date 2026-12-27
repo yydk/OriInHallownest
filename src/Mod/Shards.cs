@@ -20,7 +20,7 @@ public partial class Bridge {
  float SentryRate{get{return sentryPlus?FastSentry:1;}}
  float BowTime{get{return Has(14)?Val(14):1;}}
  float CostFactor{get{return (Has(1)?Val(1):1)*(Charm83(33)?1-Ratio84(Hit81.Twister):1);}}
- static bool Reserved(int id){return id==33||id==23||id==30||id==39;}
+ static bool Reserved(int id){return id==33||id==23||id==30;}
  bool Has(int id){return equipped[id]&&!LockCharms105;}
  float Val(int id,int param=0){
    int r=rank[id];

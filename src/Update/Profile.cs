@@ -6,15 +6,15 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 sealed partial class Update {
- const string Title="奥日×空洞 · 升级到 0.9.23";
+ const string Title="奥日×空洞 · 升级到 0.9.24";
  const string Entry="Play.exe",Subfolder="Game",Identify="OriInHallownest.install";
- const string Guide="支持 0.9.19、0.9.20、0.9.21、0.9.22 一键安装版。\n请在下一步选择平时用来启动 MOD 的 Game\\Play.exe。\n也可将本程序放到 Play.exe 旁边再双击。";
+ const string Guide="支持 0.9.19、0.9.20、0.9.21、0.9.22、0.9.23 一键安装版。\n请在下一步选择平时用来启动 MOD 的 Game\\Play.exe。\n也可将本程序放到 Play.exe 旁边再双击。";
  const string Help="请使用原版一键安装程序创建的独立副本。若是 0.9.18 或更早的手动版，请另行完整安装，保留并备份旧档。";
  const string Done="仍从原来的 Game\\OriSaves 读取进度，四个槽位均保留。";
  const string Launch="launch.tsv",Receipt="installation.tsv";
  static readonly string[] Locks={ "OriHallownest_Update",
-  "OriHallownest_0919_Play","OriHallownest_0920_Play","OriHallownest_0921_Play","OriHallownest_0922_Play","OriHallownest_0923_Play",
-  "OriHallownest_0919_Install","OriHallownest_0920_Install","OriHallownest_0921_Install","OriHallownest_0922_Install","OriHallownest_0923_Install"};
+  "OriHallownest_0919_Play","OriHallownest_0920_Play","OriHallownest_0921_Play","OriHallownest_0922_Play","OriHallownest_0923_Play","OriHallownest_0924_Play",
+  "OriHallownest_0919_Install","OriHallownest_0920_Install","OriHallownest_0921_Install","OriHallownest_0922_Install","OriHallownest_0923_Install","OriHallownest_0924_Install"};
  static readonly string[] Startup={"hollow_knight.exe","UnityPlayer.dll",@"hollow_knight_Data\globalgamemanagers",App,Core,
   @"hollow_knight_Data\Managed\MMHOOK_Assembly-CSharp.dll",Dll,Mod+"Moon45.native",Flag};
  static void ErrorIf(bool bad,string name){Require(!bad,"程序文件与标准安装记录不符，已停止更新。\n"+name);}
@@ -55,7 +55,8 @@ sealed partial class Update {
    indexes.Add(r[1],i);
   }
   ErrorIf(indexes.Count<1800,Receipt);
-  foreach(string key in Startup.Concat(new[]{Entry,Identify,Launch})){
+  ErrorIf(indexes.ContainsKey(Motion)!=(detected==Current),Motion);
+  foreach(string key in Startup.Concat(new[]{Entry,Identify,Launch}).Concat(detected==Current?new[]{Motion}:new string[0])){
    ErrorIf(!indexes.ContainsKey(key),Receipt);
    var r=receipt[indexes[key]].Split('\t');string hash;
    if(!checkedHashes.TryGetValue(key,out hash))hash=Hash(PathOf(key));
@@ -67,13 +68,20 @@ sealed partial class Update {
    string[] r=receipt[indexes[key]].Split('\t');
    ErrorIf(r[3]!=item.Value||r[2]!=new FileInfo(PathOf(key)).Length.ToString(),key);
   }
-  if(detected==Current)return;
+  if(detected==Current){
+   Require(Hash(PathOf(Motion))==Digest(Resource("motion")),"测试版入口校验失败。");
+   return;
+  }
+  PlanMotion();
   Plan(Entry,Resource("play"));
   Plan(Dll,Resource("mod"));
   Plan(Flag,Encoding.ASCII.GetBytes("Little Spirit "+Current+"\r\n"));
   foreach(var key in new[]{Dll,Flag})launch[Array.IndexOf(Startup,key)]=key+"\t"+Digest(after[key]);
   Plan(Launch,Lines(launch,false));
   byte[] marker=Encoding.ASCII.GetBytes("OriHallownest/"+Current+"/Steam/x64");
+  indexes.Add(Motion,receipt.Length);
+  Array.Resize(ref receipt,receipt.Length+1);
+  receipt[receipt.Length-1]="include\t"+Motion+"\t";
   foreach(var key in order.Concat(new[]{Identify})){
    int i=indexes[key];byte[] data=key==Identify?marker:after[key];
    ErrorIf(!receipt[i].StartsWith("include\t"+key+"\t",StringComparison.Ordinal),key);

@@ -32,6 +32,18 @@ public partial class Bridge {
      if(!ClearLine(origin,c.ClosestPoint(origin),c))continue;
      first=h.distance;point=h.point;hit=c;
    }
+   // Projectiles can cross the descending hammer between physics ticks.
+   // Limit the swept contact to the first blocking surface, even for a
+   // scrambled BoxCastNonAlloc result. Never deflect through a floor.
+   if(Has(44)){
+     float end=Mathf.Min(Mathf.Min(first,floor),depth-y*dt);
+     for(int j=0;j<n;j++){
+       var h=hammerSweep[j];var c=h.collider;
+       if(c!=null&&h.distance<=end&&c.gameObject.layer!=8&&c.bounds.min.y<origin.y&&ClearLine(origin,c.ClosestPoint(origin),c))
+         ParryShot(c,true);
+     }
+     if(shots.Count>0)CutShots100(origin,Vector2.down*end,.73f*Size85,true);
+   }
    if(diving83){
      // The cast is not ordered. Resolve the nearest floor or hard surface
      // before accepting any body. Share the hit list with the landing/waves.
@@ -71,34 +83,6 @@ public partial class Bridge {
    SetPose("HammerAirSlamLandBounce",t,false,"HammerAirSlamLandBounce");
    gearFade=Mathf.Clamp01((castEnd-castTime)*9);
    if(castTime>=castEnd)StopSkill();
- }
- void CatchEnemy(Shot s,HealthManager hp,Collider2D c,Vector2 contact){
-   s.spinTarget=new Target{hp=hp,col=c};s.p=contact;
-   s.again=s.age+.221f;s.gripEnd=s.age+.27f;
-   s.v=Vector2.zero;
-   RangeBurst(3463,s.p,.32f,.26f,.60f);
- }
- // Follow actual contact, respecting hit evasion and damage reduction
- // across the original 4/3/2/1 sequence. No delayed damage on a lost target.
- bool SpinOnEnemy(Shot a,float dt){
-   var t=a.spinTarget;if(t==null)return false;
-   if(t.Valid&&starPlus&&a.spin<Wisp.SpinTime&&(a.stopStar||Held(a.slot)))a.gripEnd=Mathf.Max(a.gripEnd,a.age+Mathf.Max(.04f,2*dt));
-   if(!t.Valid||!ClearLine(a.p,t.At,t.col)||a.age>a.gripEnd||a.age>=a.life-.45f||
-      (t.At-a.p).sqrMagnitude>Wisp.StarNear*Wisp.StarNear){
-     a.spinTarget=null;ReturnStar(a);return false;
-   }
-   a.p=Vector2.MoveTowards(a.p,t.At,Wisp.FollowSpeed*Unit*dt);a.v=(a.p-a.prev)/dt;
-   a.turn=Mathf.Repeat(a.turn+dt*Mathf.Deg2Rad*Wisp.HeldSpin,Mathf.PI*2);
-   if(a.spin==0)Cue("oriWeaponChakramSpinInPlace",.27f);
-   a.spin+=dt;a.starScale=Mathf.MoveTowards(a.starScale,starPlus?1.65f:1.2f,dt*9);
-   if(a.age>=a.again&&Vector2.Distance(t.col.ClosestPoint(a.p),a.p)<.86f*Size85){
-     Vector2 dir=(t.At-Center).normalized;
-     if(HitSkill(t.hp,a.p,a.p,a.hits==1?Wisp.Star2:a.hits==2?Wisp.Star3:Wisp.Star4,Skill.Star,dir)){
-       a.hits++;RangeBurst(7226,a.p,.56f,.20f);a.again=a.age+.216f;
-     }
-   }
-   if(a.spin>=Wisp.SpinTime)a.gripEnd=0;
-   return true;
  }
 }
 }

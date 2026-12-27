@@ -5,14 +5,13 @@ using GlobalEnums;
 
 namespace OriHall {
 public partial class Bridge {
- // Spatial conversions use the actor scale once. Native jump arcs stay in HK units.
+ // The collision skin stays the same for both locomotion profiles.
  internal const float Size85=.90f;
- const float JumpUnit85=1.08f,Unit=JumpUnit85*Size85;
- const float DashUnit85=JumpUnit85*.79f;
+ static readonly float JumpUnit85=Native137?1f:1.08f,Unit=Native137?1f:1.08f*Size85,
+   DashUnit85=Native137?1f:1.08f*.79f;
  const float GroundAccel=Source62.GroundAccel, Brake=Source62.Brake, AirAccel=Source62.AirAccel, MaxSpeed=Source62.MaxSpeed;
- const float Gravity=Source62.Gravity, JumpHeight=Source62.JumpHeight, AirImpulse=Source62.DoubleStrength+.6f, ShortBrake=Source62.ShortBrake;
- const float Grace=Source62.Grace, Buffer=.105f;
- const float GroundDash=Source62.GroundDash, AirDash=Source62.AirDash;
+ const float Gravity=Source62.Gravity;
+ const float Buffer=.105f;
  // Keep HK's native Sprintmaster + Dashmaster synergy. Scale only
  // player-directed movement, never jumps, auto-steps or knockback.
  float Stride83{get{
@@ -22,10 +21,7 @@ public partial class Bridge {
  float LaunchRange83{get{
    return Charm83(31)&&hero.RUN_SPEED>0?Mathf.Max(1,hero.RUN_SPEED_CH/hero.RUN_SPEED):1;
  }}
- float DashGap83{get{
-   return .155f*(Charm83(31)&&hero.DASH_COOLDOWN>0?Mathf.Clamp01(hero.DASH_COOLDOWN_CH/hero.DASH_COOLDOWN):1);
- }}
- const float GlideFall=Source62.GlideFall, GlideBrake=Source62.Gravity*Source62.GlideGravity;
+ const float GlideFall=Source62.GlideFall;
  HeroController hero;
  Rigidbody2D rb;
  Renderer native;
@@ -57,12 +53,15 @@ public partial class Bridge {
  }
  float beltY97;
  void ResetMotor(){
+   ResetMotion133();
    beltY97=0;
    StopShade82();
    if(leap&&hero!=null&&hero.cState!=null)hero.cState.jumping=false;
-   launchCarry100=coast100=false;driveY100=0;dashCoast89=false;dashAge=0;leap=doubleSpent=dashSpent=glide=wasGround=false;
-   grip=ceiling=crouch=crouchJump=hardLand=dashBump=false;GroundInput71(false);
+   bashAge134=Wisp.Friction;spentBow134=slowBow134=false;
+   endingDash135=coast100=false;wallCoast135=0;driveY100=0;dashCoast89=false;dashAge=0;leap=doubleSpent=dashSpent=glide=wasGround=false;
+   launchCarry100=false;grip=ceiling=crouch=crouchJump=hardLand=dashBump=false;GroundInput71(false);
    jumped=axis=wallFace=nearSide=kickSide=lipSide=0;
+   wallDouble134=dashWall134=0;openedGlide134=flapFromGlide134=false;
    airLock=jumpBuf=dashBuf=dashCD=dashTime=coyote=landing=turnTime=0;
    wallAge=wallExit=wallGrace=wallLock=clamber=airTime=drop=peakDown=dashExit=glideAge=glideExit=ceilingAge=detach=0;
    ClearCombat();Lower(false);ResetKitAction();
@@ -132,9 +131,10 @@ public partial class Bridge {
   if(!Usable(h))return;
   try{
     Advance(h,before,Time.fixedDeltaTime);
+    for(int i=shots.Count-1;i>=0;i--)if(shots[i].caught137)shots.RemoveAt(i);
     // Leave the flag set for the last motion step through Physics2D. An
     // interrupted dash (jump, wall or skill) no longer carries immunity.
-    if(shadeActive82&&dashTime<=0&&dashAge>=0)StopShade82();
+    if(shadeActive82&&(dashTime<=0||endingDash135))StopShade82();
   }
   catch(Exception e){Transient(e);}
  }
@@ -239,12 +239,13 @@ public partial class Bridge {
     var lowerFace=WallSurface97(b,side,b.min.y+.12f);
     bool mid=middle!=null,hi=upperFace!=null,lo=lowerFace!=null;
     surface=mid?middle:hi?upperFace:lowerFace;
-    bool wants=axis*side>=0&&detach<=0&&(axis==side||v>0||former!=0||dashAge<0||dashBump||hero.touchingWallL||hero.touchingWallR);
-    if((mid||hi||lo)&&!grounded){nearSide=side;wallGrace=.095f;}
+    int intent=detach>0?0:WallIntent137(side,v,grounded,y);
+    if((mid||hi||lo)&&!grounded&&detach<=0&&axis*side>=0){nearSide=side;wallGrace=.095f;}
     if(!grounded&&!mid&&!hi&&former!=0&&wasGrip&&v>0&&axis*side>=0&&!Roof(b)&&y>0){
       clamber=.31f;kickSide=side;wallGrace=0;wallLock=.27f;leap=s.jumping=false;
-    }else if((mid||hi||lo)&&wants&&(!grounded||v>0)&&(y<=.1f||v>0||former!=0)){
+    }else if((mid||hi||lo)&&intent>0){
       wallFace=side;
+      grip=intent==2;
     }
    }
    if(wallFace==0){
@@ -253,7 +254,7 @@ public partial class Bridge {
    }
    wallAge=former==wallFace?wallAge+dt:0;
    wallExit=0;wallGrace=.095f;nearSide=wallFace;
-   grip=true;dashAge=0;dashExit=0;dashBump=false;
+   dashAge=0;dashExit=0;dashBump=false;
    if(wasGrip!=grip)wallAge=0;
    SetFace(wallFace);
    doubleSpent=dashSpent=false;
@@ -263,24 +264,49 @@ public partial class Bridge {
    // Climb relative to the surface. Never accumulate belt speed across ticks.
    var belt=surface?surface.GetComponent<ConveyorBelt>():null;
    if(belt&&belt.isActiveAndEnabled&&belt.vertical)beltY97=belt.speed;
-   y=(!wasGrip||v==0)?0:y-previousBelt;
-   y=beltY97+Mathf.MoveTowards(y,v*(v>0?Source62.ClimbUp:Source62.ClimbDown)*TravelUnit*1.18f*Stride83,Source62.ClimbAccel*TravelUnit*1.18f*dt*Stride83);
+   if(!grip){y=beltY97+Motion133.Slide(y-previousBelt,JumpUnit85,dt);return;}
+   y=!wasGrip?0:y-previousBelt;
+   float scale=TravelUnit*Stride83*(Native137?1f:1.18f);
+   y=beltY97+Climb134(y,v,Source62.ClimbUp*scale,Source62.ClimbDown*scale,Source62.ClimbAccel*scale,dt);
    if(grip&&v>0&&grounded&&y>0){if(beltY97==0)y=Mathf.Max(.8f,y);LeaveFloor();}
  }
+ // Slot numbers are the ordering in SeinLogicCycle, not ability ids.
+ // Environment-only states are left to the HK controller.
+ static long Phase134(int slot){return 1L<<(slot/10-1);}
+ const long fixedStates134=(1L<<4)|(1L<<6)|(1L<<7)|(1L<<17)|(1L<<18)|(1L<<19)|
+   (1L<<20)|(1L<<22)|(1L<<23)|(1L<<27)|(1L<<33)|(1L<<37)|(1L<<47);
+ long Active134(){
+   if(flight>0)return fixedStates134|Phase134(flightType==Skill.Bash?170:490);
+   if(skill==Skill.Heal)return fixedStates134|Phase134(160);
+   if(skill==Skill.Burst)return fixedStates134|Phase134(430);
+   if(skill==Skill.Arc)return fixedStates134|Phase134(520);
+   return fixedStates134;
+ }
  void Advance(HeroController h,Vector2 old,float dt){
+   if(!Native137){AdvanceClassic137(h,old,dt);return;}
    var s=h.cState;
    bool held=Key(KeyCode.Space),feather=Key(KeyCode.LeftShift)||Key(KeyCode.RightShift);
    axis=Horizontal;int v=Vertical;
    if(CastLock){axis=v=0;jumpBuf=dashBuf=0;held=feather=false;}
    bounceClock=Mathf.Max(0,bounceClock-dt);
    bool ground=s.onGround&&old.y<.5f;
-   // A crouch jump only arms the long wheel cancel. Do not transfer its
-   // no-braking state to normal jumps, dashes, gliding or wall movement.
-   if(coast100&&(ground||wallFace!=0||ceiling||clamber>0||feather||swing!=null||
-       old.y>=0&&Roof(hull.bounds)||axis!=0&&airLock<=0))coast100=false;
+   // CharacterAirNoDeceleration is cleared by contact or a new input.
+   wallCoast135=Physics134.DashClock(wallCoast135,dt);
+   if(ground||axis!=0||wallFace!=0||ceiling)wallCoast135=0;
+   if(coast100&&(ground||wallFace!=0||ceiling||old.y>=0&&Roof(hull.bounds)||axis!=0))coast100=false;
    WorldTick(dt,ground);
-   if(!Learned81(Feather81)||Time.time<glideLock)feather=false;
-   dashCD-=dt;airLock-=dt;turnTime-=dt;landing-=dt;dashExit-=dt;
+   feather=Learned81(Feather81)&&WantsGlide134(feather,false,glideLock-Time.time);
+   if(ground)wallDouble134=0;
+   else wallDouble134=Physics134.DashClock(wallDouble134,dt);
+   UpdateClocks135(dt,ground&&!wasGround);
+   if(ground){bounceClock=0;history133=new AirHistory133();}
+   if(ground||wallFace!=0)spentBow134=spentAirAim133=false;
+   if(ground||!leap)sustain133=0;
+   bool gliding=feather&&!ground&&dashTime<=0&&wallFace==0&&!ceiling&&flight<=0&&
+       swing==null&&spell133==null&&skill==Skill.None;
+   bool activeJump=Motion133.AllowsJump(gliding?Data135.IsGliding:0L,0);
+   bool previousContact=ground||wasGround;
+   dashCD=Physics134.DashClock(dashCD,dt);airLock-=dt;turnTime-=dt;landing-=dt;dashExit-=dt;
    wallGrace-=dt;wallExit-=dt;wallLock-=dt;clamber-=dt;glideExit-=dt;detach-=dt;
    if(ground){
      if(!wasGround&&(airTime>.115f||peakDown>6f)){
@@ -290,163 +316,249 @@ public partial class Bridge {
        if(swing==poke)EndSword(false);
        wallExit=glideExit=clamber=0;
      }
-     drop=peakDown=airTime=0;coyote=Grace;doubleSpent=dashSpent=false;jumped=0;leap=false;
+     drop=peakDown=airTime=0;doubleSpent=dashSpent=false;jumped=0;leap=false;
    }else {
      airTime+=dt;peakDown=Mathf.Max(peakDown,-old.y);
-     drop=old.y>0?0:drop-old.y*dt;coyote=Mathf.Max(0,coyote-dt);
+     drop=old.y>0?0:drop-old.y*dt;
    }
    wasGround=ground;
    crouch=ground&&v<0&&dashTime<=0;
    float gravity=Gravity*JumpUnit85;
    float x=old.x-(old.x*rootSpeed>0?Mathf.Sign(rootSpeed)*Mathf.Min(Mathf.Abs(rootSpeed),Mathf.Abs(old.x)):0);
    rootSpeed=0;
-   // Apply CharacterInstantStop to the landing after a launch. Keep the
-   // user's normal ground reversal tuning and the banked speed in the air.
-   if(ground&&launchCarry100&&flight<=0){
-     if(axis*x<=0)x=0;
-     else x=Mathf.Clamp(x,-MaxSpeed*TravelUnit*Stride83,MaxSpeed*TravelUnit*Stride83);
-     launchCarry100=false;
-   }
    float y=old.y < -h.MAX_FALL_VELOCITY ? old.y : rb.velocity.y;
-   if(driveY100>0&&y>0)y=Mathf.Max(0,y-driveY100);
+   if(driveY100!=0&&!ground&&Mathf.Abs(y)>.0001f&&Mathf.Abs(y-old.y)<.1f)y-=driveY100;
    driveY100=0;
    GroundInput71(ground);
    if(axis!=0&&swing==null&&wallFace==0&&dashTime<=0&&airLock<=0)SetFace(axis);
-   SwordTick(dt,ground);
-   if(!ground&&airMotion!=null)gravity=airMotion.gravity*Unit;
-   else if(!ground&&swing==upper)gravity=lumina.launch.gravity*Unit;
-   if(Learned81(Wall81)&&!CastLock&&skill!=Skill.Flap&&flight<=0&&bounceClock<=0&&skill!=Skill.Smash)Walls(ground,v,dt,ref x,ref y);
-   else beltY97=0;
-   if(!s.onGround&&wallFace!=0)ground=wasGround=false;
-   if(ground||ceiling||wallFace!=0)impactMove=null;
-   if(ceiling||wallFace!=0||clamber>0){dashAge=dashExit=0;dashBump=false;}
-   if(Learned81(Hornet81)&&dashBuf>0&&dashTime<=0&&dashCD<=0&&(!dashSpent||ground||wallFace!=0)){
-    if(swing!=null)linkAt=0;
-    launchCarry100=coast100=dashCoast89=false;airLock=0;
-    StopSkill();flight=bounceClock=0;EndSword(false);hitTime=0;impactMove=null;
-    dashInAir=!ground;dashSpent=dashInAir;
-    dashFace=wallFace!=0?-wallFace:axis!=0?axis:s.facingRight?1:-1;
-    ReminderDone88("Dash","DOWN");
-    dashTime=dashInAir?13f/60f:12f/60f;dashAge=0;dashCD=dashTime+DashGap83;dashBuf=0;
-    s.jumping=leap=false;jumped=0;glide=ceiling=grip=crouch=dashBump=false;
-    wallFace=0;wallGrace=clamber=turnTime=landing=dashExit=0;
-    SetFace((int)dashFace);
-    if(!StartShade82(h))Cue("oriDash_Play",.39f);
-   }
-   if(jumpBuf>0&&ceiling){ceiling=false;jumpBuf=0;detach=.35f;wallExit=.17f;y=-2;}
-   bool wallJump=!ground&&wallGrace>0&&nearSide!=0&&wallLock<=0;
-   if(jumpBuf>0&&(dashTime<=0||dashAge>.115f)&&(ground||coyote>0||wallJump||Double91&&!doubleSpent)&&MayCancel&&AllowSkillJump){
-    StopSkill();flight=bounceClock=0;EndSword(false);hitTime=0;impactMove=null;
-    if(dashTime>0||dashAge<0||dashExit>0){
-      x=Mathf.Clamp(x,-MaxSpeed*TravelUnit,MaxSpeed*TravelUnit);
-      if(axis==0)x=Mathf.Clamp(x,-8*TravelUnit,8*TravelUnit);
-      dashAge=0;dashBump=false;
-    }
-    bool extra=!wallJump&&!ground&&coyote<=0;
-    bool third=extra&&usedDouble;
-    if(extra){if(third){usedTriple=true;TripleShock(axis);}doubleSpent=true;}
-    gravity=Gravity*JumpUnit85;
-    float lift=Mathf.Sqrt(2*Gravity*KnightApex84(h,dt,extra)/JumpUnit85);
-    if(extra)lift=Mathf.Max(AirImpulse,lift);
-    if(!wallJump)lift*=1.025f;
-    if(wallJump){
-      bool lowRoof=Roof(hull.bounds);
-      x=-nearSide*(lowRoof?Source62.RoofX:Source62.WallX)*TravelUnit;lift=lowRoof?Source62.RoofY:Source62.WallY;
-      airLock=.108f;wallLock=Source62.WallLock;doubleSpent=dashSpent=false;
-      kickSide=-nearSide;wallAnim++;SetFace(kickSide);
-    }
-    if(!extra&&!wallJump)jumpSeq=(jumpSeq+1)%3;
-    crouchJump=crouch&&!extra&&!wallJump;
-    coast100=crouchJump;launchCarry100=false;
-    y=lift*JumpUnit85+gravity*dt*.5f;
-    jumped=extra?2:wallJump?3:1;leapAge=0;leap=true;
-    ground=wasGround=grip=crouch=ceiling=false;wallFace=0;
-    wallGrace=wallExit=glideExit=dashExit=clamber=dashTime=jumpBuf=coyote=landing=turnTime=0;
-    s.jumping=true;LeaveFloor();Cue(wallJump?(wallAnim%2==0?"oriWallJumpAwayA":"oriWallJump"):third?"oriTripleJump":extra?"oriDoubleJump":crouchJump?"oriSpinJump":"oriJump"+FootSurface(),extra?.38f:.32f);
-   }
-   jumpBuf=Mathf.Max(0,jumpBuf-dt);dashBuf=Mathf.Max(0,dashBuf-dt);
-   leapAge+=dt;
-   if(dashTime>0){
-     float length=dashInAir?13f/60f:12f/60f;
-     float v0=dashAge/length,v1=Mathf.Min(1,(dashAge+dt)/length);
-     float dist=(dashInAir?AirDash:GroundDash)*DashUnit85*travelScale;
-     var hb=hull.bounds;int faceDash=(int)dashFace;
-     if((WallRay(hb,faceDash,hb.center.y)||WallRay(hb,faceDash,hb.min.y+.10f)||WallRay(hb,faceDash,hb.max.y-.13f))&&dashAge>.015f){
-       Cue("oriDashIntoWall_Play",.35f);dashTime=dashAge=0;x=0;y=0;dashExit=.16f;dashBump=true;
-       if(Learned81(Wall81)&&(!ground||v>0)&&axis*faceDash>=0&&!s.touchingNonSlider){
-         nearSide=wallFace=faceDash;grip=true;dashExit=0;dashBump=false;wallGrace=.095f;dashSpent=doubleSpent=false;
-         wallAge=0;SetFace(faceDash);
+   ClearMotionSample133();
+   bool normal133=false,wallJump=false,jumpedNow=false;
+   var cycle=new Cycle134();
+   cycle.Refresh(Active134());
+   for(int slot;(slot=cycle.Take())!=0;){
+     bool refresh=false;
+     switch(slot){
+     case 50:{
+      if(!ground&&airMotion!=null)gravity=airMotion.gravity*Unit;
+      else if(!ground&&swing==upper)gravity=lumina.launch.gravity*Unit;
+      else if(!ground&&swing==poke)gravity=MoveData133.Air[7].gravity*Unit;
+      else if(!ground&&HorizontalHammer133&&castTime>=prep&&castTime<prep+hammer.length)
+        gravity=MoveData133.Air[8+hammerStep].gravity*Unit;
+      else if(!ground&&skill==Skill.Smash&&hammerUp&&castTime<hammer.length)gravity=0;
+      else if(!ground&&skill==Skill.Star&&!catching)gravity=Data135.StarGravity*Unit;
+      else if(!ground&&skill==Skill.Flap)gravity=FlapGravity134(gravity,y,flapFromGlide134);
+      else if(!ground&&skill==Skill.Burst&&castAir&&!castReleased&&slowAirAim133)gravity=Physics134.Aim(gravity,GrenadeAim134);
+      else if(!ground&&skill==Skill.Arc&&castAir&&!castReleased&&slowBow134)gravity=Physics134.Aim(gravity,Wisp.BowAir);
+       if(!ground&&dashTime<=0&&wallFace==0&&!ceiling&&clamber<=0){
+         if(leap&&y<=0){s.jumping=false;leap=false;}
+         bool open=gliding&&y<=0;
+         y=Physics134.Gravity(y,Motion133.GlideGravity(open,y,gravity),80*Unit,dt);
+         if(open)y=Mathf.Max(-GlideFall*Unit,y);
        }
-     }else{
-       x=dashFace*dist*(DashCurve(v1)-DashCurve(v0))/dt;
-       dashAge+=dt;dashTime=Mathf.Max(0,length-dashAge-1e-5f);y=0;
-       if(dashTime<=0){dashAge=-1;dashExit=dashInAir?.2f:.15f;}
+       break;
      }
-     glide=false;
-   }else if(clamber>0){
-    SetFace(kickSide);
-    x=kickSide*MaxSpeed*.65f*TravelUnit;y=clamber>.19f?9f*Unit:Mathf.Max(-4f,y-gravity*dt*2);
-    if(clamber<.19f&&axis*kickSide<=0)x=0;
-    glide=false;
-   }else if(wallFace==0&&!ceiling){
-    if(dashAge<0){x=dashFace*Source62.DashExitSpeed*TravelUnit;dashAge=0;dashCoast89=true;}
-    if(axis!=0||x==0||leap||swing!=null||skill!=Skill.None||flight>0||bounceClock>0)dashCoast89=false;
-    float stride=Stride83;
-    float top=(ground?MaxSpeed:Source62.AirSpeed)*TravelUnit*stride;
-    if(s.inWalkZone)top*=.52f;
-    if(crouch)top*=.45f;
-    if(ground&&!Rapid71&&!crouch&&axis*x<0&&Mathf.Abs(x)>top*.52f&&turnTime<=0&&swing==null)turnTime=.19f;
-    float accel=(ground?(axis==0?Brake:GroundAccel):axis==0?Source62.AirBrake:AirAccel)*TravelUnit*stride;
-    // Resist only momentum the player is trying to shed. Starting, same-
-    // direction acceleration, dash carry and all vertical arcs are unchanged.
-    if(axis*x<=0&&x!=0&&swing==null&&skill==Skill.None&&flight<=0&&bounceClock<=0&&
-       !grip&&!glide&&!feather&&!dashCoast89&&(dashExit<=0||axis!=0))accel/=turnInertia89;
-    if(!ground&&skill==Skill.Flap){
-      top*=Wisp.FlapSpeed;accel*=axis==0?Wisp.FlapDecel:Wisp.FlapAccel;
-    }
-    if(!ground&&coast100&&launchCarry100&&axis==0)accel=0;
-    // Launch controls both axes during its speed curve. Air control and
-    // gravity resume on exit, including an early exit via the skill wheel.
-    if(!ground&&flight>0&&flightType==Skill.Launch){accel=0;gravity=0;}
-    if(airLock<=0)x=Mathf.MoveTowards(x,ground&&swing!=null&&!steadySword83?0:axis*top,accel*dt);
-    if(s.onConveyor||s.inConveyorZone)x=rb.velocity.x;
-    if(!ground){
-     if(leap&&y<=0){s.jumping=false;leap=false;}
-     if(leap&&!held&&leapAge>.045f)y=Mathf.Max(0,y-ShortBrake*JumpUnit85*dt);
-     bool prev=glide;
-     glide=feather&&y<=0&&swing==null&&skill==Skill.None&&flight<=0;
-     if(glide){
-       glideAge=prev?glideAge+dt:0;glideExit=0;
-       y=Mathf.Max(-GlideFall*Unit,y-GlideBrake*Unit*dt);
-       if(y>-6)drop=peakDown=0;
-     }else{
-       if(prev)glideExit=.14f;
-       y=Mathf.Max(-38f,y-gravity*dt);
+     case 70:{
+       long flags=States135()|(s.swimming?Data135.IsSwimming:0);
+       x=InstantStop135(x,axis,ground,(flags&Data135.BlockInstantStop)==0,false,CastLock);
+       break;
      }
-    }else glide=false;
+     case 80:{
+       if(dashTime>0||wallFace!=0||ceiling||clamber>0)break;
+       if(dashAge<0){x=Physics134.DashEnd(axis,Source62.DashExitSpeed)*TravelUnit;dashAge=0;dashCoast89=true;}
+       if(axis!=0||x==0||leap||swing!=null||skill!=Skill.None||spell133!=null||flight>0||bounceClock>0)dashCoast89=false;
+       float stride=Stride83;
+       float top=(ground?MaxSpeed:Source62.AirSpeed)*TravelUnit*stride;
+       if(s.inWalkZone)top*=.52f;
+       if(crouch)top*=.45f;
+       if(ground&&!Rapid71&&!crouch&&axis*x<0&&Mathf.Abs(x)>top*.52f&&turnTime<=0&&swing==null)turnTime=.19f;
+       float accel=(ground?GroundAccel:AirAccel)*TravelUnit*stride;
+       float brake=(ground?Brake:Source62.AirBrake)*TravelUnit*stride;
+       if(axis*x<=0&&x!=0&&swing==null&&skill==Skill.None&&spell133==null&&flight<=0&&!feather&&!dashCoast89){
+         accel/=turnInertia89;brake/=turnInertia89;
+       }
+       if(!catching)Settings134(skill,ground,TravelUnit,ref accel,ref brake,ref top);
+       if(spell133!=null&&!spell133.fired)
+         Settings134(spell133.kind,ground,TravelUnit,ref accel,ref brake,ref top);
+       if(!ground&&castAir&&!castReleased){
+         if(skill==Skill.Arc){
+           accel=0;
+           if(slowBow134){top=Physics134.Aim(top,Wisp.BowAir);brake*=1-Wisp.BowAir;}
+         }else if(skill==Skill.Burst){
+           accel=0;
+           if(slowAirAim133){top=Physics134.Aim(top,GrenadeAim134);brake=AirBrake134*Unit;}
+         }
+       }
+       if(!ground&&(coast100||wallCoast135>0))brake=0;
+       float input=axis;
+       if(axis!=0&&PadMode93){
+         var d=Gamepad93();
+         if(d!=null)input=Mathf.Clamp(MappedStick130(d).x,-1,1);
+       }
+       if(ground&&swing!=null&&!steadySword83)input=0;
+       if(airLock<=0)x=Physics134.Horizontal(x,input,accel,brake,top,dt);
+       if(s.onConveyor||s.inConveyorZone)x=rb.velocity.x;
+       break;
+     }
+     case 160:case 170:case 430:case 490:case 520:
+       if(dashTime<=0&&swing==null){KitMotion(dt,ref x,ref y,ref ground);refresh=true;}
+       break;
+     case 180:{
+       bool prev=glide;
+       openedGlide134=gliding;glide=gliding&&y<=0;
+       if(glide){
+         glideAge=prev?glideAge+dt:0;glideExit=0;
+         if(y>-6)drop=peakDown=0;
+       }else if(prev)glideExit=.14f;
+       break;
+     }
+     case 190:case 210:case 230:{
+       if(slot==190){
+         coyote=Motion133.JumpClock(activeJump,previousContact,coyote,dt);
+         normal133=ground||Motion133.CanJump(activeJump,old.y,coyote,ceiling,false);
+         wallJump=!ground&&wallGrace>0&&nearSide!=0&&wallLock<=0;
+       }
+       if(slot!=(wallJump?190:normal133?230:210))break;
+       float before=jumpBuf;
+      if(jumpBuf>0&&ceiling){ceiling=false;jumpBuf=0;detach=.35f;wallExit=.17f;y=-2;}
+
+      if(jumpBuf>0&&(normal133||wallJump||Double91&&CanDouble134(doubleSpent?0:1,wallDouble134))&&MovementAllowed135){
+       bool buffered=queued;
+       if(swing!=null)linkAt=0;
+       StopSkill();CloseSpell133();flight=bounceClock=0;EndSword(false);hitTime=0;impactMove=null;
+       queued=buffered;
+       if(dashTime>0||dashAge<0){
+         InterruptDash135();x=axis*Data135.DashPostDashSpeed*TravelUnit;
+         dashAge=0;dashBump=false;
+       }
+       bool extra=!wallJump&&!normal133;
+       bool third=extra&&usedDouble;
+       if(extra){if(third){usedTriple=true;TripleShock(axis);}doubleSpent=true;}
+       gravity=Gravity*JumpUnit85;
+       y=Motion133.Jump(extra,JumpUnit85,dt);
+       if(wallJump){
+         history133.Refresh();
+         bool lowRoof=Roof(hull.bounds);
+         x=-nearSide*(lowRoof?Source62.RoofX:Source62.WallX)*TravelUnit;
+         y=(lowRoof?Source62.RoofY:Source62.WallY)*JumpUnit85+gravity*dt*.5f;
+         // LockForDuration applies to the double jump only on input into the wall.
+         if(axis*nearSide>0)wallDouble134=WallJumpLock134(wallDouble134,Source62.WallLock);
+         airLock=wallLock=0;wallCoast135=axis==0?Data135.WallAirNoDecelerationDurationForNoInputWallJump:0;
+         doubleSpent=dashSpent=false;
+         kickSide=-nearSide;wallAnim++;SetFace(kickSide);
+       }
+       if(!extra&&!wallJump)jumpSeq=(jumpSeq+1)%3;
+       crouchJump=crouch&&!extra&&!wallJump;
+       if(!extra)sustain133=crouchJump?0:y-gravity*dt*.5f;
+       y-=gravity*dt;
+       // SeinJump.PerformCrouchJump +0x68c..0x6de, solid floor path.
+       if(crouchJump)x=(s.facingRight?3f:-3f)*TravelUnit;
+       coast100=crouchJump;
+       jumped=extra?2:wallJump?3:1;leapAge=0;leap=true;
+       // PerformJump clears the timer. UpdateCharacterState reads the
+       // previous contact, even when the body is already moving upwards.
+       coyote=Motion133.JumpClock(true,ground,0,dt);
+       ground=wasGround=grip=crouch=ceiling=false;wallFace=0;
+       wallGrace=wallExit=glideExit=dashExit=clamber=dashTime=jumpBuf=landing=turnTime=0;
+       s.jumping=true;LeaveFloor();Cue(wallJump?(wallAnim%2==0?"oriWallJumpAwayA":"oriWallJump"):third?"oriTripleJump":extra?"oriDoubleJump":crouchJump?"oriSpinJump":"oriJump"+FootSurface(),extra?.38f:.32f);
+      }
+       refresh=jumpedNow=before>0&&jumpBuf<=0;
+       break;
+     }
+     case 200:
+      if(clamber>0){
+       SetFace(kickSide);
+       x=kickSide*MaxSpeed*.65f*TravelUnit;y=clamber>.19f?9f*Unit:Mathf.Max(-4f,y-gravity*dt*2);
+       if(clamber<.19f&&axis*kickSide<=0)x=0;
+       glide=false;
+      }
+       break;
+     case 240:{
+      if(dashWall134>0){dashWall134-=dt;y=AfterWall134(y);}
+      bool request=dashBuf>0;
+      dashBuf=0;
+      if(Learned81(Hornet81)&&request&&CanDash135(ground)){
+       coyote=0;
+       if(swing!=null)linkAt=0;
+       coast100=dashCoast89=false;airLock=wallCoast135=0;
+       StopSkill();CloseSpell133();flight=bounceClock=0;EndSword(false);hitTime=0;impactMove=null;
+       dashInAir=!ground;dashSpent=dashInAir;
+       dashFace=wallFace!=0?-wallFace:axis!=0?axis:s.facingRight?1:-1;
+       ReminderDone88("Dash","DOWN");
+       endingDash135=false;dashTime=DashStart135;dashAge=0;
+       s.jumping=leap=false;jumped=0;glide=ceiling=grip=crouch=dashBump=false;
+       wallFace=0;wallGrace=clamber=turnTime=landing=dashExit=0;
+       SetFace((int)dashFace);
+       if(!StartShade82(h))Cue("oriDash_Play",.39f);
+      }
+       jumpBuf=Mathf.Max(0,jumpBuf-dt);
+       leapAge+=dt;
+       bool active=dashTime>0;
+      if(dashTime>0){
+        var duration=endingDash135?DashEnd135:DashStart135;
+        var hb=hull.bounds;int faceDash=(int)dashFace;
+        if((WallRay(hb,faceDash,hb.center.y)||WallRay(hb,faceDash,hb.min.y+.10f)||WallRay(hb,faceDash,hb.max.y-.13f)) ){
+          Cue("oriDashIntoWall_Play",.35f);dashTime=dashAge=0;x=0;y=0;endingDash135=false;dashWall134=Data135.DashStuckOnWallDuration;dashExit=Data135.hitWall;dashBump=true;
+          int intent=WallIntent137(faceDash,v,ground,0);
+          if(Learned81(Wall81)&&intent>0&&!s.touchingNonSlider){
+            nearSide=wallFace=faceDash;grip=intent==2;dashExit=0;dashBump=false;wallGrace=.095f;dashSpent=doubleSpent=false;
+            wallAge=0;SetFace(faceDash);
+          }
+        }else{
+          // ScaleForwardMotionToEnemies is disabled on #19529. In this branch
+          // TryPerformDash_2 leaves m_predictedTravelDistance zero and scale one.
+          float next=Math.Min(duration,dashAge+dt);
+          if(duration-next<.0001f)next=duration; // MoonTimeline.IsStoppingThisFrame
+          float delta=rig.RootAt(DashKey135,next).z-rig.RootAt(DashKey135,dashAge).z;
+          x=Physics134.DashRoot(dashFace*delta*DashUnit85*travelScale/dt,1);y=0;
+          dashAge=next;dashTime=duration-next;
+          if(dashTime<=0){
+            if(!endingDash135){
+              endingDash135=true;dashAge=0;dashTime=DashEnd135;
+            }else{
+              endingDash135=false;dashAge=-1;dashExit=0;
+            }
+          }
+        }
+        glide=false;
+      }
+       refresh=active;
+       break;
+     }
+     case 280:Friction134(dt,ground,ref x,ref y);break;
+     case 340:
+       if(dashTime>0||jumpedNow)break;
+      if(Learned81(Wall81)&&!CastLock&&skill!=Skill.Flap&&flight<=0&&skill!=Skill.Smash&&skill!=Skill.Spike)Walls(ground,v,dt,ref x,ref y);
+      else beltY97=0;
+      if(!s.onGround&&wallFace!=0)ground=wasGround=false;
+      if(ground||ceiling||wallFace!=0)impactMove=null;
+      if(ceiling||wallFace!=0||clamber>0){dashAge=dashExit=0;dashBump=false;coyote=0;history133.Refresh();}
+       refresh=wallFace!=0;
+       break;
+     case 380:
+       if(!ground&&leap&&dashTime<=0&&wallFace==0&&!ceiling)y=Motion133.Sustain(y,held,JumpUnit85,dt,ref sustain133);
+       break;
+     case 480:
+       SwordTick(dt,ground);
+       TickSpell133(dt,ref x,ref y,ground);
+       if(swing!=null)AttackStep(dt,ref x,ref y,ref ground);
+       else if(dashTime<=0&&flight<=0&&skill!=Skill.Heal&&skill!=Skill.Arc&&skill!=Skill.Burst&&skill!=Skill.None)
+         KitMotion(dt,ref x,ref y,ref ground);
+       refresh=true;
+       break;
+     }
+     if(refresh)cycle.Refresh(Active134());
    }
-   if(swing!=null&&Release100(skill))SwordCast100(dt,ref x,ref y,ref ground);
-   else if(swing!=null)AttackStep(dt,ref x,ref y,ref ground);
-   else if(dashTime<=0)KitMotion(dt,ref x,ref y,ref ground);
+   DispatchMotion133(dt,ref x,ref y,ref ground);
    if(!Usable(h))return;
    Lower(ground&&(swing==low||(crouch&&swing==null)||landing>.15f&&hardLand));
    if(!ground){s.willHardLand=false;h.ResetHardLandingTimer();}
    if(!ground||dashTime>0||dashAge<0)y-=Physics2D.gravity.y*rb.gravityScale*dt;
    rb.velocity=new Vector2(x,y);
  }
- float KnightApex84(HeroController h,float dt,bool wings){
-   float dv=-Physics2D.gravity.y*h.DEFAULT_GRAVITY*dt;
-   float v=h.JUMP_SPEED*(wings?1.1f:1)-dv;
-   if(dv<=0||v<=0)return JumpHeight*JumpUnit85;
-   int more=Mathf.FloorToInt(v/dv);
-   int steps=wings?h.DOUBLE_JUMP_STEPS-3:h.JUMP_STEPS+1;
-   return dt*((steps+more)*v-dv*more*(more+1)*.5f);
- }
- float DashCurve(float t){
-   // SeinDashNew scales the puppet's root displacement to the dash distance.
-   string key=dashInAir?"AirDashForwardStart":"DashForwardStart";
-   float duration=rig.Duration(key);
-   return Mathf.InverseLerp(rig.RootAt(key,0).z,rig.RootAt(key,duration).z,rig.RootAt(key,t*duration).z);
- }
+ string DashKey135{get{
+   if(endingDash135)return dashInAir?"AirDashForwardEnd":"DashForwardEnd";
+   return dashInAir?"AirDashForwardStart":"DashForwardStart";
+ }}
+ float wallCoast135;
 }
 }

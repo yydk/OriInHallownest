@@ -59,7 +59,7 @@ public partial class Bridge {
      float u=Mathf.Clamp01((Time.time-wakeAt96)/.62f);
      clock=rig.Duration(key)*Mathf.Lerp(.12f,.36f,u);return true;
    }
-   if(t<0||t>=.31f||skill!=Skill.None||swing!=null||leap||dashTime>0)return false;
+   if(t<0||t>=.31f||skill!=Skill.None||spell133!=null||swing!=null||leap||dashTime>0)return false;
    key=t<.22f?"JumpIdle":"FallToCrouch";
    clock=t<.22f?rig.Duration(key)*(.06f+t*3.7f):(t-.22f)*2;loop=false;return true;
  }

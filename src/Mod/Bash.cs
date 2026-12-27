@@ -31,7 +31,10 @@ public partial class Bridge {
  float bashNext,glideLock,scanNext,shieldUntil,flight,flightTotal;
  Vector2 flightDir,pullFrom,pullTo,jetStart;
  float pullTime,bounceClock;
- Vector2 bounceVel;
+ bool through135;
+ float launchDelay135;
+ float launchSlope135;
+ int launchWall135;
  void PullPlan(Target t){
    pullFrom=pullTo=Center;pullTime=0;
    if(t==null)return;
@@ -69,7 +72,7 @@ public partial class Bridge {
    return !blade.ClipToTerrain(a,ref tmp,out hit)||hit.collider==c||(tmp-b).sqrMagnitude<.015f;
  }
  Target FindBash(){
-   Vector2 p=Center;float radius=Wisp.Range*Unit;
+   Vector2 p=Center;float radius=Wisp.Range*Unit*(Native137?1f:.85f);
    int n=Physics2D.OverlapCircleNonAlloc(p,radius,targets);
    bool pad=PadMode93;
    var best=new BashRank130(pad,0,float.MaxValue);Target choice=null;
@@ -82,10 +85,9 @@ public partial class Bridge {
      if(shroom!=null&&(!shroom.active||!shroom.isActiveAndEnabled||hp!=null))shroom=null;
      bool tinyBee=hp==null&&LiveBee122(c);
      if(!tinyBee&&hostile==null&&shroom==null&&!BashBody105(hp,c))continue;
-     var a=c.ClosestPoint(p);float d=Vector2.Distance(p,a);
+     var a=c.ClosestPoint(p);float d=Vector2.Distance(p,c.bounds.center);
      if(d>radius||!ClearLine(p,a,c))continue;
-     // The range check still uses the nearest collider edge for large HK
-     // bodies. Rank by the grab anchor. Mushrooms and saws are traversal aids.
+     // Use the same anchor for the range and the grab. Only LOS uses the edge.
      int kind=spring||shroom!=null?Lamp130:hostile!=null?Projectile130:Body130;
      float squared=pad?((Vector2)c.bounds.center-p).sqrMagnitude:screen?(ScreenPoint(c.bounds.center)-mouse).sqrMagnitude:d*d;
      if(squared>=best.LimitFor(pad,kind))continue;
@@ -102,8 +104,15 @@ public partial class Bridge {
    return choice;
  }
  void StartAim(Skill which,Target t,int index){
-   StopSkill();ClearCombat();dashTime=dashAge=jumpBuf=dashBuf=clamber=0;
+   CloseSpell133();
+   coyote=0;
+   InterruptDash135();StopSkill();ClearCombat();dashAge=jumpBuf=dashBuf=clamber=0;
    launchStartedGround=hero.cState.onGround;flight=0;aimMode=which;aimTarget=t;skillSlot=index;
+   launchWall135=wallFace;launchSlope135=0;
+   if(which==Skill.Launch&&launchStartedGround){
+     var floor=Physics2D.Raycast(Center,Vector2.down,hull.bounds.extents.y+.1f,1<<8);
+     if(floor.collider!=null)launchSlope135=-floor.normal.x;
+   }
    focus=t==null?Center:t.At;
    if(t!=null&&Vector2.Distance(Center,focus)>Wisp.Range*Unit)focus=t.col!=null?t.col.ClosestPoint(Center):focus;
    PullPlan(t);bounceClock=0;aim=Vector2.zero;aim=GrabDirection130();FreezeClock();SetAimPose();
@@ -122,14 +131,16 @@ public partial class Bridge {
  void UpdateAim(bool held){
    if(aimTarget!=null&&!aimTarget.Valid){CloseAim();StopSkill();return;}
    if(aimMode==Skill.Bash)PullStep(Time.unscaledTime-uiSince);
-   aim=GrabDirection130();SetAimPose();
+   aim=GrabDirection130();
+   if(aimMode==Skill.Launch)aim=LaunchAim135(aim,launchStartedGround,launchWall135,launchSlope135,Time.unscaledTime-uiSince);
+   SetAimPose();
    if((aimMode==Skill.Bash?held:Held(skillSlot))&&Time.unscaledTime-uiSince<AimLimit)return;
    var type=aimMode;var t=aimTarget;float elapsed=Time.unscaledTime-uiSince;
    if(type==Skill.Bash)PullStep(1);
    RangeBurst(type==Skill.Bash?2477:7136,Center+Vector2.up*.12f,ArrowSize44(type,elapsed),type==Skill.Bash?.25f:.15f,.64f,Angle44(aim)-Turn90);
    CloseAim();StopSkill();
    Cue(type==Skill.Bash?"oriBashEnd_Play":"oriUpgradedBashEnd_Play",.49f,null,.03f);
-   shieldUntil=Mathf.Max(shieldUntil,Time.time+(type==Skill.Bash?.51f:.24f));
+   shieldUntil=Mathf.Max(shieldUntil,Time.time+(type==Skill.Bash?Data135.BashInvincible:Data135.LaunchAttackOff));
    if(type==Skill.Bash){
      bashNext=Time.time+Wisp.BashWait;glideLock=Time.time+Wisp.GlideWait;
      if(t==null||!t.Valid)return;
@@ -137,7 +148,7 @@ public partial class Bridge {
      if(t.shroom!=null)t.shroom.BounceLarge(true);
      else if(t.bee122)PushBee122(t.col,-aim);
      else if(t.lamp!=null){/* Borrow the light without hitting a switch or breaking it. */}
-     else if(t.ball!=null){t.ball.v=-aim*Wisp.AimHigh*Unit;t.ball.age=0;t.ball.travel=0;if(t.ball.path!=null)t.ball.path.Clear();t.ball.charged=false;t.ball.redirected=true;}
+     else if(t.ball!=null)BashBall134(t.ball,aim);
      else if(t.projectile!=null){if(!t.spring)Redirect(t.projectile,t.col,-aim);}
      else if(BashBody105(t.hp,t.col)){
        HitSkill(t.hp,Center,t.At,Has(32)?Val(32):1f,Skill.Bash,-aim);
@@ -149,37 +160,50 @@ public partial class Bridge {
    }else{
      // An immediate, downward collision is a launch impact in its own right.
      // Do not detach the controller or turn the requested direction upward.
-     if(launchStartedGround&&aim.y<-.012f){
+     if(launchStartedGround&&aim.y<0){
        Vector2 contact=new Vector2(Center.x,hull.bounds.min.y+.06f);
        flight=flightTotal=0;launchUsed=false;leap=hero.cState.jumping=false;
        rb.velocity=Vector2.zero;sign=aim.x<0?-1:1;SetFace(sign);
        float theta=Angle44(aim);
-       RangeBurst(4991,Center-aim*.19f,.96f,.214f,1,theta,7.4f);
+       RangeBurst(4991,Center-aim*.19f,.96f,.095f,.86f,theta,4.4f);
        RangeBurst(7424,Center,1.42f,.37f,1,theta);
        RangeBurst(3692,contact,.99f,.29f,1,theta);
        if(!lumina.MoonOn)BurstAt(contact,type,3.7f,.26f);
-       cool[(int)Skill.Launch]=Time.time+.72f;
+       
        LaunchImpact(contact);
        return;
      }
-     launchUsed=!launchStartedGround;
+     launchUsed=true;
    }
+   BeginFlight134(type);
+ }
+ static void BashBall134(Shot ball,Vector2 direction){
+   ball.v=-direction*Wisp.AimHigh*Unit;ball.age=0;ball.travel=0;
+   if(ball.path!=null)ball.path.Clear();
+   ball.charged=false;ball.redirected=true;
+ }
+ void BeginFlight134(Skill type){
+   history133.Refresh();through135=false;launchDelay135=0;
    leap=hero.cState.jumping=false;LeaveFloor();wasGround=false;glide=grip=ceiling=false;
    jumped=0;wallFace=0;wallGrace=landing=coyote=turnTime=0;detach=.17f;
-   flightDir=aim.normalized;flightType=type;launchCarry100=false;
-   if(type!=Skill.Launch)coast100=false;
-   flight=flightTotal=type==Skill.Bash?.31f:Wisp.LaunchRecovery+.07f;
-   jetStart=Center;ResetAirCombo();KickAt(Center,type==Skill.Bash?1:2.05f);Pad(type==Skill.Bash?1:3);
+   flightDir=aim.normalized;flightType=type;
+   if(type==Skill.Bash){
+     coast100=false;rb.velocity=BashInitial134();bashAge134=0;bashAxis134=flightDir;
+   }else bashAge134=Wisp.Friction;
+   flight=flightTotal=Native137?(type==Skill.Bash?Wisp.Decel:Data135.LaunchJumpTime):
+     (type==Skill.Bash?.31f:Wisp.LaunchRecovery+.07f);
+   jetStart=Center;KickAt(Center,type==Skill.Bash?1:2.05f);Pad(type==Skill.Bash?1:3);
    if(lumina.MoonOn){
      if(type==Skill.Launch){
         RangeBurst(7424,Center,1.44f,.41f,.96f,Angle44(flightDir));
-        RangeBurst(4991,Center,.89f,.119f,.83f,Angle44(flightDir),6.7f);
+        // AppendRanged owns the jet. No second stationary streak at the takeoff point.
       }
      else RangeBurst(2765,Center,.56f,.22f,.72f);
    }else BurstAt(Center,type,3.7f,.28f);
    sign=aim.x<0?-1:1;SetFace(sign);Pulse(Center,1.85f,.26f,type,14);
  }
- bool Rebound(float travel,ref float x,ref float y,ref bool ground){
+ bool Rebound(float travel,Vector2 velocity,float age,ref float x,ref float y,ref bool ground){
+    if(age>Data135.LaunchAttackOff||through135&&launchDelay135>0)return false;
     Vector2 center=Center;
     int n=Physics2D.CircleCastNonAlloc(center,Wisp.LaunchRadius*.53f*Size85,flightDir,sweepBuffer,travel+.07f);
     float best=float.MaxValue;HealthManager target=null;Vector2 point=center;
@@ -193,14 +217,19 @@ public partial class Bridge {
       best=sweepBuffer[i].distance;point=q;target=hp;
     }
     if(target==null)return false;
-    var away=center-point;
-    if(away.sqrMagnitude<.02f)away=-flightDir;
     HitSkill(target,center,point,Wisp.LaunchDamage,Skill.Launch,flightDir);
-    float dx=Mathf.Abs(flightDir.x)<.17f?Mathf.Clamp(away.normalized.x,-.36f,.36f):-Mathf.Sign(flightDir.x);
-    bounceVel=new Vector2(dx*Tuning.BounceX,flightDir.y>.68f?-Tuning.BounceY*.6f:Tuning.BounceY)*Unit;
-    x=bounceVel.x;y=bounceVel.y;bounceClock=.20f;flight=0;ground=wasGround=false;airLock=.15f;
-    sign=x<0?-1:1;pose=null;leap=false;wallFace=0;detach=.2f;leapAge=0;jumped=4;
-    shieldUntil=Mathf.Max(shieldUntil,Time.time+.28f);LaunchImpact(point);if(lumina.MoonOn)RangeBurst(7568,point,1.10f,.44f,1,Angle44(flightDir));
+    // TryAttacking +0x35: an initial upward contact goes through the target.
+    if(Through135(age,velocity.y)){
+      through135=true;launchDelay135=Data135.LaunchAttackDelay;
+      flight=flightTotal=Data135.ThroughMotion;
+      shieldUntil=Mathf.Max(shieldUntil,Time.time+Data135.LaunchAttackOff);
+      var passthrough=JumpSpeed100(0);
+      x=passthrough.x;y=passthrough.y;ground=wasGround=false;return true;
+    }
+    var bounce=LaunchBounce135(velocity.x);
+    x=bounce.x;y=bounce.y;bounceClock=Data135.BounceMotion;flight=0;ground=wasGround=false;airLock=0;
+    sign=x<0?-1:1;pose=null;leap=false;wallFace=0;detach=0;leapAge=0;jumped=4;
+    shieldUntil=Mathf.Max(shieldUntil,Time.time+Data135.BounceInvincible);LaunchImpact(point);if(lumina.MoonOn)RangeBurst(7568,point,1.10f,.44f,1,Angle44(flightDir));
     else BurstAt(point,Skill.Launch,4.1f,.34f);
     return true;
  }
@@ -238,34 +267,42 @@ public partial class Bridge {
    deflected.Add(new Parry{go=obj,until=Time.time+2.5f});
    Pulse(pos,1.7f,.19f,Skill.Bash,9);
  }
- // Only an actual removal in the wheel is a launch cut. Ordinary
- // flight uses the shorter profile from before the technique update.
+ // Both normalized charge jump curves in prefab 22151 have identical keys.
+ // Leaving the provider simply stops subsequent writes to the platform speed.
  void ExitLaunch100(){
-   float age=flightTotal-flight;
-   if(age<=Wisp.LaunchEnd*Wisp.SurfTime+.00001f&&Vector2.Dot(rb.velocity,flightDir)>0){
-     // The cut retains the launch motor's instantaneous velocity. Use
-     // the last completed physics sample, never an accumulated impulse.
-     rb.velocity=JumpSpeed100(Mathf.Max(0,age-Time.fixedDeltaTime));
-     launchCarry100=true;
-   }else coast100=false;
+   if(!Native137){ExitClassic137();return;}
    flight=0;pose=null;airLock=0;
  }
- // SeinChargeJump.UpdateJumpSpeed before the recovery interval.
  Vector2 JumpSpeed100(float age){
-   float speed=(Wisp.LaunchSpeed+Wisp.Boost*(1-flightDir.y*flightDir.y))*TravelUnit*LaunchRange83;
+   float speed=Physics134.Launch(flightDir.y,Wisp.Boost,Wisp.LaunchSpeed)*TravelUnit*LaunchRange83;
    return flightDir*(speed*SourceCurves.At(SourceCurves.LaunchSpeed,age/Wisp.SurfTime));
  }
- float TravelLaunch104(float t){
-   float up=Mathf.SmoothStep(.57f,1.14f,Mathf.Clamp01(t/.16f));
-   return Wisp.LaunchSpeed*LaunchRange83*TravelUnit*up*
-     SourceCurves.At(SourceCurves.LaunchSpeed,Mathf.InverseLerp(.22f,1,t));
+ static readonly float[] bashCurve134={0,250,-704.5877075f,-704.5877075f,.399999976f,-.59274423f,0,0};
+ float bashAge134=Wisp.Friction;
+ Vector2 bashAxis134;
+ void Friction134(float dt,bool ground,ref float x,ref float y){
+   if(ground)bashAge134=Wisp.Friction;
+   if(bashAge134>=Wisp.Friction)return;
+   bashAge134+=dt;
+   float force=SourceCurves.At(bashCurve134,bashAge134);
+   Vector2 dir=new Vector2(x,y).normalized;
+   x=Physics134.Friction(x,bashAxis134.x,dir.x,force,dt);
+   y=Physics134.Friction(y,bashAxis134.y,dir.y,force,dt);
+ }
+ Vector2 BashInitial134(){
+   float speed=Wisp.BashSpeed*bashScale71*TravelUnit;
+   return new Vector2(Physics134.Bash(flightDir.x,speed),Physics134.Bash(flightDir.y,speed));
  }
  void FlightTick(float dt,ref float x,ref float y,ref bool ground){
-   float age=flightTotal-flight,t=age/flightTotal;
+   if(!Native137){ClassicFlight137(dt,ref x,ref y,ref ground);return;}
+   float age=flightTotal-flight;
    bool launch=flightType==Skill.Launch;
-   bool cut=launch&&System.Array.IndexOf(slots,Skill.Launch)<0;
-   Vector2 v=launch?(cut?JumpSpeed100(age):flightDir*TravelLaunch104(t)):
-     flightDir*(Wisp.BashSpeed*.845f*bashScale71*TravelUnit*Mathf.Lerp(1,.15f,Mathf.SmoothStep(0,1,t)));
+   if(launch&&launchDelay135>0)launchDelay135-=dt;
+   Vector2 v=new Vector2(x,y);
+   if(launch&&age<Data135.LaunchSurfaceDashCurveDuration){
+     float mix=Physics134.Recovery(age,Wisp.SurfTime,Wisp.LaunchEnd,Wisp.LaunchRecovery);
+     v=Vector2.Lerp(JumpSpeed100(age),v,Mathf.Clamp01(mix));
+   }else if(!launch&&age==0)v=BashInitial134();
    float speed=v.magnitude;
    Vector2 direction=speed>.0001f?v/speed:flightDir;
    var hit=Physics2D.BoxCast(Center,hull.bounds.size*.91f,0,direction,speed*dt+.04f,1<<8);
@@ -275,13 +312,13 @@ public partial class Bridge {
      AtSound("oriDashIntoWall_Play",hit.point,.31f);Shake(.16f,.16f);
      Pulse(hit.point,1.65f,.18f,flightType,6);
    }
-   if(flightType==Skill.Launch&&Rebound(v.magnitude*dt,ref x,ref y,ref ground))return;
+   if(flightType==Skill.Launch&&Rebound(v.magnitude*dt,v,age,ref x,ref y,ref ground))return;
    x=v.x;y=v.y;ground=false;wasGround=false;flight=Mathf.Max(0,flight-dt);
    sign=flightDir.x<0?-1:1;SetFace(sign);
    pose=flightType==Skill.Bash?"Bash"+DirectionName(flightDir,false):"ChargeJump"+DirectionName(flightDir,false);
    poseTime=age;poseLoop=false;
    if(!lumina.MoonOn)lumina.Burst(Center-flightDir*.65f,3,Tint(flightType),3,.3f);
-   if(cut&&flight>0){launchCarry100=true;flight=0;}
+   
    if(flight<=0){pose=null;airLock=0;}
  }
 }

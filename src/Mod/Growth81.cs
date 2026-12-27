@@ -10,6 +10,7 @@ public partial class Bridge {
    public int[] levels, gear, bindings;
    public long shards;
    public bool feather, bash, bowBound;
+   public bool earlyDouble137;
    public int color, slots, creditedBosses97, missedTitles97;
  }
  GrowthSave81 progress81=new GrowthSave81();
@@ -17,9 +18,9 @@ public partial class Bridge {
  bool Growth81{get{return journey70&&route84;}}
  const int Hornet81=1,Wall81=2,Launch81=4,Feather81=16;
  // Native cloak and wings flags must stay attached to the original pickups.
- // An existing journey with Hornet defeated gets all three Ori abilities on load.
+ // Early double jump belongs to one journey. Never fabricate cloak, Wings or boss flags.
  static bool Victory91(PlayerData p){return p!=null&&p.hornet1Defeated;}
- bool Double91{get{return !Growth81||Victory91(PlayerData.instance);}}
+ bool Double91{get{return !Growth81||StartWithDouble137||Victory91(PlayerData.instance);}}
  static readonly string[] plusSource81={"荒芜俯冲","强力劈砍","旋风劈砍","嚎叫幽灵","冲刺劈砍"};
  bool Learned81(int flag){
    if(!Growth81)return true;
@@ -48,12 +49,14 @@ public partial class Bridge {
  int Capacity81{get{return !Growth81?8:Mathf.Clamp(Mathf.Max(progress81.slots,PlayerData.instance.charmSlots),3,8);}}
  bool Found81(int id){
    if(id<=0||id>=48||Reserved(id))return false;
+   if(id==39)return Learned81(Wall81);
    if(!journey70||palace84||MaxRoute105)return true;
    var p=PlayerData.instance;
    if(id==2)return p!=null&&p.hasDoubleJump;
    return (progress81.shards&(1L<<id))!=0;
  }
  string GemSource81(int id){
+   if(id==39)return "真菌荒地 · 螳螂爪";
    if(id==2)return "古老盆地 · 帝王之翼";
    if(!journey70)return "";
    foreach(var link in pairs84)if(link.gem==id)return "护符 · "+link.name;
@@ -65,6 +68,7 @@ public partial class Bridge {
    var d=progress81;
    if(d==null||d.version<1||d.version>4)throw new InvalidOperationException("Growth version");
    InitFull105(d.bindings==null);
+   RememberDouble137(d);
    seenPairs115=MaxRoute105?KnownPairs115(PlayerData.instance):0;
    hadCloak101=PlayerData.instance.hasShadowDash;
    Sync83(PlayerData.instance,true);
@@ -106,7 +110,7 @@ public partial class Bridge {
  }
  GrowthSave81 Snapshot81(){
    SyncGrowth81();
-   var d=progress81;d.shards&=~((1L<<30)|(1L<<39));d.levels=(int[])rank.Clone();d.preset=preset;d.gear=new int[24];
+   var d=progress81;d.shards&=~(1L<<30);d.levels=(int[])rank.Clone();d.preset=preset;d.gear=new int[24];
    for(int j=0;j<3;j++)Array.Copy(builds[j],0,d.gear,j*8,8);
    d.version=4;d.mask=0;
    for(int k=0;k<upgradeSkills.Length;k++)if(Upgraded(upgradeSkills[k]))d.mask|=1<<k;

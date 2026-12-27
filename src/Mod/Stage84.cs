@@ -119,7 +119,7 @@ public partial class Bridge {
  void FallbackGift84(Camera cam){
    if(ending90>=0&&ritual90)return;
    if(!UsingFallback84||!kitReady||!enabledOri||cam!=hudCamera||cam==null)return;
-   var g=gifts81[currentGift81];
+   var g=Pair137?pair137:gifts81[currentGift81];
    GL.PushMatrix();
    try{
      UIReady();GL.LoadPixelMatrix(0,DisplayWidth,Screen.height,0);
@@ -128,7 +128,10 @@ public partial class Bridge {
      Mark(icons[17],At(0,.365f),s*1.08f,new Color(.11f,.28f,.54f,.46f));
      IconGlow(At(0,.329f),s*.264f);
      var img=currentGift81=="hasDash"&&dashArt90?dashArt90:currentGift81=="hasDoubleJump"&&wingsArt90?wingsArt90:g.icon<0?gemTex[gems[-g.icon].tex]:icons[g.icon];
-     if(Trio91&&wingsArt90&&dashArt90){
+     if(Pair137&&dashArt90){
+       Mark(icons[12],At(-.108f,.329f),s*.186f,Color.white);
+       Mark(dashArt90,At(.108f,.329f),s*.186f,Color.white);
+     }else if(Trio91&&wingsArt90&&dashArt90){
        Mark(wingsArt90,At(-.215f,.329f),s*.186f,Color.white);
        Mark(icons[12],At(0,.329f),s*.186f,Color.white);
        Mark(dashArt90,At(.215f,.329f),s*.186f,Color.white);

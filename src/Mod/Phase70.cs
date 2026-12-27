@@ -176,11 +176,12 @@ public partial class Bridge {
    changed103=-1;Write70(GameManager.instance,true);
  }
  GrowthSave81 Current103(){
+   RememberDouble137(progress81);
    if(growthReady81)return Snapshot81();
    if(progress81.bindings!=null)return progress81;
    // A new game's opening may save before the rig and its equipment exist.
    var d=new GrowthSave81{version=4,slots=3,bindings=new[]{0,Growth81?-1:2,9},gear=new int[24],levels=new int[48]};
-   FillProgress105(d);return d;
+   RememberDouble137(d);FillProgress105(d);return d;
  }
  bool writing70,benchPose70,seatDone70;
  int seatScene70;

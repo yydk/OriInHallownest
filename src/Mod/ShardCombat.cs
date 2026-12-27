@@ -69,18 +69,23 @@ public partial class Bridge {
  // 2345 -> SpiritGrenade 18383 -> Explosion 3028. Both bursts have a
  // 0.2 s overlap window, with one independent target set per explosion.
  readonly List<Shot> grenadeBursts=new List<Shot>(6);
- void GrenadeBurst(Shot a){
-   a.radius=(a.fragment?3:6)*Unit;
-   a.ended=Time.time;
-   Area(a.p,a.radius,a.power,a.kind,a.touched,false,true,a.fragment?Hit81.Fragment:a.charged?Hit81.GrenadeFull:Hit81.Grenade);
+ void BurstContacts134(Shot a){
+   Area(a.p,a.radius,a.power,Skill.Burst,a.touched,false,true,a.fragment?Hit81.Fragment:a.charged?Hit81.GrenadeFull:Hit81.Grenade);
+ }
+ void GrenadeBurst(Shot a,float radius){
+   a.radius=radius;a.burstAge134=0;a.burstWait134=0;
+   BurstContacts134(a);
    grenadeBursts.Add(a);
    if(a.fractures)Fracture(a);
  }
  void TickGrenades(){
+   float dt=Time.fixedDeltaTime;
    for(int j=grenadeBursts.Count-1;j>=0;j--){
      var a=grenadeBursts[j];
-     if(Time.time-a.ended>=.2f){grenadeBursts.RemoveAt(j);continue;}
-     Area(a.p,a.radius,a.power,a.kind,a.touched,false,true,a.fragment?Hit81.Fragment:a.charged?Hit81.GrenadeFull:Hit81.Grenade);
+     a.burstAge134+=dt;a.burstWait134-=dt;
+     if(a.burstAge134>=.2f){grenadeBursts.RemoveAt(j);continue;}
+     if(!BurstWindow134(a.burstAge134,.2f,a.burstWait134))continue;
+     BurstContacts134(a);a.burstWait134=.1f;
    }
  }
  void Fracture(Shot parent){

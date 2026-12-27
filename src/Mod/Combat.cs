@@ -8,50 +8,49 @@ public partial class Bridge {
  // 60 Hz, end exclusive. Identical animations can use different combo windows.
  sealed class Move {
   public readonly string key,tail;
-  public readonly int end,first,last,link,from,to,early,late;
-  public Move(string k,int n,int a,int b,int l,int u,int v,int e,int r,string t){
-   key="Sword"+k;end=n;first=a;last=b;link=l;from=u;to=v;early=e;late=r;tail=t==null?null:"Sword"+t;
+  public readonly int end,first,last;
+  public Move(string k,int n,int a,int b,string t){
+   key="Sword"+k;end=n;first=a;last=b;tail=t==null?null:"Sword"+t;
   }
  }
  static readonly Move[] groundChain={
-  new Move("AttackE",28,6,12,18,0,28,6,15,"AttackEresolve"),
-  new Move("AttackB",25,5,10,17,0,25,5,13,"AttackBresolve"),
-  new Move("AttackE",28,6,12,18,0,24,6,15,"AttackEresolve"),
-  new Move("AttackB",25,5,10,17,0,25,0,10,"AttackBresolve"),
-  new Move("AttackC",26,4,13,21,9,21,8,17,"AttackCresolve")
+  new Move("AttackE",28,6,12,"AttackEresolve"),
+  new Move("AttackB",25,5,10,"AttackBresolve"),
+  new Move("AttackE",28,6,12,"AttackEresolve"),
+  new Move("AttackB",25,5,10,"AttackBresolve"),
+  new Move("AttackC",26,4,13,"AttackCresolve")
  };
  static readonly Move[] airChain={
-  new Move("AttackAirE",25,6,11,15,0,24,0,9,"AttackAirEToFallIdle"),
-  new Move("AttackAirB",25,6,12,14,0,25,0,10,"AttackAirBToIdle"),
-  new Move("AttackAirE",25,6,11,15,0,24,0,10,"AttackAirEToFallIdle"),
-  new Move("AttackAirB",25,6,12,16,0,24,0,9,"AttackAirBToIdle"),
-  new Move("AttackAirC",25,5,16,20,0,25,0,11,"AttackAirCToIdle")
+  new Move("AttackAirE",25,6,11,"AttackAirEToFallIdle"),
+  new Move("AttackAirB",25,6,12,"AttackAirBToIdle"),
+  new Move("AttackAirE",25,6,11,"AttackAirEToFallIdle"),
+  new Move("AttackAirB",25,6,12,"AttackAirBToIdle"),
+  new Move("AttackAirC",25,5,16,"AttackAirCToIdle")
  };
- static readonly Move upper=new Move("AttackUp",34,13,23,26,14,34,7,24,"AttackUpResolve"),
-  airUp=new Move("AttackUpAir",30,11,18,21,0,30,7,19,"AttackUpAirResolve"),
-  low=new Move("AttackDown",29,8,19,23,9,21,6,21,"AttackDownResolve"),
-  poke=new Move("AttackDownAirTest",22,8,16,18,9,22,0,17,null),
-  juggle=new Move("AttackAirE",25,6,11,14,0,24,0,10,"AttackAirEToFallIdle");
+ static readonly Move upper=new Move("AttackUp",34,13,23,"AttackUpResolve"),
+  airUp=new Move("AttackUpAir",30,11,18,"AttackUpAirResolve"),
+  low=new Move("AttackDown",29,8,19,"AttackDownResolve"),
+  poke=new Move("AttackDownAirTest",22,8,16,null),
+  juggle=new Move("AttackAirE",25,6,11,"AttackAirEToFallIdle");
  Move swing;
  SpiritBlade blade;
  SpiritLight lumina;
  SpiritLight.AirRule airMotion;
- int trailIndex,misses;
- float trailSize,airRestart;
- bool hitEnemy,lockApplied,chainHit;
+ int trailIndex;
+ float trailSize;
+ bool hitEnemy;
  GameObject bladeSource;
  CapsuleCollider2D bladeContact;
  Vector2 groundContact81;
  bool pendingGround81;
  readonly Collider2D[] found=new Collider2D[64];
  readonly HashSet<int> struck=new HashSet<int>();
- float nextAirUp;
  int chain,swordFace,sampleAt,queuedDir,queuedX;
  bool queued,bounced;
- float nextFloorSword,linkAt;
+ float linkAt;
  float reach83,quickRatio83;
  bool steadySword83,steadyContact83;
-  // Keep native weapon timing. Extend recovery, including movement cancels.
+  // A ground tuning delay must not leak into the air combo or a jump cancel.
   bool LinkReady{get{return Time.time+.0001f>=linkAt;}}
  float frame,rootSpeed,tailTime,hitTime,hitDuration;
  float impactAge,impactFrame;
@@ -74,14 +73,13 @@ public partial class Bridge {
    if(h.normalSlash!=null){bladeSource.layer=h.normalSlash.gameObject.layer;bladeSource.tag=h.normalSlash.gameObject.tag;}
  }
  void PressSword(){
-   if(dashTime>.105f||clamber>.16f||swing==null&&!LinkReady)return;
-   if(Vertical==0&&hero.cState.onGround&&Time.time<nextFloorSword)return;
-   if(Vertical==0&&!hero.cState.onGround&&airRestart>0)return;
-   if(swing!=null&&(frame<swing.from||frame>=swing.to))return;
+   if((States135()&Block135(Skill.Edge))!=0||clamber>0)return;
+   if(!AttackAllowed135&&!CanQueue135())return;
+   if(!SwordGate135(Data135.Gate.Queue))return;
    queued=true;queuedDir=Vertical;queuedX=Horizontal;
  }
  void EndSword(bool recovery){
-   sharedMotion100=false;cutShots100.Clear();
+   cutShots100.Clear();priorBlade137=false;
    if(swing!=null&&recovery&&swing.tail!=null){tail=swing.tail;tailTime=swing==upper?.05f:.18f;}
    else tailTime=0;
    swing=null;airMotion=null;queued=false;frame=0;chain=-1;
@@ -89,31 +87,27 @@ public partial class Bridge {
 
  }
  void ClearCombat(){
-   EndSword(false);rootSpeed=0;impactMove=null;ResetAirCombo();
+   EndSword(false);rootSpeed=0;impactMove=null;
  }
- void ResetAirCombo(){airRestart=0;misses=0;chainHit=false;}
  void StartSword(bool ground){
-   LeaveDash100();cutShots100.Clear();sharedMotion100=Casting100;
+   int next;int component=NextSword135(ground,out next);
+   if(OnCooldown135(component)){queued=false;return;}
+   InterruptDash135();bounceClock=0;cutShots100.Clear();priorBlade137=false;
+   if(skill!=Skill.None)StopSkill();
+   if(flight>0)flight=0;
    impactMove=null;
    ReminderDone88("Attack","DOWN");
    Move previous=swing;
-   int next=chain+1;
-   bool advance=previous!=null&&chain>=0&&next<5&&
-     (ground?previous==groundChain[chain]:previous==airChain[chain]||previous==juggle);
-   chain=-1;
+   chain=next;
    if(queuedDir>0)swing=ground?upper:airUp;
    else if(queuedDir<0)swing=ground?low:poke;
-   else {
-    chain=advance?next:0;
-    swing=ground?groundChain[chain]:previous==upper?juggle:airChain[chain];
-   }
+   else swing=ground?groundChain[chain]:component==19435?juggle:airChain[chain];
    swordFace=queuedX!=0?queuedX:(previous!=null?swordFace:hero.cState.facingRight?1:-1);
    if(wallFace!=0)swordFace=-wallFace;
    SetFace(swordFace);wallFace=0;grip=false;ceiling=false;clamber=0;
    airMotion=ground||chain<0?null:lumina.air[swing==juggle?5:chain];
-   if(!advance)chainHit=false;
    if(airMotion!=null){leap=hero.cState.jumping=false;}
-   touchedSpike80=swordBrake71=shroomStep71=hitEnemy=lockApplied=false;
+   touchedSpike80=swordBrake71=shroomStep71=hitEnemy=false;
    trailIndex=swing==upper||swing==airUp?4:swing==poke?6:chain<0||chain==4?5:chain%2==0?0:2;
    // Retain the trail proportions. Normalize the reach to the Hallownest rig.
    trailSize=trailIndex<=4?Unit:trailIndex==6?.99f*Size85:
@@ -126,74 +120,57 @@ public partial class Bridge {
    // Quick Slash reduces Ori's combo delays by 20%. The hit frames stay fixed.
    quickRatio83=Charm83(32) ? 0.80f : 1f;
    sampleAt=swing.first;frame=0;queued=bounced=false;
-   if(swing==airUp){
-     leap=hero.cState.jumping=false;
-     nextAirUp=Time.time+Mathf.Max(airUp.last,(airUp.link+Tuning.AirUpperExtraFrames)*quickRatio83)/60f;
-   }
-   // Only compress the gap. Finish all damage samples at the authored 60 Hz.
-   linkAt=Time.time+Mathf.Max(swing.last/60f,(swing.link/60f+(chain>=0?linkDelay:0))*quickRatio83);
-   if(swing==groundChain[4])nextFloorSword=Time.time+Mathf.Max(swing.last/60f,(swing.end/60f+Tuning.FloorGap)*quickRatio83);
+   pokeFirst133=swing==poke&&(history133.Poke()||!Native137);
+   if(swing==poke)leap=hero.cState.jumping=false;
+   if(swing==airUp)leap=hero.cState.jumping=false;
+   RegisterMove135(component,quickRatio83);
+   // The optional HK control setting defaults to zero in the motion lab.
+   linkAt=Time.time+(ground&&chain>=0?linkDelay*quickRatio83:0);
    tailTime=hitTime=turnTime=landing=dashExit=wallExit=glideExit=0;
    glide=false;struck.Clear();pendingGround81=hitSurface=false;
    Cue(swing==upper||swing==airUp?"oriSwordAttackUp":swing==poke?"oriSwordAttackDownPoke":chain==4?"oriSwordAttackCharge":"oriSwordAttackBasic",chain==4?.42f:.33f);bladeContact.enabled=false;
  }
- bool MayCancel {get{return swing==null||frame<swing.early||frame>=swing.late||hitEnemy&&airMotion!=null;}}
  void SwordTick(float dt,bool ground){
    tailTime-=dt;
-   if(ground)ResetAirCombo();
-   else airRestart=Mathf.Max(0,airRestart-dt);
-   if(queued&&queuedDir==0&&(ground?Time.time<nextFloorSword:airRestart>0))queued=false;
-   // Keep a buffered upward input until the repeat is allowed. Do not
-   // slow a switch to a forward/downward swing or the ground launcher.
-   if(ground)nextAirUp=0;
-   bool repeatReady=queuedDir<=0||ground||Time.time+.0001f>=nextAirUp;
-   if(queued&&repeatReady&&MeleeWindow100&&LinkReady&&(swing==null||frame>=(quickRatio83<1?swing.last:swing.link)))StartSword(ground);
+   if(queued&&LinkReady&&AttackAllowed135&&(States135()&Block135(Skill.Edge))==0){
+     StartSword(ground);
+   }
    else if(swing!=null&&frame>=swing.end&&!queued)EndSword(true);
-   else if(!queued&&LinkReady&&axis!=0&&((swing==groundChain[0]&&frame>=25)||(swing==groundChain[1]&&frame>=13)))EndSword(false);
+   else if(swing!=null&&!queued&&axis!=0&&(SwordGate135(Data135.Gate.Analog)||
+        axis*swordFace<0&&SwordGate135(Data135.Gate.Opposite)))EndSword(false);
  }
  void AttackStep(float dt,ref float x,ref float y,ref bool ground){
    var m=swing;if(m==null)return;
    float old=frame;frame=Mathf.Min(m.end,frame+dt*60f);
    SetFace(swordFace);
-   if(m!=poke){
-    var diff=rig.RootAt(m.key,frame/60f)-rig.RootAt(m.key,old/60f);
-    float drive=Mathf.Clamp(diff.z*Unit*(m==upper?lumina.launch.x:airMotion==null?1f:airMotion.x)/dt,-16f,22f)*swordFace;
+   int key=m==poke?7:m==airUp?6:m==juggle?5:airMotion!=null?chain:-1;
+   var rule=key<0?null:MoveData133.Air[key];
+   if(!ground&&rule!=null){
+     if(Motion133.Cross(old,frame,rule.apply))
+       rule.Apply(ref x,ref y,Unit,history133.Enter(key));
+     if(rule.boost>=0&&Motion133.Cross(old,frame,rule.boost)){
+       if(m==airUp&&history133.Boost())
+         y=GuardDrive86(Vector2.up*(rule.boostY*Unit),new Vector2(x,0),dt).y;
+       if(m==poke)y=rule.boostY*Unit*(DownTarget133(rule.range)?rule.near:1);
+     }
+   }
+   var diff=rig.RootAt(m.key,frame/60f)-rig.RootAt(m.key,old/60f);
+   if(m==poke)SampleMotion133(diff,rule.rootY);
+   else{
+    int component=SwordData135(false);
+     float drive=diff.z*Unit*Data135.RootHorizontal(component)/dt*swordFace;
+     if(!Native137&&chain>=0)drive*=Mathf.Min(1,travelScale);
     // Suppress the clip's backward root drift, never the player's input,
     // damage recoil or the upward bounce of a down strike.
     if(steadySword83){
       if(drive*swordFace<0)drive=0;
       if(steadyContact83&&x*swordFace<0&&axis*swordFace>=0)x=0;
-    }else if(ground||m==upper)x=Mathf.MoveTowards(x,0,dt*54f);
+    }
+    if(chain>=0&&drive*swordFace>0&&CloseTarget133(drive))drive=0;
     drive=LimitStep71(drive,dt,x,ref swordBrake71);
     rootSpeed=drive;x+=drive;
-    if(sharedMotion100){
-     Root100(m.key,old/60f,frame/60f,ref y,ref ground,dt);
-     if(m==upper&&diff.y>.0005f&&frame>9){
-       driveY100=GuardDrive86(Vector2.up*(diff.y*Unit*lumina.launch.y/dt),new Vector2(x,y),dt).y;
-       y+=driveY100;
-     }
-    }else if(!ground&&airMotion!=null){
-     // The air-forward moves have zero vertical root multiplier. Apply the
-     // entry impulse only once, then let gravity keep integrating while cutting.
-     if(old==0){
-       float entering=y+airMotion.gravity*Unit*dt;
-       bool rising=entering>.01f;
-       y=entering*(rising?airMotion.up:airMotion.down)+(rising?airMotion.plusUp:airMotion.plusDown)*Unit-airMotion.gravity*Unit*dt;
-     }
-    }else if(m==airUp&&!ground){
-     // Discard the aerial clip's upward root motion, even on the first cut.
-     if(old==0)y=Mathf.Clamp(y,-1.65f,0);
-     if(frame<12)y=Mathf.Max(y,-1.65f);
-    }else if(m==upper&&diff.y>.0005f&&frame>9){
-     if(ground)LeaveFloor();
-     ground=false;wasGround=false;coyote=0;leap=false;hero.cState.jumping=false;
-     // groundUp carries its own vertical root scale, distinct from the
-     // subsequent aerial forward swings. Keep the original rise on takeoff.
-     y=GuardDrive86(Vector2.up*(diff.y*Unit*lumina.launch.y/dt),new Vector2(x,0),dt).y;
-    }else if(!ground&&frame<m.last&&m!=airUp&&m!=upper){
-     y=Mathf.Max(y,-2.1f);
-    }
-   }else if(!ground&&!bounced&&frame>=8&&frame<m.last)y=Mathf.Min(y,-10f*Unit);
+     SampleMotion133(diff,Data135.RootVertical(component));
+   }
 
    if(frame>=m.last)bladeContact.enabled=false;
    while(swing==m&&sampleAt<=frame&&sampleAt<m.last){
@@ -207,19 +184,15 @@ public partial class Bridge {
      if(!touchedSpike80&&!bounced)AtSound("oriSwordHit.oriHitSurface",groundContact81,.19f,.14f);
    }
    if(frame>=m.last)bladeContact.enabled=false;
-   if(airMotion!=null&&!ground&&!lockApplied&&frame>=m.last){
-     lockApplied=true;
-     if(!hitEnemy)misses++;
-     if((!chainHit&&chain==4)||misses>=5){
-       // No new forward attack during recovery + the first move's cooldown.
-       airRestart=((m.end-frame)/60f+lumina.Restart)*quickRatio83;misses=0;
-       if(queuedDir==0)queued=false;
-     }
+   if(bounced&&m==poke&&!pokeFirst133&&!shroomStep71){
+     // Poke's Y knockback is an assignment even when the later value is zero.
+     y=MoveData133.Air[7].Rebound(pokeFirst133)*Unit;bounced=false;
    }
    if(bounced){
+    ClearMotionSample133();
     // Physics rebounds immediately. Keep the contact pose visible for a few ticks.
     impactAge=0;impactMove=m.key;impactSign=swordFace;impactFrame=m==poke?9:20;
-    y=11.4f*Unit;ground=wasGround=false;LeaveFloor();
+    y=MoveData133.Air[7].Rebound(pokeFirst133||shroomStep71)*Unit;ground=wasGround=false;LeaveFloor();
     leap=false;jumped=4;leapAge=0;doubleSpent=dashSpent=false;
     coyote=0;landing=0;EndSword(false);
     if(shroomStep71){hero.ShroomBounce();y=rb.velocity.y;shroomStep71=false;}
@@ -238,12 +211,17 @@ public partial class Bridge {
    bool forward=trailIndex!=4&&trailIndex!=6&&!vertical;
    bool back=forward&&(tip.x-foot.x)*swordFace<.1f;
    if(!back)CheckCut(m,f,hand,tip,reachLimit105>0?.55f*Size85*reach83:lumina.Radius*Unit,foot,true);
-   else bladeContact.enabled=false;
+   else {bladeContact.enabled=false;priorBlade137=false;}
    if(swing!=m)return;
    float age=(f-m.first)/60f+Time.fixedDeltaTime*.42f;
    int j0=f==m.first?0:lumina.Front(age-1f/60f)+1;
    int j1=f==m.last-1?48:lumina.Front(age);
    var start=foot+Vector2.up*(.7f*Size85);
+   if(!back&&shots.Count>0&&Has(44)){
+     float r=.55f*Size85*reach83;
+     Vector2 end=reachLimit105>0?TrimSword105(hand,r):hand;
+     CutShots100(start,end-start,r);
+   }
    // Include the peak even when the three-point stride would skip over it.
    for(int j=j0;j<=j1&&swing==m;j=j==j1?j+1:Math.Min(j1,j<peak106?Math.Min(j+3,peak106):j+3)){
     var edge=lumina.Edge(j,foot);
@@ -252,6 +230,7 @@ public partial class Bridge {
     CheckCut(m,f,a,edge,.55f*Size85*reach83,foot,false);
    }
  }
+ void ContactResponse135(Move m){if(m==poke)bounced=true;}
  void CheckCut(Move m,int f,Vector2 hand,Vector2 tip,float radius,Vector2 foot,bool primary){
    if(reachLimit105>0){
     hand=TrimSword105(hand,radius);tip=TrimSword105(tip,radius);
@@ -277,7 +256,8 @@ public partial class Bridge {
     bladeContact.size=contactSize;
     if(m==low&&f==m.first&&hero.cState.onGround)CutUnderfoot88();
    }
-   if(Has(44))CutShots100(hand,line,radius);
+   if(shots.Count>0)CutShots100(hand,line,radius,false,primary);
+   else if(primary)priorBlade137=false;
    int count=Physics2D.OverlapCapsuleNonAlloc(center,size,CapsuleDirection2D.Horizontal,angle,found,~(1<<hero.gameObject.layer));
    for(int i=0;i<count&&swing==m;i++){
     var c=found[i];if(c==null||c.transform.IsChildOf(hero.transform))continue;
@@ -289,7 +269,7 @@ public partial class Bridge {
     // Respect the collision matrix used by the knight's attack. In particular,
     // an enemy's large AI wake-up or detection trigger is not its hurtbox.
     if(target.layer==13||Physics2D.GetIgnoreLayerCollision(bladeSource.layer,target.layer))continue;
-    if(FinalStrike87(c)){chainHit=hitEnemy=true;return;}
+    if(FinalStrike87(c)){hitEnemy=true;return;}
     HealthManager hp=HitBody70(c);
     if(hp==null&&c.GetComponentInParent<HealthManager>()!=null)continue;
     var responder=c.GetComponentInParent<IHitResponder>() as Component;
@@ -334,7 +314,7 @@ public partial class Bridge {
     if(!lumina.MoonOn)lumina.Impact(pt,enemyHit);
     else if(enemyHit)RangeBurst(6030,pt,JumpUnit85,1.25f,1,angleHit*Mathf.Deg2Rad);
     if(!hard&&(hp!=null||responder!=null))AtSound(enemyHit?"oriSwordHit":oldHp>0?"oriSwordHit.oriHitBlocked":"oriSwordHit.oriHitDestructable",pt,enemyHit?.39f:grassHit?.135f:.245f,.085f);
-    if(bounce)bounced=true;
+    if(bounce)ContactResponse135(m);
    }
  }
  void Damage(On.HeroController.orig_TakeDamage orig,HeroController h,GameObject source,CollisionSide side,int amount,int hazard){

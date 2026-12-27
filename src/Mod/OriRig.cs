@@ -29,7 +29,27 @@ internal sealed class OriRig {
      return (pos-palmL.position).sqrMagnitude<(pos-palmR.position).sqrMagnitude?palmL.position:palmR.position;
    }
  }
- Clip playing;
+ Clip playing,previous134,via134;
+ float oldAge134,oldRate134,lastRate134,enter134,exit134;
+ bool oldLoop134,lastLoop134,hadAlt134;
+ struct Sampler134 {
+   public float[] v;public int i,j;public float f;
+   public Sampler134(Clip a,float t,bool loop,int stride){
+     v=a.v;t=loop?Mathf.Repeat(t,a.seconds):Mathf.Min(a.seconds,t);
+     float frame=Mathf.Clamp(t*a.hz,0,a.frames-1);int k=(int)frame;
+     i=k*stride;j=Math.Min(k+1,a.frames-1)*stride;f=frame-k;
+   }
+   public void Apply(int joint,float weight,ref Vector3 p,ref Vector3 s,ref Quaternion r){
+     if(v==null||weight<=0)return;
+     int a=i+joint*10,b=j+joint*10;
+     var pa=Vector3.LerpUnclamped(V(v,a),V(v,b),f);
+     var sa=Vector3.LerpUnclamped(V(v,a+7),V(v,b+7),f);
+     var qa=new Quaternion(v[a+3],v[a+4],v[a+5],v[a+6]);
+     var qb=new Quaternion(v[b+3],v[b+4],v[b+5],v[b+6]);
+     p=Vector3.LerpUnclamped(p,pa,weight);s=Vector3.LerpUnclamped(s,sa,weight);
+     r=Quaternion.SlerpUnclamped(r,Quaternion.LerpUnclamped(qa,qb,f),weight);
+   }
+ }
  float age,blend,blendAge,flipDamp;
  bool facing;
  static float Limit(float v,float rest,float cap){
@@ -37,7 +57,7 @@ internal sealed class OriRig {
    return Mathf.Clamp(v,rest/cap,rest*cap);
  }
  static bool Locomotion(string key){
-   return key.StartsWith("Jump")||key.StartsWith("Run")||key.StartsWith("Fall")||key=="DoubleJump"||key=="CrouchJump"||key=="Crouch"||key=="Idle"||key=="Walk"||key=="Jog";
+   return key.StartsWith("Jump")||key.StartsWith("Run")||key.StartsWith("Fall")||key=="DoubleJump"||key=="CrouchJump"||key=="Crouch"||key=="Idle"||key=="Walk"||key=="Jog"||key=="JogFast";
  }
  public string Current {get;private set;}
  public float CycleTime{get{return playing==null?0:age/Mathf.Max(playing.seconds,.001f);}}
@@ -130,20 +150,21 @@ internal sealed class OriRig {
     for(int i=0;i<joints.Length;i++){
       var b=joints[i];startPos[i]=b.localPosition;startScale[i]=b.localScale;startRot[i]=b.localRotation;
     }
-    blend=playing==null?0:((key.StartsWith("Sword")||key.StartsWith("Hit")||key.StartsWith("Wall")||key=="Crouch"||key=="FallToCrouch")?.045f:((key.Contains("Dash")||key.Contains("Jump")||key=="Hurt")?.045f:.081f));
-    // These are adjacent slices of one authored body/weapon timeline.
-    if(key=="SwordAttackDownLoop"||key=="SwordAttackDownAirTestResolve")blend=0;
-    if(moving&&playing!=null){
-     if(blendAge<.105f)flipDamp=.20f;
-     blend=flipDamp>0?.092f:.062f;
+    if(moving&&playing!=null&&blendAge<.105f&&MoonData134.Group(Current)!=MoonData134.Group(key))flipDamp=.20f;
+    // Continue sampling a live source. On interruption the actual composite
+    // in startPos/Rot/Scale is already the source for the next transition.
+    previous134=blendAge>=blend&&!hadAlt134?playing:null;
+    oldAge134=age;oldRate134=lastRate134;oldLoop134=lastLoop134;
+    string via;
+    blend=MoonData134.Transition(Current,key,out via,out enter134,out exit134);
+    via134=null;
+    if(via!=null&&via!=key&&via!=Current&&clips.TryGetValue(via,out via134)){
+      blend=via134.seconds;
+      enter134=Mathf.Min(enter134,blend);
+      exit134=Mathf.Min(exit134,blend-enter134);
     }
-    if(key.StartsWith("BowB")&&Current!=null&&Current.StartsWith("BowB")){
-       bool toCharge=key.Contains("ToCharge")&&!Current.Contains("ToCharge");
-       bool release=key.Contains("ooseToIdle")&&!Current.Contains("ooseToIdle");
-       blend=toCharge||release?.06f:0;
-     }
-    if(key.StartsWith("ChakramThrow"))blend=.041f;
-    if(key=="GrabWall"||key=="WallSlideUp"||key=="EdgeClamber")blend=.036f;
+    if(neighbor!=null&&Current!=null&&key.StartsWith("BowB")&&Current.StartsWith("BowB")&&
+       key.Contains("ToCharge")==Current.Contains("ToCharge")&&key.Contains("ooseToIdle")==Current.Contains("ooseToIdle"))blend=0;
     if(key=="OriSleepLoop"&&Current=="Crouch")blend=1.12f;
     if(key=="Crouch"&&Current=="OriSleepLoop")blend=.44f;
     Current=key;playing=clips[key];age=blendAge=0;
@@ -153,10 +174,24 @@ internal sealed class OriRig {
   float time=loop?age%playing.seconds:Mathf.Min(age,playing.seconds);
   float t=Mathf.Min(playing.frames-1,time*playing.hz);int frame=(int)t;float u=t-frame;
   blendAge+=dt;
-  float f=blend<=0?1:Mathf.SmoothStep(0,1,Mathf.Clamp01(blendAge/blend));
+  float f=Blend134.Simple(blendAge,blend);
+  lastRate134=rate;lastLoop134=loop;oldAge134+=dt*oldRate134;
+  Sampler134 prev=new Sampler134(),middle=new Sampler134();
+  float sourceWeight=1-f;
+  if(f<1&&via134!=null){
+    float left=blend-exit134;
+    int state=blendAge<enter134?1:blendAge<left?2:3;
+    sourceWeight=Blend134.Source(state,blendAge,enter134);
+    f=Blend134.Target(state,blendAge-left,exit134);
+    middle=new Sampler134(via134,blendAge,false,joints.Length*10);
+  }
+  if(sourceWeight>0&&previous134!=null)prev=new Sampler134(previous134,oldAge134,oldLoop134,joints.Length*10);
+  hadAlt134=weight>0&&neighbor!=null;
+
   Clip alt=null;int ix=0,iy=0;float uu=0;
   if(weight>0&&neighbor!=null&&clips.TryGetValue(neighbor,out alt)){
-    float at=Mathf.Clamp(time*alt.hz,0,alt.frames-1);int ia=(int)at;uu=at-ia;
+    bool sync=loop&&MoonData134.Group(key)==MoonData134.Group(neighbor);
+    float at=Mathf.Clamp((sync?time*alt.seconds/playing.seconds:time)*alt.hz,0,alt.frames-1);int ia=(int)at;uu=at-ia;
     ix=ia*joints.Length*10;iy=Math.Min(ia+1,alt.frames-1)*joints.Length*10;
   }
   bool throwing=key.StartsWith("ChakramThrow")||key.StartsWith("ChakramCatch");
@@ -179,6 +214,13 @@ internal sealed class OriRig {
       rot=Quaternion.SlerpUnclamped(rot,Quaternion.LerpUnclamped(ar,br,uu),weight);
       ix+=10;iy+=10;
     }
+    if(f<1){
+      var origin=startPos[i];var scale0=startScale[i];var rot0=startRot[i];
+      prev.Apply(i,1,ref origin,ref scale0,ref rot0);
+      middle.Apply(i,1-sourceWeight,ref origin,ref scale0,ref rot0);
+      pos=Vector3.LerpUnclamped(origin,pos,f);scale=Vector3.LerpUnclamped(scale0,scale,f);
+      rot=Quaternion.SlerpUnclamped(rot0,rot,f);
+    }
     if(moving&&i>pelvis){
       int j=i*10;
       float cap=flipDamp>0?1.28f:1.59f;
@@ -198,9 +240,7 @@ internal sealed class OriRig {
       }
       scale=new Vector3(Limit(scale.x,rest[k+7],1.39f),Limit(scale.y,rest[k+8],1.39f),Limit(scale.z,rest[k+9],1.39f));
     }
-    b.localPosition=f<1?Vector3.LerpUnclamped(startPos[i],pos,f):pos;
-    b.localScale=f<1?Vector3.LerpUnclamped(startScale[i],scale,f):scale;
-    b.localRotation=f<1?Quaternion.SlerpUnclamped(startRot[i],rot,f):rot;
+    b.localPosition=pos;b.localScale=scale;b.localRotation=rot;
   }
   body.localRotation=Quaternion.AngleAxis(roll101,Vector3.forward)*Quaternion.Euler(0,90+yaw89,0);
   anchor.localScale=new Vector3(right?size:-size,size,size*.33f);

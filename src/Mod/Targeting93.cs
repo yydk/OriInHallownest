@@ -155,7 +155,7 @@ public partial class Bridge {
      if(input.sqrMagnitude==0)free93=aim;
      lock93=Find93(Pick93.Snap,free93);
    }
-   float speed=Mathf.Lerp(Wisp.ArrowMin,Wisp.ArrowMax,(hold-PullEnd)/(Source62.AimSeconds+Source62.AimCriticalSeconds));
+   float speed=DrawSpeed134(hold-PullEnd,Wisp.ArrowMin,Wisp.ArrowMax,Source62.AimSeconds,Source62.AimCriticalSeconds);
    var goal=lock93?Arrow93((Vector2)lock93.bounds.center-Center,speed*Unit).normalized:free93;
    if(draw)return goal;
    float a=Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg;
@@ -166,7 +166,7 @@ public partial class Bridge {
  void QuickGrenade93(){
    // BeginAiming writes scheme == Controller. Keyboard and KeyboardAndMouse
    // do not enter this branch. Long throws preserve the player's own aim.
-   if(!assist94||!PadMode93||hold>Wisp.QuickThrow)return;
+   if(!assist94||!PadMode93||!QuickWindow134(hold,Wisp.QuickThrow))return;
    float face=wallFace!=0?-wallFace:hero.cState.facingRight?1:-1;
    lock93=Find93(Pick93.Grenade,Vector2.right*face);
    if(lock93)aim=Grenade93((Vector2)lock93.bounds.center-Center).normalized;

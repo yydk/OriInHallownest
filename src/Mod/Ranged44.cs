@@ -8,6 +8,17 @@ public partial class Bridge {
  static float ArrowSize44(Skill which,float t){
    return which==Skill.Bash?SourceCurves.At(SourceCurves.BashEnter,t)*1.066f:SourceCurves.At(SourceCurves.LaunchEnter,t);
  }
+ // The jet belongs to the initial propulsion, even when the combo move
+ // remains active afterward. Neither renderer owns or modifies flight time.
+ const float LaunchTrailMax136=7.2f;
+ internal static float LaunchTrail136(float age,float left){
+   if(age<0||left<=0||age>=.30f)return 0;
+   float t=Mathf.Clamp01((age-.12f)/.18f);
+   return (1-t*t*(3-2*t))*Mathf.Clamp01(left*16f);
+ }
+ internal static float LaunchLength136(float distance,float fade){
+   return Mathf.Min(LaunchTrailMax136,Mathf.Max(4.8f,distance))*(.4f+.6f*fade);
+ }
  const float Turn90=1.570796327f;
  static float Angle44(Vector2 n){return Mathf.Atan2(n.y,n.x);}
  // One frame of a moving effect. Stretch is local X and rotation is in radians.
@@ -41,9 +52,12 @@ public partial class Bridge {
      float age=flightTotal-flight,alpha=Mathf.Clamp01(flight*16f);
      float theta=Angle44(flightDir);
      if(flightType==Skill.Launch){
-       float start=Mathf.Clamp01(1-age/.125f);
-       float size=.71f+.23f*start;
-       RangedDraw(data,ref i,4991,p-flightDir*(.56f*Size85),age+.042f,size,theta,alpha,Mathf.Max(6.2f*start,Mathf.Min(12,dist/Size85))/size);
+       float fade=LaunchTrail136(age,flight);
+       if(fade>.001f){
+         float start=Mathf.Clamp01(1-age/.125f),size=.71f+.23f*start;
+         float length=LaunchLength136(dist/Size85,fade);
+         RangedDraw(data,ref i,4991,p-flightDir*(.56f*Size85),age+.042f,size,theta,fade,length/size);
+       }
      }else{
        RangedDraw(data,ref i,2765,p,age,.36f,theta,.65f*alpha);
      }
@@ -58,7 +72,7 @@ public partial class Bridge {
          notch=Vector2.Lerp(notch,DrawHead125-feet,.40f);
        RangedDraw(data,ref i,6344,notch,.08f+Mathf.Repeat(hold,.39f),height*pull,a,.78f+.22f*pull,width/height);
      }else if(skill==Skill.Spike){
-       float k=Mathf.Clamp01(castTime/(castAir?Tuning.SpearHold:Wisp.SpikeCharge));
+       float k=SpikePhase133;
        Vector2 mid=p+Vector2.up*(.17f*Size85)+aim*(1.06f-.7f*k)*Size85;
        RangedDraw(data,ref i,3550,mid,castTime,.51f+.54f*k,a-Turn90,Mathf.Clamp01(3*k));
      }

@@ -34,7 +34,7 @@ public partial class Bridge {
     case Skill.Star:return raw==Wisp.Star1?Hit81.StarFirst:Hit81.StarRest;
     case Skill.Burst:return raw==Wisp.ChargedBurst?Hit81.GrenadeFull:raw==Wisp.Burst?Hit81.Grenade:Hit81.Fragment;
     case Skill.Blaze:
-      // Both kinds of fire go through the shared burn timer.
+      // Each running damage component retains its source power.
       if(tick)return raw==Wisp.Fire?Hit81.GrenadeFire:Hit81.FlameFire;
       return raw==Wisp.FullBlaze?Hit81.FlameFull:Hit81.Flame;
     case Skill.Flash:return !tick?Hit81.Flash:raw==Wisp.GlowTick?Hit81.FlashTick:Hit81.Thorn;

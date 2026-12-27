@@ -1,7 +1,7 @@
 // From the local SpiritShardSettings references. Run bake60.py to refresh.
 namespace OriHall { public partial class Bridge {
  const float FastSentry=1.5f;
- static readonly int[] shardOrder={9,14,47,22,26,19,25,43,28,13,27,1,5,8,34,40,41,35,18,44,38,4,36,46,32,3,2};
+ static readonly int[] shardOrder={9,14,47,22,26,19,25,43,28,13,27,1,5,8,34,40,41,35,18,44,38,4,36,46,32,3,2,39};
  static readonly int[][] shardFrames={new int[]{156,1425},new int[]{1329,50,1227},new int[]{999,1515,502,1390},new int[]{1077,256,1321,184,1412}};
  static readonly Gem[] catalog={
   new Gem(9,"散射",723,new float[]{1.0f,3.0f,0.5f,0.3f,0.0f},new float[]{2.0f,3.0f,0.5f,0.3f,1.0f},new float[]{2.0f,3.0f,0.5f,0.3f,0.0f}),
@@ -33,6 +33,7 @@ namespace OriHall { public partial class Bridge {
   new Gem(3,"剪羽",904,new float[]{2.0f}),
   new Gem(33,"超级抓钩",11,new float[]{0.0f,1.0f},new float[]{5.0f,1.0f},new float[]{5.0f,2.0f}),
   new Gem(2,"三段跳",9,new float[]{}),
+  new Gem(39,"吸力",728,new float[]{}),
 
  };
 } }

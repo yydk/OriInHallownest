@@ -9,13 +9,13 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Windows.Forms;
 
-[assembly:AssemblyVersion("0.9.23.0")]
-[assembly:AssemblyTitle("奥日×空洞 0.9.23 更新")]
+[assembly:AssemblyVersion("0.9.24.0")]
+[assembly:AssemblyTitle("奥日×空洞 0.9.24 更新")]
 sealed partial class Update {
  const string Mod=@"hollow_knight_Data\Managed\Mods\OriInHallownest\";
  const string Dll=Mod+"OriInHallownest.dll", Flag=Mod+"portable.flag";
  const string App=@"hollow_knight_Data\app.info", Core=@"hollow_knight_Data\Managed\Assembly-CSharp.dll";
- const string Current="0.9.23";
+ const string Current="0.9.24";
  static readonly StringComparer CI=StringComparer.OrdinalIgnoreCase;
  readonly string root;
  readonly List<string> order=new List<string>();
@@ -60,6 +60,14 @@ sealed partial class Update {
  string TextOf(string key){
   using(var s=new StreamReader(new MemoryStream(Read(key)),new UTF8Encoding(false,true)))return s.ReadToEnd();
  }
+ const string Motion="完全奥日手感还原测试版.exe";
+ void CheckFree(){
+  var name=Path.Combine(root,Motion);
+  Require(!File.Exists(name)&&!Directory.Exists(name),"新入口的文件名已被占用，请先核对该文件。");
+ }
+ void PlanMotion(){
+  CheckFree();order.Add(Motion);after.Add(Motion,Resource("motion"));
+ }
  void Plan(string key,byte[] data){
   order.Add(key);before.Add(key,Read(key));after.Add(key,data);
  }
@@ -86,6 +94,7 @@ sealed partial class Update {
  }
  void CheckFiles(){
   foreach(string key in order){
+   if(key==Motion){CheckFree();continue;}
    Require(Hash(PathOf(key))==Digest(before[key]),"程序文件已变化，请重新打开更新器。");
    using(var f=new FileStream(PathOf(key),FileMode.Open,FileAccess.ReadWrite,FileShare.None)){}
   }
@@ -100,15 +109,23 @@ sealed partial class Update {
   foreach(string key in order){
    string name=Path.GetFileName(key);
    WriteNew(Path.Combine(backup,name+".new"),after[key]);
-   journal.AppendLine(name+".prev\t"+key+"\t"+Digest(before[key]));
+   if(key==Motion)journal.AppendLine("created\t"+key+"\t"+Digest(after[key]));
+   else journal.AppendLine(name+".prev\t"+key+"\t"+Digest(before[key]));
   }
   WriteNew(Path.Combine(backup,"original.tsv"),Encoding.UTF8.GetBytes(journal.ToString()));
   CheckFiles();Idle();
   var moved=new List<string>();
   try{
    foreach(string key in order){
-    string where=PathOf(key),stem=Path.Combine(backup,Path.GetFileName(key));
-    Real(backup);Require(Hash(where)==Digest(before[key]),"原文件发生变化。");
+    string where=key==Motion?Path.Combine(root,Motion):PathOf(key),stem=Path.Combine(backup,Path.GetFileName(key));
+    Real(backup);
+    if(key==Motion){
+     CheckFree();
+     File.Move(stem+".new",where);moved.Add(key);
+     Require(Hash(PathOf(key))==Digest(after[key]),"新入口校验失败。");
+     continue;
+    }
+    Require(Hash(where)==Digest(before[key]),"原文件发生变化。");
     File.Move(where,stem+".prev");moved.Add(key);
     File.Move(stem+".new",where);
     Require(Hash(PathOf(key))==Digest(after[key]),"更新结果校验失败。");
@@ -126,6 +143,7 @@ sealed partial class Update {
      Require(Hash(PathOf(key))==Digest(after[key]),"文件被占用。");
      File.Move(where,stem+".failed");
     }
+    if(key==Motion)continue;
     File.Move(stem+".prev",where);
     Require(Hash(PathOf(key))==Digest(before[key]),"还原失败。");
    }catch{restored=false;}
@@ -161,10 +179,10 @@ sealed partial class Update {
     }
     if(!ui&&args[0]=="--check")return 0;
     if(ui&&MessageBox.Show("将 "+p.detected+" 升级到 "+Current+"\n"+p.root+
-     "\n\n修复手柄在护符页选择方向的问题，优化十字键、技能轮盘与瞄准。\n只更新程序和校验文件，保留原有存档、按键和调参。\n\n确认升级这份游戏吗？",Title,
+     "\n\n原入口保留经典手感，新增「完全奥日手感还原测试版」。两个入口共用存档，测试版获得的二段跳会保留。\n只更新程序和校验文件，保留原有存档、按键和调参。\n\n确认升级这份游戏吗？",Title,
      MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return 0;
     p.Apply();
-    if(ui)MessageBox.Show("已升级至 "+Current+"，请继续使用原来的 "+Entry+"。\n"+
+    if(ui)MessageBox.Show("已升级至 "+Current+"。经典手感使用 "+Entry+"，体验新手感使用 "+Motion+"。\n"+
       Done+"\n\n原程序文件已备份到\n"+p.backup,Title,MessageBoxButtons.OK,MessageBoxIcon.Information);
     return 0;
    }finally{p.Release();}

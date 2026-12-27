@@ -85,7 +85,7 @@ public partial class Bridge {
    if(!cellPlaying93){
      // Let the native area title finish before a pending real reward.
      if(AreaTitle.instance&&AreaTitle.instance.gameObject.activeInHierarchy)return;
-     if(waiting81.Count!=0||Acquiring81||!Usable(hero)||ownsClock||skill!=Skill.None||swing!=null||
+   if(waiting81.Count!=0||Acquiring81||!Usable(hero)||ownsClock||skill!=Skill.None||spell133!=null||swing!=null||
         !hero.cState.onGround||PlayerData.instance.atBench||dashTime>0||pauseEnd>0)return;
      LoadCells93();LoadBursts93();
      showing93=cells93.Dequeue();cellTime93=0;playSound93=false;pickupRoom93=room;

@@ -19,7 +19,7 @@ public partial class Bridge {
  static readonly Dictionary<string,Gift81> gifts81=new Dictionary<string,Gift81>{
    {"fireballLevel",new Gift81("Fireball",-26,"能量容器","奥日的能量上限增加一格。","继续收集容器碎片，可进一步增加能量。")},
    {"hasDash",new Gift81("Dash",12,"生命与能量","与大黄蜂的战斗让你更加强大。","生命和能量上限各增加一格。")},
-   {"hasWalljump",new Gift81("Walljump",0,"攀爬与蹬墙","贴墙时按住方向键攀爬。","按空格蹬离墙面。")},
+   {"hasWalljump",new Gift81("Walljump",0,"攀爬与蹬墙","贴墙按上攀爬，按空格蹬墙。","获得精灵碎片「吸力」，装备后可自动吸附墙面。")},
    {"quakeLevel",new Gift81("Quake",1,"震荡猛击","在空中按住 S 和猛锤向下重砸。","砸中地面时，冲击波向两侧扩散。")},
    {"hasSuperDash",new Gift81("Super Dash",-26,"能量容器","奥日的能量上限增加一格。","借助金色光点和炮弹跳跃返回。")},
    {"hasDoubleJump",new Gift81("Double Jump",-2,"三段跳","装备后可以在空中再跳两次。","打开背包，翻至精灵碎片页。")},
@@ -152,7 +152,7 @@ public partial class Bridge {
    if(!text.font.HasCharacter('击')&&text.font.fallbackFontAssets!=null)
      foreach(var f in text.font.fallbackFontAssets)
        if(f!=null&&f.characterDictionary!=null&&f.HasCharacter('击')){text.font=f;break;}
-   var g=gifts81[currentGift81];
+   var g=Pair137?pair137:gifts81[currentGift81];
    switch(target.name){
     case "Item Name":text.text=g.title;break;
     case "Item Name Prefix":text.text=Growth81||repeatGift105?Prefix84(currentGift81,g):g.icon==-2?"获得精灵碎片":g.icon==-26||currentGift81=="hasDash"?"上限提升":"能力升级";break;
@@ -190,7 +190,7 @@ public partial class Bridge {
  }
  bool missingCard101;
  void ShowGift81(){
-   var g=gifts81[currentGift81];openedGift81=true;
+   var g=Pair137?pair137:gifts81[currentGift81];openedGift81=true;
    // Decide once. Unity also compares destroyed cards equal to null on dismissal.
    missingCard101=card81==null||message81==null;
    if(missingCard101)return;
@@ -225,13 +225,15 @@ public partial class Bridge {
    card81.SetActive(true);
  }
  bool Trio91{get{return (Growth81||MaxRoute105)&&currentGift81=="hasDash";}}
+ readonly Gift81 pair137=new Gift81("Dash",12,"猛击与冲刺","与强敌的战斗让你恢复了更多能力。","按住右键猛击，按 Ctrl 冲刺。");
+ bool Pair137{get{return Trio91&&StartWithDouble137;}}
  SpriteRenderer center91;
  readonly SpriteRenderer[] sides91=new SpriteRenderer[2];
  readonly Sprite[] sideArt91=new Sprite[2];
  void AddTrio91(SpriteRenderer sr,float span){
    center91=sr;
    sr.transform.localScale*=.82f;
-   for(int i=0;i<2;i++){
+   for(int i=Pair137?1:0;i<2;i++){
      var tex=i==0?wingsArt90:dashArt90;
      var node=new GameObject(i==0?"Ori | double jump":"Ori | dash");
      node.layer=sr.gameObject.layer;node.transform.SetParent(sr.transform,false);

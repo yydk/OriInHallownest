@@ -15,7 +15,7 @@ public partial class Bridge {
  Vector2 At(float x,float y){return new Vector2(DisplayWidth*.5f+x*PageSize,Screen.height*.5f+(y-.5f)*PageSize);}
  // Eight worn sockets over a staggered collection, like Charms.
  const float rail87=-.275f;
- static readonly int[] rows87={0,7,14,21,27};
+ static readonly int[] rows87={0,7,14,21,28};
  int Row87(int j){return j<rows87[1]?0:j<rows87[2]?1:j<rows87[3]?2:3;}
  Vector2 Socket(int j){return At(rail87+(j-3.5f)*.111f,.288f);}
  Vector2 Grid(int j){

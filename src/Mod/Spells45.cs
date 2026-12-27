@@ -3,14 +3,15 @@ using UnityEngine;
 namespace OriHall {
 public partial class Bridge {
  // Hermite keys from ChakramProjectile (21980) and SpiritTurret (21976).
- static readonly float[] starVelocity={0,.868f,.818f,.818f, .6f,1,.011f,-4.321f, 1,.15f,-.282f,-.282f};
+ static readonly float[] starVelocity={0,.868276536f,.818170726f,.818170726f,
+   .600163639f,1,.0108043756f,-4.32080173f,1,.150000006f,-.282357782f,-.282357782f};
  static readonly float[] turretVelocity={0,0,16.9995f,0, 2.6f,18.5f,11.2363f,11.2363f, 4,40,15.3571f,15.3571f};
  static readonly float[] windStrength={0,15,-.008f,-.008f,19.874f,1.094f,-1.275f,-1.275f};
  static readonly float[] glowIn={0,0,5.074f,5.074f,.4f,1,0,0};
  static readonly float[] glowOut={0,1,0,0,.117f,.89f,-.028f,-.028f,.282f,.957f,-.112f,-.112f,.411f,.778f,-.194f,-.194f,.622f,.908f,0,0,1.5f,.003f,-1.853f,-1.853f};
  float flashOn,flashOff=-10,initialGlow,initialRadius;
  bool cancelledGlow;
- const float FullBlaze=1.2193f;
+ const float FullBlaze=MoveData133.BlazeCharge;
  internal Vector2 UpperOffset(Vector2 anchor,float age){
    Vector2 baseShift=Vector2.down*.79f;
    if(skill!=Skill.Smash||hammer!=skyHammerUp)return baseShift;
@@ -31,10 +32,11 @@ public partial class Bridge {
  // are local to the interpolated ball, newest first, every 1/75 second.
  static void SampleHistory(Shot ball,Vector2 local,Vector2 feet,float blend,float[] data,int slot){
    int off=SpiritLight.PathBase+slot*SpiritLight.PathFloats;
-   float now=ball.age-Time.fixedDeltaTime*(1-blend);
+   float now=Mathf.Max(0,ball.age-Time.fixedDeltaTime*(1-blend));
    var pins=ball.path;int n=pins==null?-1:pins.Count-1;
    var pos=local+feet;
    float then=now;Vector2 last=pos;
+   while(n>=0&&pins[n].time>=now)n--;
    for(int j=0;j<25;j++){
      float at=now-j/75f;
      while(n>=0&&pins[n].time>at){then=pins[n].time;last=pins[n--].p;}
@@ -81,27 +83,8 @@ public partial class Bridge {
         }
       }else if(a.kind==Skill.Arc){
         DrawFlightTrail(a,local,feet,blend,data,ref index,ref trailIndex);
-      }else if(a.kind==Skill.Star){
-        float size=1.25f*a.starScale;
-        // Keep the latest samples when a large simultaneous impact fills the queue.
-        if(a.path!=null){
-          int room=(SpiritLight.HitEnd-index)/SpiritLight.HitFloats-9;
-          float cursor=a.age-Time.fixedDeltaTime*(1-blend);
-          for(int n=Mathf.Max(0,a.path.Count-Mathf.Min(room,30));n<a.path.Count;n++){
-            var pin=a.path[n];RangedDraw(data,ref index,5308,pin.p-feet,cursor-pin.time,1,0,1,1,a);
-          }
-          if(room>0)RangedDraw(data,ref index,5308,local,0,1,0,1,1,a);
-        }
-        RangedDraw(data,ref index,4579,local,t,size,a.turn);
-        if(a.spin>0&&!a.returning)RangedDraw(data,ref index,7465,local,a.spin,.84f,0,.86f);
-      }else if(a.kind==Skill.Burst){
-        float scale=a.fragment?.50f:a.charged||a.redirected?.77f:.85f;
-        int before=index;
-        RangedDraw(data,ref index,a.fragment?2345:a.charged||a.redirected?2413:6231,local,LoopTail(t,.25f,.59f),scale,direction,.93f);
-        if(index!=before&&ballIndex<Wisp.MaxBombs){
-          SampleHistory(a,local,feet,blend,data,ballIndex);
-          data[index-7]=++ballIndex;data[index-2]=Mathf.Max(0,a.age-Time.fixedDeltaTime*(1-blend));
-        }
+      }else if(a.kind==Skill.Star||a.kind==Skill.Burst){
+        DrawProjectile134(a,local,feet,blend,data,ref index,ref ballIndex);
       }
     }
     for(int j=0;j<fadingTrails.Count;j++){
@@ -110,12 +93,12 @@ public partial class Bridge {
     }
     if(skill==Skill.Heal){
       RangedDraw(data,ref index,5418,center+Vector2.up*.16f,LoopTail(castTime,.20f,1),.79f,0,.84f);
-    }else if(skill==Skill.Blaze){
-      if(!castReleased){
-        float q=Mathf.Clamp01(hold/FullBlaze);
-        RangedDraw(data,ref index,4598,center,hold,.47f+.33f*q,0,.50f*Mathf.Min(1,q*5));
-      }else if(releasePower>=FullBlaze&&!skillFired&&energy>=Wisp.FullBlazeCost){
-        RangedDraw(data,ref index,6238,center,castTime,.46f,0,.50f);
+    }else if(spell133!=null&&spell133.kind==Skill.Blaze){
+      if(spell133.charging){
+        float q=Mathf.Clamp01(spell133.held/FullBlaze);
+        RangedDraw(data,ref index,4598,center,spell133.held,.47f+.33f*q,0,.50f*Mathf.Min(1,q*5));
+      }else if(spell133.full&&!spell133.fired){
+        RangedDraw(data,ref index,6238,center,spell133.time,.46f,0,.50f);
       }
     }else if(skill==Skill.Burst&&!skillFired){
       float q=Mathf.Clamp01(hold/Wisp.BombCharge);
@@ -125,7 +108,7 @@ public partial class Bridge {
       float fireAge=hold+(castReleased?castTime:0)+blend*Time.fixedDeltaTime;
       DrawHeldFlame82(data,ref index,hand,fireAge,1.12f+q*.82f,q*.78f);
       if(!castReleased&&hold>Wisp.QuickThrow){
-        Vector2 from=Center,velocity=BombVelocity(hold);
+        Vector2 from=Center,velocity=BombVelocity();
         for(int n=1;n<=16;n++){
           float dt=.073f*n;
           Vector2 pos=Center+velocity*dt-Vector2.up*(Wisp.BombGravity*Unit*dt*dt*.5f);
@@ -135,6 +118,50 @@ public partial class Bridge {
       }
     }
  }
+ static void DrawProjectile134(Shot a,Vector2 local,Vector2 feet,float blend,float[] data,ref int index,ref int ballIndex){
+      float cursor=Mathf.Max(0,a.age-Time.fixedDeltaTime*(1-blend));
+      float t=Mathf.Max(.008f,cursor),direction=Angle44(a.v);
+      if(a.kind==Skill.Star){
+        bool hold=a.spin>0&&!a.returning;
+        float spin=hold?Wisp.HeldSpin:Wisp.Spin;
+        float angle=a.turn-(a.age-cursor)*Mathf.Deg2Rad*spin;
+        // Always reserve the disc, even if the shared particle queue is full.
+        RangedDraw(data,ref index,4579,local,t,a.starScale,angle);
+        if(hold)RangedDraw(data,ref index,7465,local,Mathf.Max(.008f,a.spin-a.age+cursor),.76f,0,.94f);
+        // MeshTrail 20742 consumes chronological, world-space points. Resample
+        // the 360 ms strip at the material's 60 Hz rate, including the head.
+        int room=(SpiritLight.HitEnd-index)/SpiritLight.HitFloats-8;
+        if(a.path==null||a.path.Count==0||room<2)return;
+        int n=0;
+        float span=Mathf.Min(.36f,cursor-a.path[0].time);
+        if(span<=.00001f)return;
+        int segments=Mathf.Min(room-1,Mathf.CeilToInt(span*60));
+        Vector2 last=Vector2.zero;bool first=true;
+        for(int j=segments;j>=0;j--){
+          float age=span*j/segments,at=cursor-age;
+          while(n+1<a.path.Count&&a.path[n+1].time<=at)n++;
+          Pin from=a.path[n];bool more=n+1<a.path.Count&&a.path[n+1].time<=cursor;
+          Vector2 end=more?a.path[n+1].p:local+feet;
+          float next=more?a.path[n+1].time:cursor;
+          var point=j==0?local:Vector2.Lerp(from.p,end,Mathf.InverseLerp(from.time,next,at))-feet;
+          if(!first&&(point-last).sqrMagnitude<.000144f)continue;
+          RangedDraw(data,ref index,5308,point,age,1,0,1,1,a);
+          last=point;first=false;
+        }
+      }else if(a.kind==Skill.Burst){
+        float scale=a.fragment?.50f:a.charged||a.redirected?.83f:.91f;
+        int before=index;
+        RangedDraw(data,ref index,a.fragment?2345:a.charged||a.redirected?2413:6231,local,LoopTail(t,.25f,.59f),scale,direction,1);
+        if(index!=before&&ballIndex<Wisp.MaxBombs){
+          SampleHistory(a,local,feet,blend,data,ballIndex);
+          data[index-7]=++ballIndex;
+          data[index-2]=a.path!=null&&a.path.Count>0?Mathf.Max(0,cursor-a.path[0].time):0;
+        }
+      }
+ }
+ const float ImpactTime134=.73f;
+ static float ImpactSize134(bool full){return full?.75f:.94f;}
+ static float ImpactFlash134(bool full){return full?4.7f:3.55f;}
  void HitSpell(Shot a){
    switch(a.kind){
      case Skill.Sentry:
@@ -145,7 +172,10 @@ public partial class Bridge {
        bool full=a.charged||a.redirected;
        if(a.fractures)RangeBurst(5762,a.p,.80f,.64f,1,Angle44(a.v));
        else if(a.fragment)RangeBurst(3028,a.p,.50f,.41f,.44f);
-       else RangeBurst(full?3023:7074,a.p,full?.70f:.82f,.54f,.79f);
+       else {
+         RangeBurst(full?3023:7074,a.p,ImpactSize134(full),ImpactTime134,1);
+         RangeBurst(2660,a.p,ImpactFlash134(full),.112f,1);
+       }
        break;
      case Skill.Star:RangeBurst(7226,a.p,1,.31f);break;
      default:ShotHit44(a);break;

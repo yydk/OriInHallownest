@@ -4,12 +4,12 @@
 
 ## 先改一个玩法
 
-1. 用 [0.9.23 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.23) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
+1. 用 [0.9.24 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.24) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
 2. 下载或克隆本仓库。修改 `src/Mod` 中的 C# 代码。入口是 [Entry.cs](src/Mod/Entry.cs)，由 [Practice.cs](src/Mod/Practice.cs) 的 `PublicRuntime.Install` 注册游戏组件。存档槽处理见 [Profiles102.cs](src/Mod/Profiles102.cs)。
 3. 在 Windows PowerShell 或 PowerShell 7 中进入仓库根目录，把下面路径改成自己的 `Game` 目录，运行编译脚本。
 
 ```powershell
-.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.23\Game'
+.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.24\Game'
 ```
 
 脚本调用 Windows .NET Framework 自带的 64 位 C# 编译器，按 [引用清单](src/references.txt) 从给定的游戏副本读取程序集。结果写入仓库 `out` 下的新目录，包含 `OriInHallownest.dll` 和与之对应的两份校验记录。编译不会修改传入的游戏。
@@ -17,13 +17,13 @@
 4. 准备一份独立的开发用 `Game` 副本，使用简短英文路径。测试用副本保留空的 `OriSaves` 和 `OriLogs`，请避免携带个人进度。将脚本输出目录内的内容按相对路径覆盖到**开发副本**，从副本的 `Play.exe` 启动。启动器会核对本次编译生成的 `launch.tsv`。
 5. 每次修改后重新编译。官方安装器会把改过的 DLL 识别为与发布版不同，请把日常安装和开发副本分开。分享改动时可提供源码或补丁，不要打包整个游戏副本。
 
-单纯微调手感也可以先备份 MOD 文件夹里的 `tuning.txt`，再分别调整 `MovementScale`、`SwordGapMs` 或 `TurnInertia`。默认值为 0.90、60 和 0.75。
+微调经典入口的手感，可以先备份 MOD 文件夹里的 `tuning.txt`，再分别调整 `MovementScale`、`SwordGapMs` 或 `TurnInertia`。默认值为 0.90、60 和 0.75。
 
 ## 源码地图
 
 | 目录 | 内容 |
 | --- | --- |
-| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.23 游戏逻辑、输入、存档、战斗和菜单 |
+| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.24 游戏逻辑、输入、存档、战斗和菜单 |
 | [Setup](src/Setup) | Steam 检测与路径回退、上游组件校验、独立安装、启动器。`Launcher.cs` 是单独的程序入口 |
 | [Update](src/Update) | 独立升级程序、标准发行文件的校验值与更新范围 |
 | [Extract](src/Extract) | 动作、音效、材质、图标等本机转换逻辑，资源索引、校验值和打包脚本 |
@@ -43,9 +43,9 @@
 
 `MotionView125.cs` 在绘制角色和武器时使用插值位置。`MotionAxes125.cs` 限制两轴合计的额外显示偏移，传送、过场等情形沿用原位置。攻击、碰撞和移动使用原坐标。
 
-升级器只接受已知一键版。新安装使用 `Ori Hall 0922`，原地升级沿用首次安装时的 Unity 配置名。升级包以 Windows x64 GUI 程序编译 `src/Update` 的三个 C# 文件，并嵌入正式的 `Play.exe` 和 `OriInHallownest.dll`，资源名分别为 `play` 与 `mod`。重新构建会改变二进制校验值，测试自行编译的分支时请同步维护 `Catalog.cs`。`--check "完整的 Game 路径"` 只校验，`--apply "完整的 Game 路径"` 对确认过的独立目录执行升级。程序退出码为 0 表示成功或已是当前版。
+升级器只接受已知一键版。新安装使用 `Ori Hall 0924`，原地升级沿用首次安装时的 Unity 配置名。升级包以 Windows x64 GUI 程序编译 `src/Update` 的三个 C# 文件，嵌入两个入口和同一份 MOD，资源名依次为 `play`、`motion` 和 `mod`。重新构建会改变二进制校验值，测试自行编译的分支时请同步维护 `Catalog.cs`。`--check "完整的 Game 路径"` 只校验，`--apply "完整的 Game 路径"` 对确认过的独立目录执行升级。程序退出码为 0 表示成功或已是当前版。
 
-升级在原目录备份待换的六个程序文件，先核对启动清单和安装记录，再同步两份记录。校验不通过时停止，替换过程发生异常时尝试还原。升级不分发预置档，不遍历或写入存档内容。不要把自编译 DLL 和正式升级包混用。
+升级在原目录备份待换的六个文件，记录新建的测试版入口，先核对启动清单和安装记录，再同步两份记录。校验不通过时停止，替换过程发生异常时尝试还原。升级不分发预置档，不遍历或写入存档内容。不要把自编译 DLL 和正式升级包混用。
 
 ## 0.9.22 安装器修正
 
@@ -54,3 +54,9 @@
 ## 0.9.23 手柄输入
 
 手柄和键鼠仍使用同一份操作配置。手柄在背包、商店和操作设置中按物理方向导航，回到跑图后恢复玩家的按键映射。测试时可检查握住开包键、切页、关包后继续按住按键，以及改键后重新打开背包。猛击抓取和发射方向分开判断。升级时保留首次安装使用的 Unity 配置名，启动清单和安装记录仍须通过校验。
+
+## 0.9.24 双入口
+
+两次编译 src/Setup/Launcher.cs。常规编译生成 Play.exe，加 /define:MOTION 生成完全奥日手感还原测试版.exe，后者给游戏进程传入 -ori-motion137。两者共用启动锁、MOD、控制配置与存档目录。启动参数不写入存档。FeelMode137 负责选择参数，ClassicMotor137 保留经典跳跃和冲刺，两个入口共用武器、轮盘和投射物判定。
+
+成长档在原有 equipment 中扩展一个可选布尔字段 earlyDouble137。旧档缺少字段时默认关闭。正常保存时只让测试版成长档将它置为真。不要将其映射为原生 hasDoubleJump 或 hornet1Defeated，前者控制帝王之翼，后者控制大黄蜂奖励。吸力的碎片编号为 39，成长路线根据 hasWalljump 判定持有，不修改已有配装。

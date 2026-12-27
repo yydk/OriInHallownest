@@ -72,7 +72,7 @@ public partial class Bridge{
  readonly List<Tail> bolts=new List<Tail>();
  void ResetImpacts(){
    fronts.Clear();spikes.Clear();impacts.Clear();bolts.Clear();hammerTrail.Clear();
-   nextAirUp=nextUpper=nextFloorSword=linkAt=0;upperSpent=false;StopShock();
+   moveClocks135.Clear();linkAt=0;StopShock();
  }
  void BurstAt(Vector2 p,Skill kind,float size,float life){
     if(impacts.Count>=24)impacts.RemoveAt(0);

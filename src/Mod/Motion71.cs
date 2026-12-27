@@ -9,7 +9,7 @@ public partial class Bridge {
  float directionAt71=-10,crossAt71=-10,rapidUntil71=-10,heldSide71;
  bool Rapid71{get{return Time.time<rapidUntil71;}}
  void GroundInput71(bool ground){
-   if(!ground||swing!=null||dashTime>0||skill!=Skill.None||crouch||wallFace!=0){
+   if(!ground||swing!=null||dashTime>0||skill!=Skill.None||spell133!=null||crouch||wallFace!=0){
      gaitSide71=look71=0;rapidUntil71=directionAt71=crossAt71=-10;return;
    }
    float now=Time.time;
@@ -24,16 +24,22 @@ public partial class Bridge {
    heldSide71+=Time.fixedDeltaTime;
    if(!Rapid71||look71==0||heldSide71>=.075f&&axis*rb.velocity.x>0)look71=axis;
  }
+ string gaitNext134;float gaitWeight134;
  void GroundPose71(float speed,ref string key,ref float rate,ref bool loop,ref float clock,ref bool face){
    bool busy=Rapid71;
    if(busy&&look71!=0)face=look71>0;
-   // Pace hysteresis and phase continuity apply only between the three gaits.
-   string prev=rig.Current;
-   key=busy?"Jog":speed<(prev=="Walk"?4.6f:3.65f)?"Walk":speed>(prev=="Run"?8.05f:8.85f)?"Run":"Jog";
-   loop=true;
-   rate=Mathf.Clamp(speed/(key=="Run"?12.6f:key=="Jog"?7f:3.6f),busy?.72f:.60f,1.35f);
-   if(key!=prev&&(prev=="Walk"||prev=="Jog"||prev=="Run"))
-     clock=Mathf.Repeat(rig.CycleTime,1f)*rig.Duration(key);
+   float normalized=Mathf.Clamp01(speed/(MaxSpeed*TravelUnit*Stride83));
+   float w;
+   int hi=Blend134.Nodes(MoonData134.Speed,normalized,false,out w,MoonData134.Remap);
+   var list=MoonData134.Gait;
+   key=list[Mathf.Max(0,hi-1)];loop=true;
+   gaitWeight134=hi>0?w:0;gaitNext134=list[hi];
+   // WalkSlow is absent in this host mesh. Retain its phase on Walk.
+   float duration=Mathf.Lerp(rig.Duration(key),rig.Duration(gaitNext134),w);
+   rate=rig.Duration(key)/Mathf.Max(duration,.001f);
+   if(hi<2)rate*=Mathf.Clamp(normalized/.22f,.35f,1);
+   if(w>=1){key=gaitNext134;gaitWeight134=0;rate=hi<2?rate:1;}
+   if(rig.Current!=key&&MoonData134.Group(rig.Current)=="#move")clock=Mathf.Repeat(rig.CycleTime,1)*rig.Duration(key);
  }
  // Bench motion is rendered relative to the real seat. Never move the player's
  // physics body or change input lock, saving, or the bench's own state machine.
@@ -73,7 +79,7 @@ public partial class Bridge {
  void Refresh71(string source){
    if(hitEnemy)return;
    ResetMovement100();
-   chainHit=hitEnemy=true;airRestart=0;misses=0;
+   hitEnemy=true;
  }
  void SpikeCut71(Collider2D c,Move m,Bounds b,Vector2 foot){
    var closest=c.ClosestPoint(b.center);

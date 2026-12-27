@@ -9,7 +9,7 @@ public partial class Bridge {
  // These indices are the original texture order in kit.py.
  static readonly string[] skillNames={"精灵之刃","精灵之锤","精灵之弓","光矛","精灵之星","光之爆裂","烈焰","闪光","哨兵","再生","拍打","炮弹跳跃","猛击"};
  static readonly string[] help={
- "连续点按挥剑，W 上挑，S 下刺","连按挥锤。W 上挑，S 重砸","按住瞄准并蓄力，松开射箭","地面后跳，空中短暂停留，瞄准后掷出","投出回旋星，再按可使它停下旋转","地面蓄力可借力，空中点投","点按引燃周围敌人，长按扩大火圈","再次施放可关闭持续伤害的光环","召唤蝴蝶哨兵，自动追击敌人","按住再生，恢复生命","挥动羽毛，吹开敌人并弹回飞弹","按住瞄准，松开向所选方向发射","锁定附近目标，松开向箭头方向弹射"};
+ "连续点按挥剑，W 上挑，S 下刺","连按挥锤。W 上挑，S 重砸","按住瞄准并蓄力，松开射箭","地面后跳，空中短暂停留，瞄准后掷出","投出回旋星，去程或回程再按可悬停一次","地面蓄力可借力，空中点投或按住瞄准","点按引燃周围敌人，长按扩大火圈","再次施放可关闭持续伤害的光环","召唤蝴蝶哨兵，自动追击敌人","按住再生，恢复生命","挥动羽毛，吹开敌人并弹回飞弹","按住瞄准，松开向所选方向发射","锁定附近目标，松开向箭头方向弹射"};
  static readonly float[] costs={0,0,Wisp.ArrowCost,Wisp.SpikeCost,Wisp.StarCost,Wisp.BurstCost,Wisp.BlazeCost,Wisp.GlowCost,Wisp.SentryCost,Wisp.HealCost,0,0,0};
  static readonly Color[] tone={new Color(.72f,.48f,1),new Color(.26f,.72f,1),new Color(.39f,.96f,1),new Color(.6f,.59f,1),new Color(.46f,1,.86f),new Color(1,.56f,.1f),new Color(1,.25f,.055f),new Color(1,.8f,.29f),new Color(.7f,.48f,1),new Color(.30f,1,.55f),new Color(.4f,.87f,1),new Color(.18f,.78f,1),new Color(.31f,.95f,1)};
  static Color Tint(Skill s){return tone[Mathf.Max(0,(int)s)];}
@@ -49,8 +49,6 @@ public partial class Bridge {
  bool SwordHeld{get{for(int i=0;i<3;i++)if(slots[i]==Skill.Edge&&(blockMask&(1<<i))==0&&Held(i))return true;return false;}}
  bool SwordPressed{get{for(int i=0;i<3;i++)if(slots[i]==Skill.Edge&&(blockMask&(1<<i))==0&&
   (i==0?Down93(KeyCode.Mouse0):i==1?Down93(KeyCode.E)||Down93(KeyCode.Mouse3):Down93(KeyCode.R)||Down93(KeyCode.Mouse4)))return true;return false;}}
- bool MayUseSword(){return flight<=0&&(skill==Skill.None||castReleased&&(castTime+.13f>=castEnd||skillFired&&(Release100(skill)||skill==Skill.Burst)));}
- bool AllowSkillJump{get{return skill==Skill.None||skill==Skill.Heal||skill==Skill.Arc||skill==Skill.Smash&&slamHit&&castTime>=.07f||castReleased&&castTime>=castEnd-.13f;}}
  void LoadKit(HeroController h){
   if(kitReady)return;
   gear=Gear.Load(transform,h.gameObject.layer);
@@ -88,17 +86,17 @@ public partial class Bridge {
   int previous=Array.IndexOf(slots,(Skill)index);
   if(previous>=0)slots[previous]=slots[i];
   slots[i]=(Skill)index;
-  // ExitMove on unequip stops writing the jump curve. A provider that is
-  // simply moving to a different button is still equipped.
-  if(flight>0&&flightType==Skill.Launch&&Array.IndexOf(slots,Skill.Launch)<0){
-    if(flight<flightTotal)ExitLaunch100();
-  }
+  Rebind135();
   bindPing[i]=Time.unscaledTime+.35f;RefreshLesson88();
   // Swapping slots keeps the aura. Only removing Flash from the loadout
   // ends its drain, loop sound and hit checks. The last glow still collapses.
   if(Array.IndexOf(slots,Skill.Flash)<0){
     if(flash)CloseGlow();
-    if(skill==Skill.Flash&&!skillFired)StopSkill();
+  }
+  int starSlot=Array.IndexOf(slots,Skill.Star);
+  foreach(var shot in shots)if(shot.kind==Skill.Star&&shot.alive){
+    if(starSlot<0){shot.released134=true;shot.spinEdge134=false;}
+    else shot.slot=starSlot;
   }
   blockMask|=prevButtons&(1<<i);
   if(journey70){if(growthReady81&&AtSeat70(PlayerData.instance))gearDirty84=true;return;}
@@ -119,18 +117,19 @@ public partial class Bridge {
  }
  void CloseAim(){ShopOpen84=false;bashWaiting=false;if(Aiming){ReleaseSound("aim");EndAimPad();}ResumeClock();wheel=false;aimMode=Skill.None;aimTarget=null;hover=-1;}
  void OnDestroy(){ReleaseProfiles102();On.HutongGames.PlayMaker.Actions.Wait.OnEnter-=MasterWait100;ReleaseCores95();ReleaseAim94();ReleaseCells93();ReleaseSoul85();ReleaseBoxes85();ReleasePane84();ReleaseInterface83();ReleaseTree90();ReleaseLights82();ReleaseDream82();ReleaseShade82();ResumeClock();ReleaseShards();ReleaseShakes();StopAudio();if(playerSfx!=null)playerSfx.Dispose();ReleaseRumble();if(lumina!=null)lumina.ReleaseMoon();Camera.onPostRender-=AbilityGUI;HideOriginal(false);StopShock();}
- void OnDisable(){StopSettings93(true);CancelCells93();ResetLesson88();StopAudio();CloseAim();RestorePointer();HideOriginal(false);StopShock();}
- void OnApplicationFocus(bool yes){unfocused=!yes;if(!yes){StopSettings93(true);bashWaiting=false;stopTaps=0;if(ownsClock){CloseAim();StopSkill();}RestorePointer();}}
+ void OnDisable(){StopSettings93(true);CancelCells93();ResetLesson88();CloseSpell133();StopAudio();CloseAim();RestorePointer();HideOriginal(false);StopShock();}
+ void OnApplicationFocus(bool yes){unfocused=!yes;if(!yes){StopSettings93(true);bashWaiting=false;stopTaps=0;if(ownsClock){CloseAim();StopSkill();CloseSpell133();}RestorePointer();}}
  void KitFault(Exception e){
    StopSettings93(false);
-   CloseAim();StopSkill();
+   CloseAim();StopSkill();CloseSpell133();
    if(kitWarn++<5)Note("isolated skill error "+e);
  }
  void ResetKitAction(){
-   earlySlot86=-1;stopTaps=0;CloseAim();StopSkill();flight=bounceClock=pullTime=0;glideLock=0;launchUsed=false;
+   stopTaps=0;CloseAim();StopSkill();CloseSpell133();flight=bounceClock=pullTime=0;glideLock=0;launchUsed=false;
  }
  void StopSkill(){
-   airCarry86=Vector2.zero;CancelAudio();
+   slowBow134=slowAirAim133=false;
+   aimSpeed135=Vector2.zero;CancelAudio();
    lock93=null;skill=Skill.None;skillSlot=-1;castTime=hold=castEnd=0;pose=tool=pose2=null;aimMix=0;poseLoop=skillFired=castReleased=false;gearVisible=false;
    catching=false;hammerQueued=false;hammerStep=-1;gearFade=1;
    if(gear!=null){gear[0].Hide();gear[1].Hide();}
@@ -154,7 +153,7 @@ public partial class Bridge {
    bool qDown=q&&!prevQ,bDown=b&&!prevBash,escaped=esc&&!prevEsc;prevQ=q;prevBash=b;prevEsc=esc;
    if(!b||esc||unfocused||ownsClock||!enabledOri||hero==null||!Usable(hero)||GameManager.instance.isPaused)bashWaiting=false;
    if(!enabledOri||hero==null||!ready||hero.cState==null||!hero.gameObject.activeInHierarchy||hero.cState.dead||hero.cState.transitioning||hero.cState.hazardDeath){
-     if(ownsClock||flash||shots.Count>0||burning.Count>0||rings.Count>0||flight>0)ClearWorld();
+     if(ownsClock||spell133!=null||flash||shots.Count>0||burning.Count>0||rings.Count>0||flight>0)ClearWorld();
      if(hero!=null&&hero.cState!=null&&hero.cState.dead){energy=pool;ResetLife99();}
      return;
    }
@@ -175,39 +174,26 @@ public partial class Bridge {
      CloseAim();StopSkill();stopTaps=0;return;
    }
    if(Aiming){UpdateAim(b);return;}
-   // Keep one input edge through our own hit stop. The wheel can take over
-   // immediately. Never store taps across native pauses or damage freezes.
    if(pauseEnd>0){
-     bool launchEdge=false;
-     for(int i=0;i<3;i++)if((tapped&(1<<i))!=0&&slots[i]==Skill.Launch&&swing!=null&&
-        (!launchUsed||hero.cState.onGround)&&Time.time>=cool[(int)Skill.Launch])launchEdge=true;
-     if(qDown||launchEdge)EndHitPause();
-     else{
-       stopTaps=tapped!=0?tapped:pending;
-       if(bDown)prevBash=false;
-       return;
-     }
+     stopTaps=tapped!=0?tapped:pending;
+     if(bDown)prevBash=false;
+     return;
    }
    if(Time.timeScale<.001f)return;
-   if(qDown||tapped!=0||bDown)earlySlot86=-1;else AirBuffer86();
    if(tapped==0)tapped=pending;
    if(qDown){
-     if(skill!=Skill.None&&!castReleased)StopSkill();
-     queued=false;
+     
      choice93=step93=0;guides93=wheelCross131=wheelStick131=false;wheel=true;FreezeClock();hover=SelectSector();return;
    }
    if(bDown&&!unfocused)bashWaiting=true;
    // Waiting for a candidate is unbounded. A successful grab consumes this
    // press, even if aiming times out or the projectile despawns.
-   bool acquire=bashWaiting&&!CastLock&&Time.time>=bashNext;
+   bool acquire=bashWaiting&&!CastLock&&(States135()&Block135(Skill.Bash))==0&&Time.time>=bashNext;
    if(CanUse81(12)&&(acquire||Time.time>=scanNext)){scanNext=Time.time+.063f;bashHint=FindBash();}
    if(acquire&&bashHint!=null){bashWaiting=false;StartAim(Skill.Bash,bashHint,-1);return;}
    if(acquire&&bDown){
      Cue("oriBashNoTarget_Play",.22f);
      if(lumina.MoonOn)RangeBurst(2729,Center,.34f,.23f,.46f);
-   }
-   if(swing!=null)for(int i=0;i<3;i++)if((tapped&(1<<i))!=0&&slots[i]==Skill.Launch){
-     tapped&=~(1<<i);UseSlot(i);if(Aiming)return;
    }
    for(int i=0;i<3;i++)if((tapped&(1<<i))!=0&&slots[i]!=Skill.Edge){UseSlot(i);if(Aiming)return;}
  }

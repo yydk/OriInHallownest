@@ -32,20 +32,23 @@ public partial class Bridge {
    return v!=null&&v.Value>0?v.Value:fallback;
  }
  void StartFocus83(){
-   // Spell Control waits once before the first drain. Subsequent casts
-   // start directly after the Focus Heal wait. Ori still pays on success.
+   // Keep the HK Focus charm overrides. The default uses the three
+   // Meditate state clocks. HK grants masks and pays on a completed heal.
    var spells=hero.spellControl;
    bool quick=Charm83(7),deep=Charm83(34);
-   float perMp=Timing83(spells,quick?"Time Per MP Drain CH":"Time Per MP Drain UnCH",quick?.018f:.027f);
-   if(deep){
-     var factor=Action83<PM83.FloatMultiply>(spells,"Deep Focus Speed");
-     perMp*=factor!=null?factor.multiplyBy.Value:1.65f;
+   if(quick||deep){
+     float perMp=Timing83(spells,quick?"Time Per MP Drain CH":"Time Per MP Drain UnCH",quick?.018f:.027f);
+     if(deep){
+       var factor=Action83<PM83.FloatMultiply>(spells,"Deep Focus Speed");
+       perMp*=factor!=null?factor.multiplyBy.Value:1.65f;
+     }
+     int count=PlayerData.instance.focusMP_amount;
+     float drain=(count>0?count:33)*perMp;
+     var wait=Action83<PM83.Wait>(spells,"Focus Heal");
+     focusPeriod83=drain+(wait==null?.20f:wait.time.Value);
+     healNext=drain+Timing83(spells,"Focus Start Time",.25f);
    }
-   int count=PlayerData.instance.focusMP_amount;
-   float drain=(count>0?count:33)*perMp;
-   var wait=Action83<PM83.Wait>(spells,"Focus Heal");
-   focusPeriod83=drain+(wait==null?.20f:wait.time.Value);
-   healNext=drain+Timing83(spells,"Focus Start Time",.25f);
+   nativeFocus134=!quick&&!deep;healClock134=0;healPhase134=0;
    slugSpeed83=0;
    if(Charm83(28)){
      var speed=spells==null?null:spells.Fsm.GetState("Slug Speed");
