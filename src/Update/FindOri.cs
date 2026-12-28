@@ -44,17 +44,15 @@ sealed partial class Update {
    }
   }
  }
- byte[] ReadFrom(string dir,string rig){
+ string ReadFrom(string dir){
   string data=Path.Combine(dir,"oriwotw_Data");
   Require(File.Exists(Path.Combine(dir,"oriwotw.exe"))&&Directory.Exists(data),"请选择《精灵与萤火意志》的游戏目录。");
   Real(dir);Real(data);
-  foreach(var file in new[]{"sharedassets1.assets","resources.assets"})Real(Path.Combine(data,file));
-  var b=Backwards.Read(data,rig);
-  Require(Digest(b)==RunHash,"游戏文件版本与动作不匹配。");
-  return b;
+  foreach(var file in new[]{"sharedassets0.assets","sharedassets1.assets","sharedassets2.assets","sharedassets3.assets","resources.assets"})Real(Path.Combine(data,file));
+  return data;
  }
- byte[] ReadMotion(string rig){
-  const string help="需要从本机 Steam 版《精灵与萤火意志》补充四段动作。请核对安装位置和版本。";
+ string LocateSource(){
+  const string help="需要从本机 Steam 版《精灵与萤火意志》提取血条。请核对安装位置和版本。";
   string error="";
   try{ScanSteam();}catch(IOException ex){error=ex.Message;}catch(UnauthorizedAccessException ex){error=ex.Message;}
   foreach(string library in Libraries){
@@ -66,7 +64,7 @@ sealed partial class Update {
     if(Field(info,"appid")!="1057090"||Field(info,"StateFlags")!="4"||
        !long.TryParse(Field(info,"buildid"),out version)||version<5845748||
        String.IsNullOrWhiteSpace(name)||name=="."||name==".."||name.IndexOfAny(Path.GetInvalidFileNameChars())>=0)continue;
-    return ReadFrom(Path.Combine(library,@"steamapps\common",name),rig);
+    return ReadFrom(Path.Combine(library,@"steamapps\common",name));
    }catch(IOException ex){error=ex.Message;}catch(UnauthorizedAccessException ex){error=ex.Message;}
     catch(InvalidDataException ex){error=ex.Message;}
   }
@@ -75,7 +73,7 @@ sealed partial class Update {
    dlg.Title="请选择 Steam 版《精灵与萤火意志》的 oriwotw.exe";
    dlg.Filter="精灵与萤火意志|oriwotw.exe";dlg.RestoreDirectory=true;
    if(dlg.ShowDialog()!=DialogResult.OK)throw new IOException("已取消，未修改游戏文件。");
-   return ReadFrom(Path.GetDirectoryName(dlg.FileName),rig);
+   return ReadFrom(Path.GetDirectoryName(dlg.FileName));
   }
  }
 }

@@ -10,14 +10,17 @@ public partial class Bridge {
    public Renderer view;
    public tk2dSprite sprite;
    public int top,seen,loss;
-   public float changed,trail;
+   public float changed,fillFrom,trailFrom;
+   public float touched=-10,appeared=-10;
+   public int lastDrawn=-1;
+   public float opacity,lastFrame,holdUntil,drainStart;
    public bool boss;
    public string label,delta,title;
  }
  readonly Dictionary<HealthManager,Meter80> health80=new Dictionary<HealthManager,Meter80>();
  readonly List<Meter80> all80=new List<Meter80>(),near80=new List<Meter80>();
  readonly Rect[] placed80=new Rect[32];
- int barMode80=0;
+ int barMode80=1,drawIndex152,previousMode152;
  float scan80;
  void Register80(HealthManager h){
    if(h==null||health80.ContainsKey(h)||!enabledOri)return;
@@ -42,15 +45,34 @@ public partial class Bridge {
    b.top=Mathf.Max(hp.hp,Mathf.RoundToInt(b.top*ratio));
    b.loss=0;b.seen=0;Sample80(b,hp.hp);
  }
+ static void Reveal152(Meter80 b,float now){
+   float previous=Mathf.Clamp01((1.4f-(now-b.touched))*5);
+   b.appeared=Mathf.Max(b.appeared,now-previous*.1f);
+   b.touched=now;
+ }
+ static float Elapsed152(Meter80 b,float age){
+   if(!b.boss)return age;
+   // BossHealthbar2 waits for half a second on the gameplay clock.
+   // The draining part then follows the unscaled HUD clock.
+   float after=Time.time-b.holdUntil;
+   if(after<=0)return 0;
+   if(b.drainStart<0)b.drainStart=Time.unscaledTime-Mathf.Min(after,Mathf.Max(0,age-.5f));
+   return .5f+Mathf.Max(0,Time.unscaledTime-b.drainStart);
+ }
  void Sample80(Meter80 b,int hp){
-   if(hp==b.seen&&b.top>0)return;
+   if(hp<=0||hp==b.seen&&b.top>0)return;
+   float now=Time.unscaledTime;
    if(hp>b.top||hp>b.seen){
-     b.top=Mathf.Max(b.top,hp);b.trail=hp;b.loss=0;
-   }else if(hp<b.seen){
-     if(Time.time-b.changed>.10f)b.loss=0;
+     b.top=Mathf.Max(b.top,hp);
+     b.fillFrom=b.trailFrom=(float)hp/b.top;
+     b.loss=0;
+   }else{
+     float age=now-b.changed;
+     Values152(b,Elapsed152(b,age),out b.fillFrom,out b.trailFrom);
+     if(age>.10f)b.loss=0;
      b.loss+=b.seen-hp;b.delta="−"+b.loss;
-     b.trail=Mathf.Max(b.trail,b.seen);b.changed=Time.time;
    }
+   b.holdUntil=Time.time+.5f;b.drainStart=-1;b.changed=now;Reveal152(b,now);
    b.seen=hp;b.label=(b.boss?b.title+"   ":"")+hp+" / "+b.top;
  }
  void BeforeHit80(GameObject go){
@@ -94,54 +116,69 @@ public partial class Bridge {
      Sample80(b,b.hp.hp);near80.Add(b);
    }
  }
- void Bar80(Meter80 b,float x,float y,float w,float s){
-   int hp=b.hp.hp;Sample80(b,hp);
-   float age=Time.time-b.changed;
-   float h=Mathf.Ceil(s*(b.boss?.0105f:.0065f)),edge=Mathf.Max(1,Mathf.Round(s/800));
-   x=Mathf.Round(x);y=Mathf.Round(y);w=Mathf.Round(w);
-   if(age>.14f)b.trail=Mathf.Lerp(b.seen,b.trail,Mathf.Exp(-Time.deltaTime*9));
-   float left=x-w*.5f;
-   Box(left-2*edge,y-2*edge,w+4*edge,h+4*edge,new Color(.02f,.035f,.075f,.93f));
-   Box(left-edge,y-edge,w+edge*2,h+edge*2,new Color(.61f,.77f,.89f,.74f));
-   Box(left,y,w,h,new Color(.085f,.095f,.16f,.98f));
-   Box(left,y,w*Mathf.Clamp01(b.trail/b.top),h,new Color(1,.89f,.74f,.94f));
-   float fill=w*hp/b.top;
-   Box(left,y,fill,h,b.boss?new Color(.99f,.51f,.21f):new Color(.92f,.34f,.37f));
-   Box(left,y,fill,Mathf.Max(edge,h*.32f),new Color(1,.90f,.78f,.5f));
-   if(b.boss){
-     for(int j=1;j<4;j++)Box(left+w*j*.25f,y,edge,h,new Color(0,0,0,.57f));
-   }
+ void Bar80(Meter80 b,float x,float y,float w,float s,float alpha){
+   float age=Time.unscaledTime-b.changed,fill,trail;
+   Values152(b,Elapsed152(b,age),out fill,out trail);
+   Art152(b.boss,x,y,w,fill,trail,alpha);
    if(barMode80<2)return;
    float size=Mathf.Max(12,s*(b.boss?.021f:.016f));
-   Vector2 line=new Vector2(x,y-size*.9f);
-   Word(line+new Vector2(1,1),b.label,size,Color.black);
-   Word(line,b.label,size,Color.white);
+   var line=b.boss?new Vector2(x+w*.00366f,y+w*.03088f):new Vector2(x,y-w*.066f-size*.61f);
+   Word(line+Vector2.one,b.label,size,Alpha(Color.black,alpha));
+   Word(line,b.label,size,Alpha(Color.white,alpha));
    if(b.loss>0&&age<.52f){
-     var p=new Vector2(x+w*.5f+size*1.45f,y+size*(.12f-age*.9f));
-     float fade=Mathf.Clamp01((.52f-age)*8);
+     float dx=w*.5f+size*1.45f;
+     float tx=x+dx+size*1.45f>DisplayWidth?x-dx:x+dx;
+     var p=new Vector2(tx,Mathf.Max(.6f*size,y+size*(.12f-age*.9f)));
+     float fade=alpha*Mathf.Clamp01((.52f-age)*8);
      Word(p+Vector2.one,b.delta,size,Alpha(Color.black,fade));
      Word(p,b.delta,size,Alpha(new Color(1,.85f,.43f),fade));
    }
  }
  void EnemyHUD80(){
-   if(barMode80==0||near80.Count==0||benchPose70)return;
-   float s=Dim;int placed=0,boss=0;
+   if(previousMode152!=barMode80){drawIndex152++;previousMode152=barMode80;}
+   drawIndex152++;
+   if(barMode80==0||near80.Count==0||benchPose70||!LoadBars152())return;
+   float s=Dim,now=Time.unscaledTime,cx=DisplayWidth*.5f;
+   float wide=Mathf.Min(s*1.08f,DisplayWidth*.82f),step=Mathf.Max(32,s*.069f);
+   int placed=0,boss=0;
+   // Reserve the entire top stack before placing floating bars, regardless
+   // of enemy discovery order. Keep the existing fight/arena predicates.
    foreach(var b in near80){
-     if(!Live80(b))continue;
+     if(!b.boss||!Live80(b)||b.hp.hp<=0)continue;
+     var p=ScreenPoint(b.shape.bounds.center);
+     bool inside=p.x>=0&&p.x<=DisplayWidth&&p.y>=0&&p.y<=Screen.height;
+     bool fresh=b.lastDrawn!=drawIndex152-1;
+     if(!inside&&fresh)continue;
+     // showBar and hideBar both use linear tangents (1s in / .2s out).
+     // A dead, inactive or passive arena body is still removed immediately.
+     if(fresh)b.opacity=0;
+     else b.opacity=Mathf.Clamp01(b.opacity+(now-b.lastFrame)*(inside?1:-5));
+     b.lastFrame=now;b.lastDrawn=drawIndex152;
+     if(!inside&&b.opacity<=0)continue;
+     Sample80(b,b.hp.hp);
+     Bar80(b,cx,s*.0625f+step*boss,wide,s,b.opacity);
+     if(++boss==4)break;
+   }
+   float reserved=s*.0625f+(boss-1)*step+wide*(barMode80==2?.05f:.027f);
+   foreach(var b in near80){
+     if(b.boss||!Live80(b)||b.hp.hp<=0)continue;
      var bounds=b.shape.bounds;
      var p=ScreenPoint(bounds.center);
      if(p.x<0||p.x>DisplayWidth||p.y<0||p.y>Screen.height)continue;
-     if(b.boss&&boss<4){
-       Bar80(b,DisplayWidth*.5f,s*(.061f+.052f*boss++),s*.38f,s);continue;
-     }
-     if(placed>=placed80.Length)continue;
-     float w=Mathf.Max(57,s*.088f),h=barMode80==2?Mathf.Max(22,s*.036f):s*.017f;
-     float x=Mathf.Clamp(p.x,w*.61f,DisplayWidth-w*.61f);
-     float y=Mathf.Min(Screen.height-s*.11f,ScreenPoint(new Vector2(bounds.center.x,bounds.max.y)).y-s*.017f);
-     Rect r=new Rect(x-w*.54f,y-h,w*1.08f,h);
+     Sample80(b,b.hp.hp);
+     if(b.lastDrawn!=drawIndex152-1)Reveal152(b,now);
+     b.lastDrawn=drawIndex152;
+     float alpha=barMode80==2?1:Mathf.Clamp01(Mathf.Min((now-b.appeared)*10,(1.4f-(now-b.touched))*5));
+     if(alpha<=0)continue;
+     float w=Mathf.Max(64,s*.105f);
+     float h=w*.158f+(barMode80==2?Mathf.Max(12,s*.016f)*1.25f:0);
+     float x=Mathf.Clamp(p.x,w*.55f,DisplayWidth-w*.55f);
+     float bottom=Mathf.Min(Screen.height-s*.11f,ScreenPoint(new Vector2(bounds.center.x,bounds.max.y)).y-s*.009f);
+     Rect r=new Rect(x-w*.51f,bottom-h,w*1.02f,h);
      for(int k=0;k<placed;k++)if(r.Overlaps(placed80[k])){r.y=placed80[k].y-h-1;k=-1;}
-     if(r.y<2||boss>0&&r.y<s*(.045f+boss*.052f)&&Mathf.Abs(x-DisplayWidth*.5f)<s*.25f)continue;
-     placed80[placed++]=r;Bar80(b,x,r.yMax,w,s);
+     if(r.y<2||boss>0&&r.y<reserved&&Mathf.Abs(x-cx)<wide*.5f+w*.5f)continue;
+     placed80[placed++]=r;Bar80(b,x,r.yMax-w*.079f,w,s,alpha);
+     if(placed==placed80.Length)break;
    }
  }
 }

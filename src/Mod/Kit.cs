@@ -67,7 +67,7 @@ public partial class Bridge {
     if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("kit.bin size");
   }
   gear[0].Texture(icons[21]);gear[1].Texture(icons[22]);
-  lumina.kit=this;LoadOrbs();
+  lumina.kit=this;LoadOrbs();LoadBars152();
   if(!portable102)LoadSlots();ReloadFeel();ReloadDamage81();LoadShards();
   var overlay=new GameObject("Ori | equipment HUD");overlay.transform.SetParent(transform,false);
   hudCamera=overlay.AddComponent<Camera>();hudCamera.cullingMask=0;hudCamera.depth=5000;
@@ -119,7 +119,7 @@ public partial class Bridge {
    finally{Cursor.lockState=wasLock;Cursor.visible=wasCursor;blockMask|=prevButtons;}
  }
  void CloseAim(){if(!thrown146)RestorePair146();if(LiveLaunch142)blockMask|=prevButtons;ShopOpen84=false;bashWaiting=false;if(Aiming){ReleaseSound("aim");EndAimPad();}ResumeClock();wheel=false;aimMode=Skill.None;aimTarget=null;hover=-1;}
- void OnDestroy(){RemoveClash140();RestorePair146();ReleaseProfiles102();On.HutongGames.PlayMaker.Actions.Wait.OnEnter-=MasterWait100;ReleaseCores95();ReleaseAim94();ReleaseCells93();ReleaseSoul85();ReleaseBoxes85();ReleasePane84();ReleaseInterface83();ReleaseTree90();ReleaseLights82();ReleaseDream82();ReleaseShade82();ResumeClock();ReleaseShards();ReleaseShakes();StopAudio();if(playerSfx!=null)playerSfx.Dispose();ReleaseRumble();if(lumina!=null)lumina.ReleaseMoon();Camera.onPostRender-=AbilityGUI;HideOriginal(false);StopShock();}
+ void OnDestroy(){ReleaseBars152();RemoveClash140();RestorePair146();ReleaseProfiles102();On.HutongGames.PlayMaker.Actions.Wait.OnEnter-=MasterWait100;ReleaseCores95();ReleaseAim94();ReleaseCells93();ReleaseSoul85();ReleaseBoxes85();ReleasePane84();ReleaseInterface83();ReleaseTree90();ReleaseLights82();ReleaseDream82();ReleaseShade82();ResumeClock();ReleaseShards();ReleaseShakes();StopAudio();if(playerSfx!=null)playerSfx.Dispose();ReleaseRumble();if(lumina!=null)lumina.ReleaseMoon();Camera.onPostRender-=AbilityGUI;HideOriginal(false);StopShock();}
  void OnDisable(){ClearClash140();RestorePair146();StopSettings93(true);CancelCells93();ResetLesson88();CloseSpell133();StopAudio();CloseAim();RestorePointer();HideOriginal(false);StopShock();}
  void OnApplicationFocus(bool yes){unfocused=!yes;if(!yes){ResetCombo144();pendingMelee142=-1;StopSettings93(true);bashWaiting=false;stopTaps=0;if(ownsClock||LiveLaunch142){CloseAim();StopSkill();CloseSpell133();}RestorePointer();}}
  void KitFault(Exception e){

@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Windows.Forms;
 using System.Collections.Generic;
 [assembly:AssemblyTitle("奥日×空洞 · 参数调整")]
-[assembly:AssemblyVersion("0.9.27.0")]
+[assembly:AssemblyVersion("0.9.28.0")]
 namespace OriHall {
 internal sealed class Editor:Form {
  static readonly Color ink=Color.FromArgb(20,41,65),muted=Color.FromArgb(73,97,117),teal=Color.FromArgb(0,108,114),paper=Color.FromArgb(241,246,250);
@@ -40,13 +40,13 @@ internal sealed class Editor:Form {
   box.Items.AddRange(values);box.SelectedIndex=0;Place(c,box,x,y,w,32);
  }
  internal Editor(string root){
-  Text="奥日×空洞   /   参数调整   ·   0.9.27 测试版";Font=new Font("Microsoft YaHei UI",10f);
+  Text="奥日×空洞   /   参数调整   ·   0.9.28 测试版";Font=new Font("Microsoft YaHei UI",10f);
   AutoScaleMode=AutoScaleMode.None;StartPosition=FormStartPosition.CenterScreen;BackColor=paper;
   ClientSize=new Size(964,652);MinimumSize=new Size(820,480);KeyPreview=true;
   var header=new Panel{BackColor=ink};Place(this,header,0,0,964,75);header.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
   Caption(header,"奥日×空洞    参数调整",22,5,385,36,Color.White).Font=new Font(Font.FontFamily,15,FontStyle.Bold);
-  Caption(header,"0.9.27   /   测试版",290,11,326,28,Color.FromArgb(130,222,213));
-  Caption(header,"请选择已安装的 0.9.27 独立副本",24,39,767,27,Color.FromArgb(194,214,229),folder).Anchor=header.Anchor;
+  Caption(header,"0.9.28   /   测试版",290,11,326,28,Color.FromArgb(130,222,213));
+  Caption(header,"请选择已安装的 0.9.28 独立副本",24,39,767,27,Color.FromArgb(194,214,229),folder).Anchor=header.Anchor;
   ActionButton(header,"选择游戏…",820,19,120,36,Pick).Anchor=AnchorStyles.Right|AnchorStyles.Top;
   string[] titles={"移动与连击","技能判定","伤害与回能"};
   for(int i=0;i<3;i++){int n=i;tabs[i]=ActionButton(this,titles[i],22+i*121,91,118,36,delegate{SelectPage(n);});}
@@ -130,7 +130,7 @@ internal sealed class Editor:Form {
  void Alert(string text){MessageBox.Show(this,text,Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);}
  void Pick(){
   if(!Discard())return;
-  using(var pick=new OpenFileDialog{Title="请选择 0.9.27 的 Play.exe 或完全奥日手感还原测试版.exe",Filter="游戏入口|Play.exe;"+Profile.Motion,RestoreDirectory=true}){
+  using(var pick=new OpenFileDialog{Title="请选择 0.9.28 的 Play.exe 或完全奥日手感还原测试版.exe",Filter="游戏入口|Play.exe;"+Profile.Motion,RestoreDirectory=true}){
    if(pick.ShowDialog(this)==DialogResult.OK)Open(Path.GetDirectoryName(pick.FileName));
   }
  }

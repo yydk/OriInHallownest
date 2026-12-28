@@ -45,6 +45,8 @@ def main():
    stage('motion',batch('body.py','feather.py','pose.cjs','gear.cjs','sword.cjs'))
    report('icons')
    stage('icons',batch('kit.py','wisp.py','bake_light.py','hud50.py','shards.py','pack-core95.py'))
+   report('meters')
+   stage('meters',batch('meters.py'))
    report('effects')
    stage('effects',batch('effects.py','pack-tree90.py'))
   finally:

@@ -9,13 +9,13 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Windows.Forms;
 
-[assembly:AssemblyVersion("0.9.27.0")]
-[assembly:AssemblyTitle("奥日×空洞 0.9.27 更新")]
+[assembly:AssemblyVersion("0.9.28.0")]
+[assembly:AssemblyTitle("奥日×空洞 0.9.28 更新")]
 sealed partial class Update {
  const string Mod=@"hollow_knight_Data\Managed\Mods\OriInHallownest\";
  const string Dll=Mod+"OriInHallownest.dll", Flag=Mod+"portable.flag";
  const string App=@"hollow_knight_Data\app.info", Core=@"hollow_knight_Data\Managed\Assembly-CSharp.dll";
- const string Current="0.9.27";
+ const string Current="0.9.28";
  static readonly StringComparer CI=StringComparer.OrdinalIgnoreCase;
  readonly string root;
  readonly List<string> order=new List<string>();
@@ -181,11 +181,11 @@ sealed partial class Update {
     }
     if(!ui&&args[0]=="--check")return 0;
     if(ui&&MessageBox.Show("将 "+p.detected+" 升级到 "+Current+"\n"+p.root+
-     "\n\n两个入口的炮弹跳都会恢复空中跳跃次数，猛击可以借育母放出的敌方幼体起跳。\n"+
-     (p.detected=="0.9.26"?"沿用现有的后撤冲刺动作。":"将从本机《精灵与萤火意志》补充后撤冲刺动作。")+
+     "\n\n血量 MOD 更新。小怪头顶和屏幕顶部的首领血条会使用奥日样式，F3 可切换显示。\n"+
+     "本次需要从本机 Steam 版《精灵与萤火意志》提取血条。"+
      "保留原有存档、按键和调参。\n\n确认升级这份游戏吗？",Title,
      MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return 0;
-    p.Apply();
+    p.complete();p.Apply();
     if(ui)MessageBox.Show("已升级至 "+Current+"。兼容手感测试版使用 "+Entry+"，另有 "+Motion+" 和 "+Editor+"。\n"+
       Done+"\n\n原程序文件已备份到\n"+p.backup,Title,MessageBoxButtons.OK,MessageBoxIcon.Information);
     return 0;

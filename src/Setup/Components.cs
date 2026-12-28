@@ -21,7 +21,7 @@ sealed partial class Setup {
  string sdk;
  static WebClient Client(){
   var c=new WebClient();
-  c.Headers[HttpRequestHeader.UserAgent]="OriInHallownest-Installer/0.9.27";
+  c.Headers[HttpRequestHeader.UserAgent]="OriInHallownest-Installer/0.9.28";
   c.Encoding=Encoding.UTF8;
   return c;
  }
@@ -109,7 +109,7 @@ sealed partial class Setup {
    var dest=Safe(stage,entry.Name);
    File.Move(Safe(Engine,Path.GetFileName(dest)),dest);
   }
-  var startup=new[]{"hollow_knight.exe","UnityPlayer.dll",@"hollow_knight_Data\globalgamemanagers",@"hollow_knight_Data\app.info",@"hollow_knight_Data\Managed\Assembly-CSharp.dll",@"hollow_knight_Data\Managed\MMHOOK_Assembly-CSharp.dll",Mod+@"\OriInHallownest.dll",Mod+@"\Moon45.native",Mod+@"\portable.flag",Mod+@"\run144.bin"};
+  var startup=new[]{"hollow_knight.exe","UnityPlayer.dll",@"hollow_knight_Data\globalgamemanagers",@"hollow_knight_Data\app.info",@"hollow_knight_Data\Managed\Assembly-CSharp.dll",@"hollow_knight_Data\Managed\MMHOOK_Assembly-CSharp.dll",Mod+@"\OriInHallownest.dll",Mod+@"\Moon45.native",Mod+@"\portable.flag",Mod+@"\run144.bin",Mod+@"\ori-bars152.bin"};
   File.WriteAllLines(Safe(stage,"launch.tsv"),startup.Select(k=>k+"\t"+installed[k].Hash),Encoding.ASCII);
   Record("launch.tsv","include");
   var receipt=installed.Values.Select(x=>x.Kind+"\t"+x.Name+"\t"+x.Size+"\t"+x.Hash);
