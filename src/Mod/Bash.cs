@@ -180,7 +180,7 @@ public partial class Bridge {
      else if(t.projectile!=null){if(!t.spring)Redirect(t.projectile,t.col,-aim);}
      else if(BashBody105(t.hp,t.col)){
        HitSkill(t.hp,Center,t.At,Has(32)?Val(32):1f,Skill.Bash,-aim);
-       if(t.hp!=null&&t.hp.hp>0&&!Boss70(t.hp))Push(t.hp,-aim,Wisp.EnemyThrow*.38f*(Has(32)?Val(32,1):1));
+       if(t.hp!=null&&t.hp.hp>0&&!Boss70(t.hp))Push(t.hp,-aim,Wisp.EnemyThrow*.38f*(Has(32)?Val(32,1):1),t.col);
      }
      ResetMovement100();bashHint=null;
      RangeBurst(2765,focus,.68f,.28f);
@@ -201,6 +201,9 @@ public partial class Bridge {
        LaunchImpact(contact);
        return;
      }
+     // SeinChargeJump.Jump raises OnResetAirLimits on launch. Restore
+     // the available air jumps without granting another launch or dash.
+     doubleSpent=false;
      launchUsed=true;
    }
    BeginFlight134(type);
@@ -262,8 +265,8 @@ public partial class Bridge {
     else BurstAt(point,Skill.Launch,4.1f,.34f);
     return true;
  }
- void Push(HealthManager hp,Vector2 d,float speed){
-   Push70(hp,d,speed*Unit);
+ void Push(HealthManager hp,Vector2 d,float speed,Collider2D bashBody=null){
+   Push70(hp,d,speed*Unit,bashBody);
  }
  bool Deflects(GameObject source,int hazard){
    if(hazard!=1)return false;

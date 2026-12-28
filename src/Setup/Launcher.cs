@@ -6,7 +6,7 @@ using System.Text;
 using System.Security.Cryptography;
 using System.Diagnostics;
 using System.Windows.Forms;
-[assembly:AssemblyVersion("0.9.26.0")]
+[assembly:AssemblyVersion("0.9.27.0")]
 #if MOTION
 [assembly:AssemblyTitle("完全奥日手感还原测试版")]
 #else
@@ -14,9 +14,9 @@ using System.Windows.Forms;
 #endif
 class OriPlay {
  #if MOTION
- const string mode="-ori-motion137 ",title="完全奥日手感还原测试版 · 0.9.26";
+ const string mode="-ori-motion137 ",title="完全奥日手感还原测试版 · 0.9.27";
 #else
- const string mode="",title="兼容手感测试版 · 0.9.26";
+ const string mode="",title="兼容手感测试版 · 0.9.27";
 #endif
  static readonly string root=Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
  static string At(string name) {return Path.Combine(root,name);}
@@ -24,7 +24,7 @@ class OriPlay {
   // The Modding API writes its own ModLog.txt. Only use this run's Unity log.
   bool initialized=false;
   if(File.Exists(file))foreach(string line in File.ReadLines(file)){
-   if(line.Contains("[Ori] OIH 0.9.26 initialized")||
+   if(line.Contains("[Ori] OIH 0.9.27 initialized")||
       (line.Contains("[Ori] Ready ")&&(line.Contains(" vertices, 328 clips,")||line.Contains(" vertices, 332 clips,")))){
      initialized=true;break;
    }
@@ -33,10 +33,10 @@ class OriPlay {
   return initialized?"":"本次未检测到 MOD 加载成功的记录，请检查游戏版本与接口。";
  }
  static void Check() {
-  if(File.ReadAllText(At("OriInHallownest.install"))!="OriHallownest/0.9.26/Steam/x64")throw new IOException("找不到正确的安装标记。");
+  if(File.ReadAllText(At("OriInHallownest.install"))!="OriHallownest/0.9.27/Steam/x64")throw new IOException("找不到正确的安装标记。");
   string app=File.ReadAllText(At(@"hollow_knight_Data\app.info"));
   if(app!="Team Cherry\nOri Hall 0919"&&app!="Team Cherry\nOri Hall 0920"&&
-     app!="Team Cherry\nOri Hall 0921"&&app!="Team Cherry\nOri Hall 0922"&&app!="Team Cherry\nOri Hall 0923"&&app!="Team Cherry\nOri Hall 0924"&&app!="Team Cherry\nOri Hall 0925"&&app!="Team Cherry\nOri Hall 0926")throw new IOException("独立游戏数据目录校验未通过。");
+     app!="Team Cherry\nOri Hall 0921"&&app!="Team Cherry\nOri Hall 0922"&&app!="Team Cherry\nOri Hall 0923"&&app!="Team Cherry\nOri Hall 0924"&&app!="Team Cherry\nOri Hall 0925"&&app!="Team Cherry\nOri Hall 0926"&&app!="Team Cherry\nOri Hall 0927")throw new IOException("独立游戏数据目录校验未通过。");
   foreach(string line in File.ReadAllLines(At("launch.tsv"))){
    var fields=line.Split('\t');string f=At(fields[0]);
    using(var s=File.OpenRead(f))using(var sha=new SHA256CryptoServiceProvider()){
@@ -51,7 +51,7 @@ class OriPlay {
  [STAThread]static int Main(string[] args){
   bool verify=args.Length==1&&args[0]=="--check";
   try{
-   using(var gate=new Mutex(false,@"Local\OriHallownest_0926_Play")){
+   using(var gate=new Mutex(false,@"Local\OriHallownest_0927_Play")){
     if(!gate.WaitOne(0))return 3;
     try{
      Check();

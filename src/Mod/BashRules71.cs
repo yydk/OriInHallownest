@@ -10,10 +10,19 @@ public partial class Bridge {
      state=="Balloon Tele In"||state=="Balloon Retry"||state=="Fire Pause"||state=="Fire Repeat"||
      state.StartsWith("Fire Low ")||state.StartsWith("Fire Mid ")||state.StartsWith("Fire High ");
  }
- static bool StageBody71(HealthManager h){
+ static bool StageBody71(HealthManager h,Collider2D bashBody){
    if(!CombatActive80(h))return false;
    string name=Object70(h.name);
-   if(excludedNames70.Contains(name))return false;
+   // The mother takes a child from the cage, sends SPAWN, then reuses it
+   // after Death. A pooled child can already have HP and an enabled collider.
+   // Only the detached enemy in Chase is a bash target. Keep the shared
+   // exclusions for the enemy HUD and for non-bash pushes.
+   if(name=="Hatcher Baby Spawner"){
+     if(!bashBody||!(bashBody is BoxCollider2D)||bashBody.gameObject!=h.gameObject||
+        h.gameObject.layer!=11||!bashBody.enabled||!h.gameObject.activeInHierarchy)return false;
+     var control=FSMUtility.LocateFSM(h.gameObject,"Control");
+     if(!control||!control.isActiveAndEnabled||control.ActiveStateName!="Chase")return false;
+   }else if(excludedNames70.Contains(name))return false;
    if(name=="Parasite Balloon Spawner"){
      var active=FSMUtility.LocateFSM(h.gameObject,"Control");
      if(!active||!active.isActiveAndEnabled||active.ActiveStateName!="Chase - In Sight")return false;
@@ -55,7 +64,7 @@ public partial class Bridge {
      if(d==null||!d.isActiveAndEnabled||layer!=11)return false;
    }
    if(c.attachedRigidbody!=null&&!c.attachedRigidbody.simulated)return false;
-   if(!StageBody71(h))return false;
+   if(!StageBody71(h,c))return false;
    if((h.gameObject.scene.name??"").StartsWith("Room_Colosseum")){
      var r=h.GetComponent<Renderer>();
      if(r==null)r=h.GetComponentInChildren<Renderer>();

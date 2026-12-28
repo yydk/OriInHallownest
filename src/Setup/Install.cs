@@ -65,7 +65,7 @@ sealed partial class Setup {
     output.Write(backwards,0,backwards.Length);
   Check(Engine,new Item("generate\trun144.bin\t359750\tb4909bd6436b1ddfa50e80c1577948bc649c99f01858d8651ee7441d0aad0eed"),true);
   File.Copy(Safe(Engine,"runtime.json"),LogId+"-extraction.json",false);
-  Write("Reconstructed 20 runtime assets ("+Extracted+" bytes), checked against 0.9.26.");
+  Write("Reconstructed 20 runtime assets ("+Extracted+" bytes), checked against 0.9.27.");
  }
  // Preserve small text notices when present, outside the mandatory receipt.
  // Never follow links, synthesize a legacy config, or write to the Steam tree.
@@ -169,7 +169,7 @@ sealed partial class Setup {
   try{DeleteTransient(dir);}catch(Exception e){Write("临时目录保留 "+dir+" "+e.Message);}
  }
  public void Run(string action){
-  using(var mutex=new Mutex(false,@"Local\OriHallownest_0926_Install")){
+  using(var mutex=new Mutex(false,@"Local\OriHallownest_0927_Install")){
    bool locked=false;
    try{
     try{locked=mutex.WaitOne(0);}catch(AbandonedMutexException){locked=true;}
@@ -217,7 +217,7 @@ sealed partial class Setup {
   Times["total"]=total;
   if(LastLog==null)return;
   var journal=new {
-   success=ok, mode=Mode, setup="0.9.26", steamLibraries=Libraries, hollowKnight=Hollow, wotw=Ori,
+   success=ok, mode=Mode, setup="0.9.27", steamLibraries=Libraries, hollowKnight=Hollow, wotw=Ori,
    destination=Final, generatedBytes=Mode=="install"&&ok?Extracted:0, seconds=Times, gameStarted=false
   };
   File.WriteAllText(LogId+".json",new JavaScriptSerializer().Serialize(journal),new UTF8Encoding(false));

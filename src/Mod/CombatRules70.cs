@@ -16,9 +16,6 @@ public partial class Bridge {
    if(ctrl!=null&&ctrl.bosses!=null&&System.Array.IndexOf(ctrl.bosses,h)>=0)return true;
    return special!=null&&special.GetValue(h) as UnityEngine.Object!=null;
  }
- static bool CanThrow70(HealthManager h){
-   return StageBody71(h);
- }
  static bool Missile70(string n){
    return missileNames70.Contains(n);
  }
@@ -87,8 +84,8 @@ public partial class Bridge {
    for(int j=0;j<deflected.Count;j++)if(deflected[j].go==obj)return null;
    return obj;
  }
- static void Push70(HealthManager h,Vector2 force,float speed){
-   if(!CanThrow70(h)||Boss70(h)||force.sqrMagnitude<.0001f||speed<=0)return;
+ static void Push70(HealthManager h,Vector2 force,float speed,Collider2D bashBody){
+   if(!StageBody71(h,bashBody)||Boss70(h)||force.sqrMagnitude<.0001f||speed<=0)return;
    var body=h.GetComponent<Rigidbody2D>();
    var shape=h.GetComponent<Collider2D>();
    if(body==null||shape==null||!shape.enabled||!body.simulated||body.bodyType==RigidbodyType2D.Static)return;
