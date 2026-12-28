@@ -88,7 +88,9 @@ public partial class Bridge {
     down|=!open&&SwordPressed;
   if(j&&!lastJump)jumpBuf=Buffer;
   // A press is consumed by a single combo update, including a rejected press.
-  if(Edge135(lastDash,d,open)&&(!Native137||dashTime<=0))dashBuf=Buffer;
+  // Capture once. Evaluate against the move that owns this tick,
+  // after the other press edges have been read, never against last frame.
+  if(Edge135(lastDash,d,open))dashBuf=Buffer;
   if(!open&&down)PressSword();
   lastMouse=m;lastJump=j;lastDash=d;
   suppress=true;

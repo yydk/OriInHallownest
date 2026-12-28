@@ -2,7 +2,43 @@ using System;
 using UnityEngine;
 namespace OriHall {
 public partial class Bridge {
+ // Visual contact only. Grounded hands use the existing PushAgainstWall
+ // loop, independent of wall jump and Sticky. Never enter the climbing motor.
+ static bool PushPlane147(float normalX,int side,float gap){
+   return normalX*side<-.90f&&gap>=-.045f&&gap<=.06f;
+ }
+ bool HandAtWall147(Bounds b,int side,float y,out float reach){
+   reach=0;
+   int count=Physics2D.RaycastNonAlloc(new Vector2(b.center.x,b.min.y+y),Vector2.right*side,
+     rays,b.extents.x+.06f,1<<8);
+   for(int i=0;i<count;i++){
+     var hit=rays[i];var c=hit.collider;
+     if(!c||c.isTrigger||!PushPlane147(hit.normal.x,side,hit.distance-b.extents.x))continue;
+     var damage=c.GetComponent<DamageHero>();
+     if(damage&&damage.isActiveAndEnabled&&damage.damageDealt>0||c.GetComponent<NonSlider>())return false;
+     reach=hit.distance;
+     return true;
+   }
+   return false;
+ }
+ bool PushWall147(HeroController h,int side,out float align){
+   align=0;
+   if(!h.cState.onGround||h.cState.transitioning||leap||axis*side<0||!Usable(h)||
+      (States135()&Data135.BlockPushAgainstWall)!=0||!hull.enabled)return false;
+   // Both palms must face solid terrain. Reject curb edges and seams
+   // between different planes. Authored fingertips reach .42 to .46.
+   var b=hull.bounds;
+   float low,high;
+   if(!HandAtWall147(b,side,.51f*Scale,out low)||!HandAtWall147(b,side,.80f*Scale,out high)||
+      Mathf.Abs(low-high)>.06f)return false;
+   align=side*Mathf.Clamp((low+high)*.5f-.40f*Scale,-.14f,.14f);
+   return true;
+ }
  int liveLeaf;
+ // Local playback only. Approximately three steps per second at full speed.
+ static float CrouchRate145(float speed){
+   return speed>.45f?Mathf.Clamp(speed/3f,.45f,2.2f):1f;
+ }
  internal void ExportActor(float[] data,int i,Vector3 foot){
    if(rig==null||stage3D==null)return;
    Vector3 origin=stage3D.ModelOrigin(PhysicalModel125(foot));
@@ -60,7 +96,7 @@ public partial class Bridge {
        native.forceRenderingOff=s.dead;Hide();return;
      }
      ObserveLanding(h);
-     bool face=s.facingRight;
+     bool face=s.facingRight;float wallAlign147=0;
      bool swim86=(SurfaceActive86||s.swimming||h.inAcid)&&!recovery&&!s.dead;
      if(!swim86)onWater86=false;
      gaitNext134=null;gaitWeight134=0;
@@ -98,10 +134,11 @@ public partial class Bridge {
        clock=impactMove==poke.key?impactAge:bladeFrame/60;
        impactAge+=Time.deltaTime;
      }
-     else if((dashTime>0||s.dashing||s.superDashing||!Native137&&dashAge<0)&&wallFace==0&&!ceiling&&clamber<=0){
-       key=Native137?DashKey135:dashInAir?"AirDashForwardStart":"DashForwardStart";
-       if(dashTime>0||!Native137&&dashAge<0)clock=dashAge<0?rig.Duration(key):dashAge;
-       if(!s.dashing&&!s.superDashing)face=dashFace>0;
+     else if((dashTime>0||s.dashing||s.superDashing)&&wallFace==0&&!ceiling&&clamber<=0){
+       if(dashTime>0)rate=DashClipClock144(1);
+       key=DashKey135;
+       if(dashTime>0)clock=DashClipClock144(dashAge);
+       if(!s.dashing&&!s.superDashing)face=DashFacing144>0;
      }else if(clamber>0){key="EdgeClamber";face=kickSide>0;rate=2.3f;}
      else if(ceiling){
        if(ceilingAge<.09f)key="JumpToGrabCeilingMove";
@@ -119,7 +156,7 @@ public partial class Bridge {
        if(glideAge<.14f){key=jumped==2?(speed>1?"DoubleJumpToGlideMove":"DoubleJumpToGlide"):"FallToGlideMove";rate=2f;}
        else {key=speed>1?"GlideMove":"Glide";loop=true;}
      }else if(crouch){
-       key=speed>.45f?"CrouchWalk":"Crouch";loop=true;
+       key=speed>.45f?"CrouchWalk":"Crouch";loop=true;rate=CrouchRate145(speed);
      }else if(landing>0&&hardLand&&((landing>.18f)||speed<.7f)){
        key="FallToCrouch";clock=(.34f-landing)*1.24f;
      }else if(dashExit>0){
@@ -143,7 +180,8 @@ public partial class Bridge {
          float span=Mathf.Lerp(rig.Duration(key),rig.Duration(gaitNext134),gaitWeight134);
          rate=rig.Duration(key)/Mathf.Max(.001f,span);
        }
-     }else if(turnTime>0){key="RunTurn";}
+     }else if(PushWall147(h,face?1:-1,out wallAlign147)){key="PushAgainstWall";loop=true;}
+     else if(turnTime>0){key="RunTurn";}
      else if(landing>.01f){key=speed>1?"FallToRun":"FallToCrouch";rate=speed>1?1.15f:2.7f;}
      else if(speed>.3f||Rapid71)GroundPose71(speed,ref key,ref rate,ref loop,ref clock,ref face);
      else if(s.lookingUp||Vertical>0)key="IdleUp";
@@ -163,6 +201,7 @@ public partial class Bridge {
      if(swim86&&key.StartsWith("SwimSurface"))foot.y+=.17f;
      // Match the hand reach of the climbing poses to the narrower terrain hull.
      if(wallFace!=0&&swing==null)foot.x-=wallFace*(key=="WallSlideUp"?.29f:.20f)*Size85;
+     if(key=="PushAgainstWall")foot.x+=wallAlign147;
      var origin=stage3D.ModelOrigin(foot);
      rig.Draw(key,rate,loop,Aiming?Mathf.Min(Time.unscaledDeltaTime,.05f):Time.deltaTime,origin,Scale,face,native,false,null,clock,stand87>0?"Idle":gaitNext134!=null?gaitNext134:key==pose?pose2:null,stand87>0?stand87:gaitNext134!=null?gaitWeight134:aimMix,challengeYaw89);
      ListenToPose(key);

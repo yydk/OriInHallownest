@@ -31,7 +31,8 @@ internal sealed class OriRig {
  }
  Clip playing,previous134,via134;
  float oldAge134,oldRate134,lastRate134,enter134,exit134;
- bool oldLoop134,lastLoop134,hadAlt134;
+ bool oldLoop134,lastLoop134,hadAlt134,waitingTarget145;
+ internal bool WaitingTarget145{get{return waitingTarget145;}}
  struct Sampler134 {
    public float[] v;public int i,j;public float f;
    public Sampler134(Clip a,float t,bool loop,int stride){
@@ -118,9 +119,24 @@ internal sealed class OriRig {
      byte[] bytes=r.ReadBytes(frames*n*40);if(bytes.Length!=frames*n*40)throw new EndOfStreamException();
      clips.Add(key,new Clip{seconds=seconds,hz=hz,frames=frames,v=Floats(bytes)});
    }
+   if(!feather)ReadRun144(Path.Combine(PublicRuntime.Folder,"run144.bin"),n);
    Bridge.Note("Ready "+count+" vertices, "+total+" clips, "+shader.name+", layer "+layer);
   }
   skin.enabled=false;
+ }
+ internal void ReadRun144(string fileName,int n){
+   using(var r=new BinaryReader(File.OpenRead(fileName))){
+     if(r.ReadInt32()!=0x34343144||r.ReadInt32()!=n||r.ReadInt32()!=4)throw new InvalidDataException("D144");
+     foreach(var name in new[]{"DashBackwardsStart","DashBackwardsEnd","AirDashBackwardsStart","AirDashBackwardsEnd"}){
+       if(Text(r)!=name)throw new InvalidDataException(name);
+       int frames=r.ReadInt32();float seconds=r.ReadSingle(),hz=r.ReadSingle();
+       if(frames<2||frames>24||hz!=60||!(seconds>0&&seconds<1))throw new InvalidDataException(name);
+       byte[] bytes=r.ReadBytes(frames*n*40);
+       if(bytes.Length!=frames*n*40)throw new EndOfStreamException();
+       clips.Add(name,new Clip{seconds=seconds,hz=hz,frames=frames,v=Floats(bytes)});
+     }
+     if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("D144 length");
+   }
  }
  public void Hide(){skin.enabled=false;}
  // Native skinning uses the original bind matrices for each source mesh.
@@ -146,6 +162,14 @@ internal sealed class OriRig {
   bool moving=driver==null&&Locomotion(key);
   if(moving&&right!=facing&&playing!=null)flipDamp=.21f;
   facing=right;flipDamp=Mathf.Max(0,flipDamp-dt);
+  // The running/falling blend is one target even when the dominant clip
+  // changes. Preserve an unfinished transition into that group.
+  bool sameTarget145=driver==null&&playing!=null&&key!=Current&&
+      blendAge<blend&&MoonData134.Group(Current)==MoonData134.Group(key);
+  if(sameTarget145){
+    age=CycleTime*clips[key].seconds;
+    Current=key;playing=clips[key];
+  }
   if(key!=Current){
     for(int i=0;i<joints.Length;i++){
       var b=joints[i];startPos[i]=b.localPosition;startScale[i]=b.localScale;startRot[i]=b.localRotation;
@@ -157,11 +181,21 @@ internal sealed class OriRig {
     oldAge134=age;oldRate134=lastRate134;oldLoop134=lastLoop134;
     string via;
     blend=MoonData134.Transition(Current,key,out via,out enter134,out exit134);
-    via134=null;
+    via134=null;waitingTarget145=false;
     if(via!=null&&via!=key&&via!=Current&&clips.TryGetValue(via,out via134)){
       blend=via134.seconds;
-      enter134=Mathf.Min(enter134,blend);
-      exit134=Mathf.Min(exit134,blend-enter134);
+      if(driver==null){
+        // AnimatedCrossfadeInstance.OnPrepare: exit lasts its full duration,
+        // including when the middle clip has already reached its final pose.
+        // OnRetrievedFromPool +16b..195 only clamps animated blends.
+        enter134=Mathf.Max(.01f,enter134);
+        exit134=Mathf.Max(.01f,exit134);
+        blend=Mathf.Max(enter134,blend-exit134)+exit134;
+        waitingTarget145=true;
+      }else{
+        enter134=Mathf.Min(enter134,blend);
+        exit134=Mathf.Min(exit134,blend-enter134);
+      }
     }
     if(neighbor!=null&&Current!=null&&key.StartsWith("BowB")&&Current.StartsWith("BowB")&&
        key.Contains("ToCharge")==Current.Contains("ToCharge")&&key.Contains("ooseToIdle")==Current.Contains("ooseToIdle"))blend=0;
@@ -170,6 +204,16 @@ internal sealed class OriRig {
     Current=key;playing=clips[key];age=blendAge=0;
   }else age+=dt*rate;
   if(clock>=0)age=clock;
+  if(waitingTarget145){
+    // OnPrepare +1dd..2f8: state 3 starts the target at its normalized
+    // offset (zero for these routes). Never retime an external action clock.
+    if(clock<0)age=0;
+    // Finish the source before advancing from the middle to the target.
+    if(blendAge>=enter134&&blendAge+dt>=via134.seconds-exit134){
+      blend=blendAge+dt+exit134;
+      waitingTarget145=false;
+    }else blend=Mathf.Max(blend,blendAge+dt+exit134);
+  }
   if(driver!=null)age=driver.age*playing.seconds/driver.playing.seconds;
   float time=loop?age%playing.seconds:Mathf.Min(age,playing.seconds);
   float t=Mathf.Min(playing.frames-1,time*playing.hz);int frame=(int)t;float u=t-frame;

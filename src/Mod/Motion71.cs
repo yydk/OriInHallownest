@@ -39,7 +39,11 @@ public partial class Bridge {
    rate=rig.Duration(key)/Mathf.Max(duration,.001f);
    if(hi<2)rate*=Mathf.Clamp(normalized/.22f,.35f,1);
    if(w>=1){key=gaitNext134;gaitWeight134=0;rate=hi<2?rate:1;}
-   if(rig.Current!=key&&MoonData134.Group(rig.Current)=="#move")clock=Mathf.Repeat(rig.CycleTime,1)*rig.Duration(key);
+   if(rig.Current!=key&&MoonData134.Group(rig.Current)=="#move"&&!rig.WaitingTarget145){
+     // Draw resets age on a clip change. Keep the phase AND consume this step.
+     clock=Mathf.Repeat(rig.CycleTime,1)*rig.Duration(key);
+     clock+=Time.deltaTime*rate;
+   }
  }
  // Bench motion is rendered relative to the real seat. Never move the player's
  // physics body or change input lock, saving, or the bench's own state machine.

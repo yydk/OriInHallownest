@@ -68,7 +68,7 @@ public partial class Bridge {
        state.time=0;
      }
    }
-   if(!state.charging&&!state.fired&&state.time+.000001f>=state.trigger){
+   if(!state.charging&&!state.fired&&Data135.Reached144(state.time,state.trigger,true)){
      state.fired=true;
      if(!FireSpell133(state)){CloseSpell133();return;}
      if(spell133!=state)return;

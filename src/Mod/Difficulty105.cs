@@ -13,7 +13,7 @@ public partial class Bridge {
  // a boss's child hurtbox is not a second enemy, and a tether is not a body.
  bool BashBody105(HealthManager h,Collider2D c){return BashBody105(h,c,Knight105);}
  static bool BashBody105(HealthManager h,Collider2D c,bool knight){
-   if(!BodyCollider71(h,c))return false;
+   if(!BodyCollider71(h,c)||PassiveMantis147(h))return false;
    if(!knight||!Boss70(h))return true;
    string name=Object70(h.name);
    if(name=="Ghost Warrior Marmu")return true;

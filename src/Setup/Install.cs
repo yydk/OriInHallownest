@@ -48,7 +48,7 @@ sealed partial class Setup {
      case "> icons": Report(36,"正在生成碎片、图标和界面资源");break;
      case "> effects": Report(40,"正在组装着色器、贴图和特效");break;
      case "> audio": Report(44,"正在汇总本机音效");break;
-     case "> verify": Report(46,"正在核对 19 个生成文件");break;
+     case "> verify": Report(46,"正在核对动作与生成文件");break;
     }
    };
    job.ErrorDataReceived+=delegate(object sender,DataReceivedEventArgs e){if(e.Data!=null)Write("ERROR "+e.Data);};
@@ -60,8 +60,12 @@ sealed partial class Setup {
     throw new IOException("本机资源提取或核验失败。详细原因见安装日志。");
    }
   }
+  var backwards=Backwards.Read(Ori.Data,Safe(Engine,"ori.bin"));
+  using(var output=new FileStream(Safe(Engine,"run144.bin"),FileMode.CreateNew,FileAccess.Write,FileShare.None))
+    output.Write(backwards,0,backwards.Length);
+  Check(Engine,new Item("generate\trun144.bin\t359750\tb4909bd6436b1ddfa50e80c1577948bc649c99f01858d8651ee7441d0aad0eed"),true);
   File.Copy(Safe(Engine,"runtime.json"),LogId+"-extraction.json",false);
-  Write("Reconstructed 19 runtime assets ("+Extracted+" bytes), checked against 0.9.25.");
+  Write("Reconstructed 20 runtime assets ("+Extracted+" bytes), checked against 0.9.26.");
  }
  // Preserve small text notices when present, outside the mandatory receipt.
  // Never follow links, synthesize a legacy config, or write to the Steam tree.
@@ -126,7 +130,7 @@ sealed partial class Setup {
    });
   }catch(AggregateException ex){throw ex.Flatten().InnerExceptions.First();}
   if(fresh)Require(!Directory.EnumerateFileSystemEntries(Safe(root,"OriSaves")).Any(),"新存档目录异常。");
-  Write("Verified files="+count+", SHA256="+hashed+", all 21 assets matched; full="+full);
+  Write("Verified files="+count+", SHA256="+hashed+", all 22 assets matched; full="+full);
  }
  // The starter belongs to the player as soon as the new directory goes live.
  // Keep it out of installation.tsv and launch.tsv so it can change or be deleted.
@@ -165,7 +169,7 @@ sealed partial class Setup {
   try{DeleteTransient(dir);}catch(Exception e){Write("临时目录保留 "+dir+" "+e.Message);}
  }
  public void Run(string action){
-  using(var mutex=new Mutex(false,@"Local\OriHallownest_0925_Install")){
+  using(var mutex=new Mutex(false,@"Local\OriHallownest_0926_Install")){
    bool locked=false;
    try{
     try{locked=mutex.WaitOne(0);}catch(AbandonedMutexException){locked=true;}
@@ -213,7 +217,7 @@ sealed partial class Setup {
   Times["total"]=total;
   if(LastLog==null)return;
   var journal=new {
-   success=ok, mode=Mode, setup="0.9.25", steamLibraries=Libraries, hollowKnight=Hollow, wotw=Ori,
+   success=ok, mode=Mode, setup="0.9.26", steamLibraries=Libraries, hollowKnight=Hollow, wotw=Ori,
    destination=Final, generatedBytes=Mode=="install"&&ok?Extracted:0, seconds=Times, gameStarted=false
   };
   File.WriteAllText(LogId+".json",new JavaScriptSerializer().Serialize(journal),new UTF8Encoding(false));

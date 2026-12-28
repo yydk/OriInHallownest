@@ -29,6 +29,7 @@ sealed class NailPulse81:MonoBehaviour {
    vars.BoolVariables=new[]{new FsmBool("circleDirection"),new FsmBool("Ignore Invuln"),new FsmBool("moveDirection")};
    gameObject.SetActive(true);
  }
+ public void Aim146(float angle){direction.Value=angle;damage.Value=0;shape.enabled=false;}
  public void Touch(GameObject target,Vector2 point,float angle,int amount){
    tick=Time.fixedTime;body.position=point;direction.Value=angle;damage.Value=Mathf.Max(1,amount);
    shape.enabled=true;
@@ -76,7 +77,7 @@ public partial class Bridge {
    return c.GetComponent<HealthCocoon>()!=null||c.GetComponent<BreakableObject>()!=null||
      c.GetComponent<VinePlatformCut>()!=null||c.GetComponent<BridgeLever>()!=null;
  }
- GameObject NailContact81(Collider2D c,Vector2 pt,float angle,int damage){
+ NailPulse81 FreeNail146(){
    NailPulse81 source=null;
    for(int i=0;i<contacts81.Count;i++){
      var a=contacts81[i];if(a!=null&&!a.shape.enabled){source=a;break;}
@@ -87,6 +88,10 @@ public partial class Bridge {
      obj.layer=bladeSource.layer;obj.tag="Nail Attack";
      source=obj.AddComponent<NailPulse81>();source.Setup();contacts81.Add(source);
    }
+   return source;
+ }
+ GameObject NailContact81(Collider2D c,Vector2 pt,float angle,int damage){
+   var source=FreeNail146();
    source.Touch(c.gameObject,pt,angle,damage);
    StrikeLift99(c,source.gameObject);
    return source.gameObject;

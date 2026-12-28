@@ -39,21 +39,23 @@ public partial class Bridge {
  }
  void InterruptDash135(){
    if(dashTime<=0)return;
-   dashTime=dashExit=0;dashAge=-1;endingDash135=dashBump=false;
+   // Compatibility recovery belongs to the uninterrupted dash. A
+   // completed dash still waits. Interruption ends both of its timelines.
+   dashCD=0;dashTime=dashExit=0;dashAge=-1;endingDash135=dashBump=false;
    if(shadeActive82)StopShade82();
  }
  long States135(){
    long r=0;
-   if(dashTime>0)r|=Data135.IsDashing;
+   if(dashTime>0)r|=Data135.IsDashing|Data135.IsPerformingCombo;
    if(wallFace!=0&&grip)r|=Data135.IsGrabbingWall;
    if(openedGlide134)r|=Data135.IsGliding;
    if(crouch)r|=Data135.IsCrouching;
-   if(flight>0&&flightType==Skill.Launch)r|=Data135.IsChargeJumping;
+   if(flight>0&&flightType==Skill.Launch||LiveLaunch142)r|=Data135.IsChargeJumping;
    if(Aiming&&aimMode==Skill.Bash)r|=Data135.IsBashing;
-   if(skill==Skill.Flap)r|=Data135.IsFeatherFlapping;
+   if(skill==Skill.Flap||flapActive144)r|=Data135.IsFeatherFlapping;
    if(skill==Skill.Smash&&hammerDown&&castAir&&!castReleased)r|=Data135.IsStomping;
    if(skill==Skill.Arc)r|=Data135.IsBowAttacking;
-   if(skill==Skill.Smash||swing!=null)r|=Data135.IsUsingMelee;
+   if(skill==Skill.Smash||swing!=null)r|=Data135.IsPerformingCombo|Data135.IsAttacking;
    if(skill==Skill.Burst&&castReleased)r|=Data135.IsThrowing;
    return r;
  }
@@ -86,8 +88,11 @@ public partial class Bridge {
    bool ground=swing==groundChain[chain];
    return timeline?(ground?groundTimelines135:airTimelines135)[chain]:(ground?groundComponents135:airComponents135)[chain];
  }
+ static bool Window144(int id,Gate135 g,float time){
+   return Data135.Open(id,g,time,true);
+ }
  bool SwordGate135(Gate135 gate){
-   return swing==null||frame>=swing.end||Data135.Open(SwordData135(true),gate,frame/60f);
+   return swing==null||frame>=swing.end||Window144(SwordData135(true),gate,swordSeconds144);
  }
  internal static int HammerTimeline135(bool air,int index,bool up){
    if(up)return air?20334:19654;
@@ -95,25 +100,25 @@ public partial class Bridge {
  }
  bool HammerGate135(Gate135 gate){
    if(hammer==null||hammerStep<0)return false;
-   if(hammerDown&&castAir)return castReleased&&Data135.Open(shortDrop?19901:19812,gate,castTime);
+   if(hammerDown&&castAir)return castReleased&&Window144(shortDrop?19901:19812,gate,castTime);
    float t=castTime-prep;
    if(t<0){
-     if(!castAir)return Data135.Open(20071,gate,castTime);
-     return hammerStep!=0&&Data135.Open(hammerStep==1?19933:19634,gate,castTime);
+     if(!castAir)return Window144(20071,gate,castTime);
+     return hammerStep!=0&&Window144(hammerStep==1?19933:19634,gate,castTime);
    }
    if(t>=hammer.length)return true;
-   return Data135.Open(hammerDown?20013:HammerTimeline135(castAir,hammerStep,hammerUp),gate,t);
+   return Window144(hammerDown?20013:HammerTimeline135(castAir,hammerStep,hammerUp),gate,t);
  }
  bool MovementAllowed135{get{
    if(!FlightGate135(Gate135.Movement)||!SwordGate135(Gate135.Movement))return false;
    if(dashTime>0&&!DashInterrupt135(Gate135.Movement))return false;
    switch(skill){
     case Skill.Smash:return HammerGate135(Gate135.Movement);
-    case Skill.Star:return catching||Data135.Open(21482,Gate135.Movement,castTime);
+    case Skill.Star:return catching||Window144(21482,Gate135.Movement,castTime);
     case Skill.Burst:return castReleased&&castTime>=GrenadeLock135;
     case Skill.Flap:return false;
     case Skill.Arc:return BowGate135(Gate135.Movement);
-    case Skill.Spike:return castReleased;
+    case Skill.Spike:return true;
     default:return true;
    }
  }}
@@ -123,7 +128,7 @@ public partial class Bridge {
    switch(skill){
     case Skill.None:return true;
     case Skill.Smash:return HammerGate135(Gate135.Attack);
-    case Skill.Star:return catching||Data135.Open(21482,Gate135.Attack,castTime);
+    case Skill.Star:return catching||Window144(21482,Gate135.Attack,castTime);
     case Skill.Burst:return castReleased&&castTime>=GrenadeLock135;
     case Skill.Arc:return BowGate135(Gate135.Attack);
     default:return false;
@@ -132,7 +137,7 @@ public partial class Bridge {
  bool CanQueue135(){
    if(swing!=null)return SwordGate135(Gate135.Queue);
    if(flight>0&&flightType==Skill.Launch)return FlightGate135(Gate135.Queue);
-   if(skill==Skill.Star)return castAir&&skillFired||Data135.Open(21482,Gate135.Queue,castTime);
+   if(skill==Skill.Star)return castAir&&skillFired||Window144(21482,Gate135.Queue,castTime);
    if(skill==Skill.Arc)return BowGate135(Gate135.Queue);
    if(skill==Skill.Smash)return HammerGate135(Gate135.Queue);
    return false;
@@ -151,13 +156,13 @@ public partial class Bridge {
      if(rapidBow&&(gate==Gate135.Attack||gate==Gate135.Movement))return true;
      bool charged=releasePower>=Wisp.SteadyDelay&&!rapidBow;
      int recovery=castAir?(charged?22130:rapidBow?21060:22284):(charged?21035:rapidBow?21248:20394);
-     return Data135.Open(recovery,gate,castTime);
+     return Window144(recovery,gate,castTime);
    }
    if(rapidStarted)return gate==Gate135.Attack||gate==Gate135.Movement;
    return gate==Gate135.Movement&&castTime/BowTime>=BowDraw135;
  }
  bool FlightGate135(Gate135 gate){
-   return flight<=0||flightType!=Skill.Launch||Data135.Open(through135?21264:21131,gate,flightTotal-flight);
+   return flight<=0||flightType!=Skill.Launch||Window144(through135?21264:21131,gate,flightTotal-flight);
  }
  Vector2 PlatformVelocity135(){
    return rb.velocity-new Vector2(rootSpeed,driveY100);
@@ -168,6 +173,7 @@ public partial class Bridge {
  // Rebinding moves a provider, removing a provider exits its current state.
  // A menu opening, by itself, cannot end a move or write velocity.
  void Rebind135(){
+   ResetCombo144();
    if(skill!=Skill.None){
      int next=Array.IndexOf(slots,skill);
      if(next<0)StopSkill();else skillSlot=next;

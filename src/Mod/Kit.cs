@@ -118,19 +118,25 @@ public partial class Bridge {
    try{if(clock!=null)clock.Release();}
    finally{Cursor.lockState=wasLock;Cursor.visible=wasCursor;blockMask|=prevButtons;}
  }
- void CloseAim(){ShopOpen84=false;bashWaiting=false;if(Aiming){ReleaseSound("aim");EndAimPad();}ResumeClock();wheel=false;aimMode=Skill.None;aimTarget=null;hover=-1;}
- void OnDestroy(){ReleaseProfiles102();On.HutongGames.PlayMaker.Actions.Wait.OnEnter-=MasterWait100;ReleaseCores95();ReleaseAim94();ReleaseCells93();ReleaseSoul85();ReleaseBoxes85();ReleasePane84();ReleaseInterface83();ReleaseTree90();ReleaseLights82();ReleaseDream82();ReleaseShade82();ResumeClock();ReleaseShards();ReleaseShakes();StopAudio();if(playerSfx!=null)playerSfx.Dispose();ReleaseRumble();if(lumina!=null)lumina.ReleaseMoon();Camera.onPostRender-=AbilityGUI;HideOriginal(false);StopShock();}
- void OnDisable(){StopSettings93(true);CancelCells93();ResetLesson88();CloseSpell133();StopAudio();CloseAim();RestorePointer();HideOriginal(false);StopShock();}
- void OnApplicationFocus(bool yes){unfocused=!yes;if(!yes){StopSettings93(true);bashWaiting=false;stopTaps=0;if(ownsClock){CloseAim();StopSkill();CloseSpell133();}RestorePointer();}}
+ void CloseAim(){if(!thrown146)RestorePair146();if(LiveLaunch142)blockMask|=prevButtons;ShopOpen84=false;bashWaiting=false;if(Aiming){ReleaseSound("aim");EndAimPad();}ResumeClock();wheel=false;aimMode=Skill.None;aimTarget=null;hover=-1;}
+ void OnDestroy(){RemoveClash140();RestorePair146();ReleaseProfiles102();On.HutongGames.PlayMaker.Actions.Wait.OnEnter-=MasterWait100;ReleaseCores95();ReleaseAim94();ReleaseCells93();ReleaseSoul85();ReleaseBoxes85();ReleasePane84();ReleaseInterface83();ReleaseTree90();ReleaseLights82();ReleaseDream82();ReleaseShade82();ResumeClock();ReleaseShards();ReleaseShakes();StopAudio();if(playerSfx!=null)playerSfx.Dispose();ReleaseRumble();if(lumina!=null)lumina.ReleaseMoon();Camera.onPostRender-=AbilityGUI;HideOriginal(false);StopShock();}
+ void OnDisable(){ClearClash140();RestorePair146();StopSettings93(true);CancelCells93();ResetLesson88();CloseSpell133();StopAudio();CloseAim();RestorePointer();HideOriginal(false);StopShock();}
+ void OnApplicationFocus(bool yes){unfocused=!yes;if(!yes){ResetCombo144();pendingMelee142=-1;StopSettings93(true);bashWaiting=false;stopTaps=0;if(ownsClock||LiveLaunch142){CloseAim();StopSkill();CloseSpell133();}RestorePointer();}}
  void KitFault(Exception e){
    StopSettings93(false);
    CloseAim();StopSkill();CloseSpell133();
    if(kitWarn++<5)Note("isolated skill error "+e);
  }
  void ResetKitAction(){
-   stopTaps=0;CloseAim();StopSkill();CloseSpell133();flight=bounceClock=pullTime=0;glideLock=0;launchUsed=false;
+   RestorePair146();
+   ResetCombo144();pendingMelee142=-1;stopTaps=0;CloseAim();StopSkill();CloseSpell133();flight=bounceClock=pullTime=0;glideLock=0;launchUsed=false;
  }
  void StopSkill(){
+   if(hammerClash140)CloseClash140();
+   if(skill==Skill.Flap&&castTime<castEnd)flapActive144=false;
+   if(skill==Skill.Burst&&!castReleased&&refundable144>0)
+     energy=Mathf.Min(pool,energy+refundable144);
+   prepaid144=false;refundable144=0;
    slowBow134=slowAirAim133=false;
    aimSpeed135=Vector2.zero;CancelAudio();
    lock93=null;skill=Skill.None;skillSlot=-1;castTime=hold=castEnd=0;pose=tool=pose2=null;aimMix=0;poseLoop=skillFired=castReleased=false;gearVisible=false;
@@ -138,6 +144,7 @@ public partial class Bridge {
    if(gear!=null){gear[0].Hide();gear[1].Hide();}
  }
  void ClearWorld(){
+   ClearClash140();
    ResetKitAction();QuietWorld();ResetImpacts();foreach(var a in shots)if(a.transfer86)DropReturn86(a);shots.Clear();fadingTrails.Clear();ResetShardEffects();burning.Clear();grenadeBursts.Clear();tripleSince=-10;rings.Clear();deflected.Clear();
    flash=false;flashOff=-10;bashHint=null;bashNext=scanNext=0;Array.Clear(cool,0,cool.Length);shieldUntil=0;
    if(lumina!=null)lumina.Hide();
@@ -156,12 +163,13 @@ public partial class Bridge {
    bool qDown=q&&!prevQ,bDown=b&&!prevBash,escaped=esc&&!prevEsc;prevQ=q;prevBash=b;prevEsc=esc;
    if(!b||esc||unfocused||ownsClock||!enabledOri||hero==null||!Usable(hero)||GameManager.instance.isPaused)bashWaiting=false;
    if(!enabledOri||hero==null||!ready||hero.cState==null||!hero.gameObject.activeInHierarchy||hero.cState.dead||hero.cState.transitioning||hero.cState.hazardDeath){
-     if(ownsClock||spell133!=null||flash||shots.Count>0||burning.Count>0||rings.Count>0||flight>0)ClearWorld();
+     if(ownsClock||LiveLaunch142||spell133!=null||flash||shots.Count>0||burning.Count>0||rings.Count>0||flight>0)ClearWorld();
      if(hero!=null&&hero.cState!=null&&hero.cState.dead){energy=pool;ResetLife99();}
      return;
    }
    if(escaped||!Usable(hero)||GameManager.instance.isPaused){
-     if(ownsClock){CloseAim();StopSkill();}return;
+     ResetCombo144();pendingMelee142=-1;
+     if(LiveLaunch142)LeaveAim142();else if(ownsClock){CloseAim();StopSkill();}return;
    }
    if(ShopInput84())return;
    if(paneActive84)return;
@@ -173,7 +181,7 @@ public partial class Bridge {
    }
    if(aimMode==Skill.Launch&&cancel86){
      // Consume both held inputs. No release, resource, cooldown, or auto-bash.
-     CloseAim();StopSkill();stopTaps=0;return;
+     LeaveAim142();stopTaps=0;return;
    }
    if(Aiming){UpdateAim(b);return;}
    if(pauseEnd>0){
@@ -185,7 +193,7 @@ public partial class Bridge {
    if(tapped==0)tapped=pending;
    if(qDown){
      
-     choice93=step93=0;guides93=wheelCross131=wheelStick131=false;wheel=true;FreezeClock();hover=SelectSector();return;
+     ResetCombo144();pendingMelee142=-1;choice93=step93=0;guides93=wheelCross131=wheelStick131=false;wheel=true;FreezeClock();hover=SelectSector();return;
    }
    if(bDown&&!unfocused)bashWaiting=true;
    // Waiting for a candidate is unbounded. A successful grab consumes this
@@ -197,7 +205,7 @@ public partial class Bridge {
      Cue("oriBashNoTarget_Play",.22f);
      if(lumina.MoonOn)RangeBurst(2729,Center,.34f,.23f,.46f);
    }
-   for(int i=0;i<3;i++)if((tapped&(1<<i))!=0&&slots[i]!=Skill.Edge){UseSlot(i);if(Aiming)return;}
+   for(int i=0;i<3;i++)if((tapped&(1<<i))!=0&&slots[i]!=Skill.Edge){if(!Collect144(i))UseSlot(i);if(Aiming)return;}
  }
  Vector2 AimVector(Vector2 from){
    if(!PointerMode93){
@@ -230,7 +238,7 @@ public partial class Bridge {
    lumina.Burst(Center,8,Tint(Skill.Arc),2.7f,.38f);
  }
  bool Deliver(GameObject target,HitInstance hit,Breakable wood=null){
-   if(target==null||Ally95(target.GetComponentInParent<HealthManager>()))return false;
+   if(target==null)return false;
    BeforeHit80(target);
    // Match DamageEnemies.DoDamage. HitTaker only dispatches IHitResponder.
    // Boss encounter scripts wait for TAKE DAMAGE before the HP change.

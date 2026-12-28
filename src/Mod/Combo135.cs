@@ -60,8 +60,11 @@ public partial class Bridge {
    if(queuedDir<0)return ground?19906:22314;
    bool advance=swing!=null&&chain>=0&&chain+1<5&&
      (ground?swing==groundChain[chain]:swing==airChain[chain]||swing==juggle);
+   if(direction144==2)advance=false;
    index=advance?chain+1:0;
-   if(!ground&&(swing==upper||swing==airUp))return 19435;
+   if(!ground&&(swing==upper||swing==airUp)&&direction144!=2&&!OnCooldown135(19435))return 19435;
+   // Chained transition fails its own CanExecute/cooldown before fallback.
+   if(advance&&OnCooldown135((ground?groundComponents135:airComponents135)[index]))index=0;
    return (ground?groundComponents135:airComponents135)[index];
  }
 }

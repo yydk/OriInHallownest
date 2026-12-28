@@ -17,7 +17,7 @@ public partial class Bridge {
    for(int i=0;i<n;i++){
      var c=targets[i];if(c==null||c.gameObject.layer==8||c.gameObject.layer==13||c.gameObject.layer==22||c.transform.IsChildOf(hero.transform))continue;
      var hp=HitBody70(c);
-     if(!CombatActive80(hp))continue;
+     if(!CombatActive80(hp)||PassiveMantis147(hp))continue;
      // Prefer the body's collider over a large AI wake-up trigger.
      if(c.isTrigger&&c.bounds.size.sqrMagnitude>80)continue;
      var dist=((Vector2)c.bounds.center-from).sqrMagnitude;
@@ -44,7 +44,7 @@ public partial class Bridge {
    // The bolt only resolves against its locked target. A platform, a second
    // enemy crossing the arc or the turret expiring cannot consume this hit.
    var target=a.victim;
-   if(target==null||!target.Valid){EndShot(a,false);return;}
+   if(target==null||!target.Valid||PassiveMantis147(target.hp)){EndShot(a,false);return;}
    Vector2 dest=target.At;
    float u=Mathf.Clamp01(a.age/a.life);
    a.p=Vector2.Lerp(a.offset,dest,u)+a.bend*SourceCurves.At(turretBend,u);

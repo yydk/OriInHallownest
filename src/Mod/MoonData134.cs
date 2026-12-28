@@ -6,6 +6,25 @@ namespace OriHall { internal static class MoonData134 {
  internal static string Group(string key){switch(key){case "Walk":case "Jog":case "JogFast":case "Run":return "#move";case "FallIdle":case "Fall":case "FallIdleLong":case "FallLongLoop":return "#fall";default:return key;}}
  internal static float Transition(string source,string target,out string via,out float enter,out float exit){
    source=Group(source);target=Group(target);via=null;enter=exit=0;if(source==null||source==target)return 0;
+   // 145: the host stores the ground/air children of four dash groups.
+   // Only unconditional routes with available clips can be resolved here.
+   {
+     if(target=="DashBackwardsStart"||target=="AirDashBackwardsStart"||
+        target=="DashBackwardsEnd"||target=="AirDashBackwardsEnd")return 0f;
+     if(source=="JumpIdle"&&(target=="DashForwardStart"||target=="AirDashForwardStart"))return .03f;
+     bool forward=source=="DashForwardEnd"||source=="AirDashForwardEnd";
+     bool back=source=="DashBackwardsEnd"||source=="AirDashBackwardsEnd";
+     if(forward||back){
+       if(target=="Jump"||target=="JumpB")return 0f;
+       if(target=="#move"){via="DashForwardToRun";enter=back?.10f:0f;exit=back?.03f:.10f;return 0f;}
+       if(target=="#fall"){
+         if(back)return .20f;
+         via="AirDashForwardToFall";enter=.01f;exit=.20f;return 0f;
+       }
+       if(forward&&target=="Idle"){via="DashForwardToIdle";enter=.01f;exit=.30f;return 0f;}
+       if(forward&&(target=="DoubleJump"||target=="DoubleJumpIdle"))return .05f;
+     }
+   }
    switch(source+">"+target){
     case "#fall>Crouch":via="FallToCrouch";enter=0.0500000007f;exit=0.0500000007f;return 0f;
     case "#fall>FallToCrouch":return 0.0500000007f;

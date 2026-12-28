@@ -4,12 +4,12 @@
 
 ## 先改一个玩法
 
-1. 用 [0.9.25 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.25) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
+1. 用 [0.9.26 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.26) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
 2. 下载或克隆本仓库。修改 `src/Mod` 中的 C# 代码。入口是 [Entry.cs](src/Mod/Entry.cs)，由 [Practice.cs](src/Mod/Practice.cs) 的 `PublicRuntime.Install` 注册游戏组件。存档槽处理见 [Profiles102.cs](src/Mod/Profiles102.cs)。
 3. 在 Windows PowerShell 或 PowerShell 7 中进入仓库根目录，把下面路径改成自己的 `Game` 目录，运行编译脚本。
 
 ```powershell
-.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.25\Game'
+.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.26\Game'
 ```
 
 脚本调用 Windows .NET Framework 自带的 64 位 C# 编译器，按 [引用清单](src/references.txt) 从给定的游戏副本读取程序集。结果写入仓库 `out` 下的新目录，包含 `OriInHallownest.dll` 和与之对应的两份校验记录。编译不会修改传入的游戏。
@@ -17,13 +17,13 @@
 4. 准备一份独立的开发用 `Game` 副本，使用简短英文路径。测试用副本保留空的 `OriSaves` 和 `OriLogs`，请避免携带个人进度。将脚本输出目录内的内容按相对路径覆盖到**开发副本**，从副本的 `Play.exe` 启动。启动器会核对本次编译生成的 `launch.tsv`。
 5. 每次修改后重新编译。官方安装器会把改过的 DLL 识别为与发布版不同，请把日常安装和开发副本分开。分享改动时可提供源码或补丁，不要打包整个游戏副本。
 
-微调经典入口的手感，可以先备份 MOD 文件夹里的 `tuning.txt`，再分别调整 `MovementScale`、`SwordGapMs` 或 `TurnInertia`。默认值为 0.90、60 和 0.75。
+微调兼容入口的手感，可以先备份 MOD 文件夹里的 `tuning.txt`，再分别调整 `MovementScale`、`SwordGapMs` 或 `TurnInertia`。默认值为 0.90、60 和 0.75。
 
 ## 源码地图
 
 | 目录 | 内容 |
 | --- | --- |
-| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.25 游戏逻辑、输入、存档、战斗和菜单 |
+| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.26 游戏逻辑、输入、存档、战斗和菜单 |
 | [Setup](src/Setup) | Steam 检测与路径回退、上游组件校验、独立安装、启动器。`Launcher.cs` 是单独的程序入口 |
 | [Update](src/Update) | 独立升级程序、标准发行文件的校验值与更新范围 |
 | [Extract](src/Extract) | 动作、音效、材质、图标等本机转换逻辑，资源索引、校验值和打包脚本 |
@@ -44,7 +44,7 @@
 
 `MotionView125.cs` 在绘制角色和武器时使用插值位置。`MotionAxes125.cs` 限制两轴合计的额外显示偏移，传送、过场等情形沿用原位置。攻击、碰撞和移动使用原坐标。
 
-升级器只接受已知一键版。新安装使用 `Ori Hall 0925`，原地升级沿用首次安装时的 Unity 配置名。升级包以 Windows x64 GUI 程序编译 `src/Update` 的三个 C# 文件，嵌入两个入口、MOD 和调参工具，资源名分别为 `play`、`motion`、`mod` 和 `editor`。重新构建会改变二进制校验值，测试自行编译的分支时请同步维护 `Catalog.cs`。`--check "完整的 Game 路径"` 只校验，`--apply "完整的 Game 路径"` 对确认过的独立目录执行升级。程序退出码为 0 表示成功或已是当前版。
+升级器只接受已知一键版。新安装使用 `Ori Hall 0926`，原地升级沿用首次安装时的 Unity 配置名。升级包以 Windows x64 GUI 程序编译 `src/Update` 中所有 C# 文件与 `src/Extract/Backwards.cs`，嵌入两个入口、MOD 和调参工具，资源名分别为 `play`、`motion`、`mod` 和 `editor`。重新构建会改变二进制校验值，测试自行编译的分支时请同步维护 `Catalog.cs`。`--check "完整的 Game 路径"` 只校验，`--apply "完整的 Game 路径"` 对确认过的独立目录执行升级。程序退出码为 0 表示成功或已是当前版。
 
 升级在原目录备份待替换的文件，记录新增的入口或调参工具，先核对启动清单和安装记录，再同步两份记录。校验不通过时停止，替换过程发生异常时尝试还原。升级不分发预置档，不遍历或写入存档内容。不要把自编译 DLL 和正式升级包混用。
 
@@ -66,7 +66,7 @@
 
 `src/Mod/Parameters138.cs` 由游戏和调参工具共用。两个入口的配置放在同一个 `tuning.txt`。不加前缀的字段供兼容手感使用，`Ori.` 前缀供还原测试版使用。未设置项分别取本入口的默认值。伤害配置使用同一份 `DamageOptions81`。F5 重新读取两类配置，解析失败时保留相应的上一次有效设置。
 
-从仓库根目录在 Windows PowerShell 编译独立工具，输出到当前目录。可在工具内选择已安装的 0.9.25 副本。
+从仓库根目录在 Windows PowerShell 编译独立工具，输出到当前目录。可在工具内选择已安装的 0.9.26 副本。
 
 ```powershell
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -74,3 +74,9 @@ $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 ```
 
 瞄准、轮盘、商店和独立设置页使用游戏的 `TimeManager.CreateTimeControl`，关闭时释放本次申请的控制实例。测试时应覆盖减速期间进入瞄准、减速先结束、松开或取消、失焦，以及退出时其他暂停仍生效的情况。每次退出后全局速度应与当前其他时间因子一致。
+
+## 0.9.26 动作与本机提取
+
+两个入口共用动作调度。兼容入口的跑图差异集中在移动、跳跃、冲刺、炮弹跳、光剑选招和回弹规则。还原入口仍用 `-ori-motion137` 选择。
+
+完整安装器和升级器都需要编入 [Backwards.cs](src/Extract/Backwards.cs)。该文件从玩家本机的 `sharedassets1.assets`、`resources.assets` 和已提取的 `ori.bin` 读取四段后撤冲刺动画，在本机生成 `run144.bin`。四个源片段与最终文件均有独立校验。新文件随安装收据登记为 `generate`，并纳入启动时校验。原地升级先完成提取与核对，再开始替换程序文件。无需自行分发生成文件。

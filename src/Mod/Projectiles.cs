@@ -49,15 +49,17 @@ public partial class Bridge {
    int count=0;for(int i=0;i<shots.Count;i++)if(shots[i].alive&&shots[i].kind==s&&!shots[i].bolt&&!shots[i].fragment)count++;return count;
  }
  bool ExplodeEarlier(){
-   // Only a parent accepts the second edge. A fast double tap can wait
-   // for the original manual-detonation window, never for the throw CD.
+   // Only the compatibility controller retains an early detonation edge.
+   // Native UpdateNormal checks parent age on this press only.
    bool yes=false;
    for(int i=shots.Count-1;i>=0;i--){
      var a=shots[i];
      if(a.kind!=Skill.Burst||a.fragment||!a.alive)continue;
-     a.remote=true;yes=true;
+     if(a.age<Wisp.RemoteDelay)continue;
+     a.remote=false;yes=true;
      if(a.age>=Wisp.RemoteDelay)EndShot(a,true);
    }
+   if(yes)cool[(int)Skill.Burst]=Time.time+.1f;
    return yes;
  }
  void Ignite(HealthManager hp,int type){
@@ -123,7 +125,7 @@ public partial class Bridge {
    if(s==Skill.Flash)RangeBurst(3610,p,.87f,.36f);
    Pulse(p,s==Skill.Smash?2.7f:1.35f,.205f,s,s==Skill.Smash?19:9);
  }
- int Area(Vector2 pos,float radius,float dmg,Skill s,HashSet<int> set,bool tick=false,bool burstChain=false,Hit81? channel=null){
+ int Area(Vector2 pos,float radius,float dmg,Skill s,HashSet<int> set,bool tick=false,bool burstChain=false,Hit81? channel=null,bool sentryExpiry=false){
    if(s==Skill.Smash)radius*=tune138[Tune138.HammerRange];
    else if(s==Skill.Burst)radius*=tune138[Tune138.BurstRadius];
    else if(s==Skill.Blaze)radius*=tune138[Tune138.BlazeRadius];
@@ -135,12 +137,13 @@ public partial class Bridge {
    int n=0;
    for(int i=0;i<count;i++){
     var c=areaBuffer[i];if(c==null||c.gameObject.layer==13)continue;
+    if(s==Skill.Smash&&EnemyBlade140(c))continue;
     if(s==Skill.Smash&&skill==Skill.Smash&&set==smashed){
       if(FinalStrike87(c))return n+1;
       if(HammerScenery81(c,dmg))continue;
     }
     if(c.gameObject.layer==8)continue;
-    var hp=HitBody70(c);if(hp==null)continue;
+    var hp=HitBody70(c);if(hp==null||sentryExpiry&&PassiveMantis147(hp))continue;
     int id=hp.GetInstanceID();if(set.Contains(id))continue;
     Vector2 pt=c.ClosestPoint(pos);
     // Enemy contacts follow the visible volume, even across a step.
@@ -182,7 +185,7 @@ public partial class Bridge {
    float best=max*max;Vector2 result=Vector2.zero;
    for(int i=0;i<n;i++){
      var c=targets[i];if(c==null||c.gameObject.layer==13||c.gameObject.layer==8)continue;
-     var hp=HitBody70(c);if(hp==null)continue;
+     var hp=HitBody70(c);if(hp==null||PassiveMantis147(hp))continue;
      Vector2 d=(Vector2)c.bounds.center-from;
      if(d.sqrMagnitude>=best||Vector2.Dot(forward,d.normalized)<cosine||!ClearLine(from,c.bounds.center,c))continue;
      best=d.sqrMagnitude;result=d;

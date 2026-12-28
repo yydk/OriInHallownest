@@ -57,7 +57,7 @@ public partial class Bridge {
  }
  bool Live93(Collider2D col){
    HealthManager hp;
-   return col&&EnemyBody(col,out hp)&&!hp.IsInvincible;
+   return col&&EnemyBody(col,out hp)&&!hp.IsInvincible&&!PassiveMantis147(hp);
  }
  Collider2D Find93(Pick93 kind,Vector2 reference){
    if(!assist94)return null;

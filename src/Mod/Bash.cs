@@ -8,6 +8,7 @@ public partial class Bridge {
    public Collider2D col;
    public GameObject projectile;
    public Shot ball;
+   public Return146 return146;
    public bool spring,requireBashBody,knight105,bee122;
    public Lamp71 lamp;
    public BounceShroom shroom;
@@ -15,6 +16,7 @@ public partial class Bridge {
     if(ball!=null)return ball.alive&&ball.charged;
     if(lamp!=null)return lamp.Live;
     if(col==null||!col.enabled||!col.gameObject.activeInHierarchy)return false;
+    if(return146!=Return146.None)return ReadyReturn146(return146,col,hp);
     if(bee122)return LiveBee122(col);
     if(shroom!=null)return shroom.active&&shroom.isActiveAndEnabled;
     if(projectile!=null)return VisibleShot71(projectile);
@@ -80,6 +82,21 @@ public partial class Bridge {
    for(int i=0;i<n;i++){
      var c=targets[i];if(c==null||c.gameObject.layer==13||c.gameObject.layer==8||c.transform.IsChildOf(hero.transform))continue;
      var hp=c.GetComponentInParent<HealthManager>();
+     var kind146=Kind146(Object70(c.name),c.gameObject.layer);
+     if(kind146!=Return146.None){
+       if(!ReadyReturn146(kind146,c,hp))continue;
+       bool shell=kind146==Return146.Shell;
+       if(shell&&!BashBody105(hp,c))continue;
+       var center=(Vector2)c.bounds.center;
+       float dist2=(center-p).sqrMagnitude;
+       if(dist2>radius*radius||!ClearLine(p,c.ClosestPoint(p),c))continue;
+       // Let a nearby throwable compete with the launcher on pad.
+       float score146=screen?(ScreenPoint(c.bounds.center)-mouse).sqrMagnitude:dist2;
+       if(score146>=best.LimitFor(pad,Body130))continue;
+       best=new BashRank130(pad,Body130,score146);
+       choice=new Target{hp=hp,col=c,return146=kind146};
+       continue;
+     }
      bool spring;GameObject hostile=HostileShot(c,hp,out spring);
      var shroom=c.GetComponent<BounceShroom>();
      if(shroom!=null&&(!shroom.active||!shroom.isActiveAndEnabled||hp!=null))shroom=null;
@@ -106,8 +123,12 @@ public partial class Bridge {
  void StartAim(Skill which,Target t,int index){
    CloseSpell133();
    coyote=0;
-   InterruptDash135();StopSkill();ClearCombat();dashAge=jumpBuf=dashBuf=clamber=0;
-   launchStartedGround=hero.cState.onGround;flight=0;aimMode=which;aimTarget=t;skillSlot=index;
+   InterruptDash135();
+   bool continuing=which==Skill.Launch&&HasMelee142;
+   if(!continuing){StopSkill();ClearCombat();}
+   pendingMelee142=-1;queued=false;dashAge=jumpBuf=dashBuf=clamber=0;
+   aimButton142=index;
+   launchStartedGround=hero.cState.onGround;flight=0;aimMode=which;aimTarget=t;
    launchWall135=wallFace;launchSlope135=0;
    if(which==Skill.Launch&&launchStartedGround){
      var floor=Physics2D.Raycast(Center,Vector2.down,hull.bounds.extents.y+.1f,1<<8);
@@ -115,7 +136,10 @@ public partial class Bridge {
    }
    focus=t==null?Center:t.At;
    if(t!=null&&Vector2.Distance(Center,focus)>Wisp.Range*Unit*tune138[Tune138.BashRange])focus=t.col!=null?t.col.ClosestPoint(Center):focus;
-   PullPlan(t);bounceClock=0;aim=Vector2.zero;aim=GrabDirection130();FreezeClock();SetAimPose();
+   if(which==Skill.Bash)GuardBash146(t);
+   PullPlan(t);bounceClock=0;aim=Vector2.zero;aim=GrabDirection130();
+   if(LiveLaunch142)OpenLiveAim142();else FreezeClock();
+   SetAimPose();
    if(which==Skill.Launch)StartAimPad();
    Cue(which==Skill.Bash?"oriBashStart_Play":"oriUpgradedBashStart_Play",.38f,"aim",0);
    Cue(which==Skill.Bash?"oriBashLoop_Play":"oriUpgradedBashLoop_Play",.16f,"aim",0);
@@ -125,27 +149,31 @@ public partial class Bridge {
    return a>67.5f?"Up":a>22.5f?(charge?"DiagonalUp":"UpDiagonal"):a< -67.5f?"Down":a< -22.5f?(charge?"DiagonalDown":"DownDiagonal"):"Horizontal";
  }
  void SetAimPose(){
-   pose=aimMode==Skill.Bash?"BashCharge"+DirectionName(aim,true):launchStartedGround?"Crouch":"ChargeJumpAim";
+   if(aimMode==Skill.Launch&&HasMelee142)return;
+   pose=aimMode==Skill.Bash?"BashCharge"+DirectionName(aim,true):"ChargeJumpAim";
    sign=aim.x>=0?1:-1;poseTime=(Time.unscaledTime-uiSince)*.82f;poseLoop=true;
  }
  void UpdateAim(bool held){
    if(aimTarget!=null&&!aimTarget.Valid){CloseAim();StopSkill();return;}
    if(aimMode==Skill.Bash)PullStep(Time.unscaledTime-uiSince);
+   if(LiveLaunch142)focus=Center;
    aim=GrabDirection130();
-   if(aimMode==Skill.Launch)aim=LaunchAim135(aim,launchStartedGround,launchWall135,launchSlope135,Time.unscaledTime-uiSince);
+   float elapsed=LiveLaunch142?aimAge142:Time.unscaledTime-uiSince;
+   if(aimMode==Skill.Launch)aim=LaunchAim135(aim,launchStartedGround,launchWall135,launchSlope135,elapsed);
    SetAimPose();
-   if((aimMode==Skill.Bash?held:Held(skillSlot))&&Time.unscaledTime-uiSince<AimLimit)return;
-   var type=aimMode;var t=aimTarget;float elapsed=Time.unscaledTime-uiSince;
-   if(type==Skill.Bash)PullStep(1);
+   if((aimMode==Skill.Bash?held:Held(aimButton142))&&elapsed<AimLimit)return;
+   var type=aimMode;var t=aimTarget;
+   if(type==Skill.Bash){PullStep(1);ThrowPair146(t);}
    RangeBurst(type==Skill.Bash?2477:7136,Center+Vector2.up*.12f,ArrowSize44(type,elapsed),type==Skill.Bash?.25f:.15f,.64f,Angle44(aim)-Turn90);
-   CloseAim();StopSkill();
+   LeaveAim142();
    Cue(type==Skill.Bash?"oriBashEnd_Play":"oriUpgradedBashEnd_Play",.49f,null,.03f);
    shieldUntil=Mathf.Max(shieldUntil,Time.time+(type==Skill.Bash?Data135.BashInvincible:Data135.LaunchAttackOff));
    if(type==Skill.Bash){
      bashNext=Time.time+Wisp.BashWait;glideLock=Time.time+Wisp.GlideWait;
      if(t==null||!t.Valid)return;
      bashScale71=t.shroom!=null?1.32f:1f;
-     if(t.shroom!=null)t.shroom.BounceLarge(true);
+     if(t.return146!=Return146.None)ReturnBash146(t,-aim);
+     else if(t.shroom!=null)t.shroom.BounceLarge(true);
      else if(t.bee122)PushBee122(t.col,-aim);
      else if(t.lamp!=null){/* Borrow the light without hitting a switch or breaking it. */}
      else if(t.ball!=null)BashBall134(t.ball,aim);
@@ -160,7 +188,7 @@ public partial class Bridge {
    }else{
      // An immediate, downward collision is a launch impact in its own right.
      // Do not detach the controller or turn the requested direction upward.
-     if(launchStartedGround&&aim.y<0){
+     if(launchStartedGround&&hero.cState.onGround&&aim.y<0){
        Vector2 contact=new Vector2(Center.x,hull.bounds.min.y+.06f);
        flight=flightTotal=0;launchUsed=false;leap=hero.cState.jumping=false;
        rb.velocity=Vector2.zero;sign=aim.x<0?-1:1;SetFace(sign);
@@ -190,8 +218,7 @@ public partial class Bridge {
    if(type==Skill.Bash){
      coast100=false;rb.velocity=BashInitial134();bashAge134=0;bashAxis134=flightDir;
    }else bashAge134=Wisp.Friction;
-   flight=flightTotal=Native137?(type==Skill.Bash?Wisp.Decel:Data135.LaunchJumpTime):
-     (type==Skill.Bash?.31f:Wisp.LaunchRecovery+.07f);
+   flight=flightTotal=type==Skill.Bash?Wisp.Decel:Data135.LaunchJumpTime;
    jetStart=Center;KickAt(Center,type==Skill.Bash?1:2.05f);Pad(type==Skill.Bash?1:3);
    if(lumina.MoonOn){
      if(type==Skill.Launch){
@@ -200,7 +227,8 @@ public partial class Bridge {
       }
      else RangeBurst(2765,Center,.56f,.22f,.72f);
    }else BurstAt(Center,type,3.7f,.28f);
-   sign=aim.x<0?-1:1;SetFace(sign);Pulse(Center,1.85f,.26f,type,14);
+   if(!HasMelee142){sign=flightDir.x<0?-1:1;SetFace(sign);}
+   Pulse(Center,1.85f,.26f,type,14);
  }
  bool Rebound(float travel,Vector2 velocity,float age,ref float x,ref float y,ref bool ground){
     if(age>Data135.LaunchAttackOff||through135&&launchDelay135>0)return false;
@@ -226,6 +254,7 @@ public partial class Bridge {
       var passthrough=JumpSpeed100(0);
       x=passthrough.x;y=passthrough.y;ground=wasGround=false;return true;
     }
+    if(!HasMelee142)cache144=Press144.None;
     var bounce=LaunchBounce135(velocity.x);
     x=bounce.x;y=bounce.y;bounceClock=Data135.BounceMotion;flight=0;ground=wasGround=false;airLock=0;
     sign=x<0?-1:1;pose=null;leap=false;wallFace=0;detach=0;leapAge=0;jumped=4;
@@ -270,8 +299,16 @@ public partial class Bridge {
  // Both normalized charge jump curves in prefab 22151 have identical keys.
  // Leaving the provider simply stops subsequent writes to the platform speed.
  void ExitLaunch100(){
-   if(!Native137){ExitClassic137();return;}
-   flight=0;pose=null;airLock=0;
+   flight=0;if(!HasMelee142)pose=null;airLock=0;
+   if(!HasMelee142)cache144=Press144.None;
+ }
+ // Compatibility uses the original short propulsion curve. Keep the
+ // shared move clock for interruptions, melee, collision and presentation.
+ const float CompatibilityDrive148=Wisp.LaunchRecovery+.07f;
+ float TravelLaunch104(float t){
+   float up=Mathf.SmoothStep(.57f,1.14f,Mathf.Clamp01(t/.16f));
+   return Wisp.LaunchSpeed*LaunchRange83*tune138[Tune138.LaunchSpeed]*TravelUnit*up*
+     SourceCurves.At(SourceCurves.LaunchSpeed,Mathf.InverseLerp(.22f,1,t));
  }
  Vector2 JumpSpeed100(float age){
    float speed=Physics134.Launch(flightDir.y,Wisp.Boost,Wisp.LaunchSpeed)*TravelUnit*LaunchRange83*tune138[Tune138.LaunchSpeed];
@@ -294,12 +331,13 @@ public partial class Bridge {
    return new Vector2(Physics134.Bash(flightDir.x,speed),Physics134.Bash(flightDir.y,speed));
  }
  void FlightTick(float dt,ref float x,ref float y,ref bool ground){
-   if(!Native137){ClassicFlight137(dt,ref x,ref y,ref ground);return;}
    float age=flightTotal-flight;
    bool launch=flightType==Skill.Launch;
    if(launch&&launchDelay135>0)launchDelay135-=dt;
    Vector2 v=new Vector2(x,y);
-   if(launch&&age<Data135.LaunchSurfaceDashCurveDuration){
+   if(launch&&!Native137){
+     if(age<CompatibilityDrive148)v=flightDir*TravelLaunch104(age/CompatibilityDrive148);
+   }else if(launch&&age<Data135.LaunchSurfaceDashCurveDuration){
      float mix=Physics134.Recovery(age,Wisp.SurfTime,Wisp.LaunchEnd,Wisp.LaunchRecovery);
      v=Vector2.Lerp(JumpSpeed100(age),v,Mathf.Clamp01(mix));
    }else if(!launch&&age==0)v=BashInitial134();
@@ -314,12 +352,13 @@ public partial class Bridge {
    }
    if(flightType==Skill.Launch&&Rebound(v.magnitude*dt,v,age,ref x,ref y,ref ground))return;
    x=v.x;y=v.y;ground=false;wasGround=false;flight=Mathf.Max(0,flight-dt);
-   sign=flightDir.x<0?-1:1;SetFace(sign);
-   pose=flightType==Skill.Bash?"Bash"+DirectionName(flightDir,false):"ChargeJump"+DirectionName(flightDir,false);
-   poseTime=age;poseLoop=false;
+   FlightPose142(age);
    if(!lumina.MoonOn)lumina.Burst(Center-flightDir*.65f,3,Tint(flightType),3,.3f);
    
-   if(flight<=0){pose=null;airLock=0;}
+   // The final timeline step closes the input window even when dt takes
+   // flight straight past zero. Never consume that buffer on the idle step.
+   if(launch&&flight<.0001f)ExitLaunch100();
+   else if(flight<=0){if(!HasMelee142)pose=null;airLock=0;}
  }
 }
 }

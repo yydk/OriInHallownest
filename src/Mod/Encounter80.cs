@@ -18,12 +18,22 @@ public partial class Bridge {
    var c=h.GetComponent<BoxCollider2D>();var r=h.GetComponent<Renderer>();
    return c&&c.enabled&&r&&r.enabled&&!r.forceRenderingOff;
  }
- static bool Ally95(HealthManager h){
+ // Damage is handled by HealthManager even after the Lords. An actual
+ // attack wakes the individual. Do not let aim assistance initiate a fight.
+ static bool PassiveMantis147(HealthManager h){
    if(!h||PlayerData.instance==null||!PlayerData.instance.defeatedMantisLords)return false;
    var area=h.gameObject.scene.name;
    if(string.IsNullOrEmpty(area)||!area.StartsWith("Fungus2_"))return false;
    string n=Object70(h.name);
-   return n=="Mantis"||n=="Mantis Flyer Child";
+   bool flying=n=="Mantis Flyer Child";
+   if(!flying&&n!="Mantis"&&n!="Gate Mantis")return false;
+   var control=FSMUtility.LocateFSM(h.gameObject,flying?"Mantis Flyer":"Mantis");
+   return !control||!control.isActiveAndEnabled||PassiveState147(flying,control.ActiveStateName);
+ }
+ static bool PassiveState147(bool flying,string state){
+   if(string.IsNullOrEmpty(state)||state=="Init")return true;
+   return flying?state=="Rest"||state=="Lord Def?"||state=="Lords Defeated"||state=="Disappear":
+      state=="Pause"||state=="Lords Defeated?"||state=="Friendly Idle"||state=="Bow"||state=="Anim";
  }
  // His original Death FSM accepts 15 individual TOOK DAMAGE events.
  // Let real attacks through only while the wounded body is listening.
@@ -58,7 +68,7 @@ public partial class Bridge {
    return null;
  }
  static bool CombatActive80(HealthManager h){
-   if(h==null||!h.isActiveAndEnabled||h.isDead||Ally95(h))return false;
+   if(h==null||!h.isActiveAndEnabled||h.isDead)return false;
    if(h.hp<=0)return Bat86(h)||Wound103(h)||FinalPhase104(h)!=null;
    var obj=h.gameObject;
    var name=Object70(obj.name);

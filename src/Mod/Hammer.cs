@@ -34,6 +34,7 @@ public partial class Bridge {
  }
  readonly HashSet<int> smashed=new HashSet<int>();
  void StartHammer(int step,int v,bool air){
+   ClearClash140();
    slamHit=hammerBraked=false;
    skill=Skill.Smash;castTime=hold=0;hammerClock=0;
    touchedSpike80=false;castAir=air;hammerStep=step;hammerDown=v<0;hammerUp=v>0;
@@ -44,6 +45,8 @@ public partial class Bridge {
    RegisterMove135(HammerId135(air,v,step),1f);
    prep=air?(step>0?.15f:0):step==0&&v==0?Data135.HammerPrep:0;
    if(v<0&&air){
+     // MeleeComboMoveHammerStomp.EnterStartState clears both axes.
+     rb.velocity=Vector2.zero;
      shortDrop=Physics2D.Raycast(Center,Vector2.down,Wisp.ShortSlam*Unit,1<<8).collider!=null;
      prep=shortDrop?Data135.SlamShortStart:Data135.SlamStart;
      lumina.Effect(4532,Center,sign,1f,-1000,shortDrop?.32f:.008f);
@@ -79,6 +82,9 @@ public partial class Bridge {
       if(castTime>=castEnd)StopSkill();return;
     }
     if(castTime<prep){
+     // UpdateStartState also clears the local velocity integrated this step.
+     // Do not pin the transform or affect Land, rebound or a legal cancel.
+     x=y=0;
      SetPose(shortDrop?"HammerAirSlamAttackShortv2":"HammerAirSlamAttack",castTime,false,shortDrop?"HammerAirSlamAttackShort":"HammerAirSlamAttack");
      return;
     }
@@ -136,6 +142,7 @@ public partial class Bridge {
    bool heavy=hammer==groundSmash[2]||hammerDown;
    if(shots.Count>0&&Has(44))CutShots100(point,Vector2.zero,(heavy?4.25f:2.87f)*Size85*tune138[Tune138.HammerRange],true);
    if(!skillFired){
+     OpenClash140(true,hammerUp,false,sign,hammerStep==1,1f);
      int fx=hammerUp?(castAir?4:3):hammerDown?9:castAir?5+hammerStep:hammerStep;
      lumina.SmashTrail(fx,Center,sign);
      Shake(heavy?.14f:.079f,.15f);

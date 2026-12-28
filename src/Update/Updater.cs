@@ -9,13 +9,13 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Windows.Forms;
 
-[assembly:AssemblyVersion("0.9.25.0")]
-[assembly:AssemblyTitle("奥日×空洞 0.9.25 更新")]
+[assembly:AssemblyVersion("0.9.26.0")]
+[assembly:AssemblyTitle("奥日×空洞 0.9.26 更新")]
 sealed partial class Update {
  const string Mod=@"hollow_knight_Data\Managed\Mods\OriInHallownest\";
  const string Dll=Mod+"OriInHallownest.dll", Flag=Mod+"portable.flag";
  const string App=@"hollow_knight_Data\app.info", Core=@"hollow_knight_Data\Managed\Assembly-CSharp.dll";
- const string Current="0.9.25";
+ const string Current="0.9.26";
  static readonly StringComparer CI=StringComparer.OrdinalIgnoreCase;
  readonly string root;
  readonly List<string> order=new List<string>();
@@ -174,14 +174,14 @@ sealed partial class Update {
    if(dir==null)return 0;
    var p=new Update(dir);
    try{
-    p.Lock();p.Inspect();
+    p.interactive=ui;p.Lock();p.Inspect();
     if(p.detected==Current){
      if(ui)MessageBox.Show("已是 "+Current+"，无需重复升级。\n"+p.root,Title);
      return 0;
     }
     if(!ui&&args[0]=="--check")return 0;
     if(ui&&MessageBox.Show("将 "+p.detected+" 升级到 "+Current+"\n"+p.root+
-     "\n\n修复攻击与充能跳跃重叠时的减速残留，附带参数调整工具。两个测试入口共用存档。\n只更新程序和校验文件，保留原有存档、按键和调参。\n\n确认升级这份游戏吗？",Title,
+     "\n\n本次更新优化手感，新增战斗与场景互动。两个测试入口共用存档。\n将从本机《精灵与萤火意志》补充动作，保留原有存档、按键和调参。\n\n确认升级这份游戏吗？",Title,
      MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return 0;
     p.Apply();
     if(ui)MessageBox.Show("已升级至 "+Current+"。兼容手感测试版使用 "+Entry+"，另有 "+Motion+" 和 "+Editor+"。\n"+

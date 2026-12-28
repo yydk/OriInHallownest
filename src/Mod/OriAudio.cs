@@ -234,7 +234,7 @@ public partial class Bridge {
    if(on)Cue(name,volume,owner,0);else ReleaseSound(owner);
  }
  void ListenToPose(string key){
-   if(playerSfx==null||GameManager.instance.isPaused||wheel||Aiming||Time.deltaTime<=0)return;
+   if(playerSfx==null||GameManager.instance.isPaused||wheel||(Aiming&&!LiveLaunch142)||Time.deltaTime<=0)return;
    if(hero.cState.transitioning||!hero.acceptingInput||hero.transform.position.y< -150f)return;
    bool wall=wallFace!=0||ceiling;
    if(hadWall!=wall){Cue(wall?"oriWallClimbEnter_Play":"oriWallClimbExit_Play",wall?.24f:.13f);hadWall=wall;}
@@ -265,13 +265,13 @@ public partial class Bridge {
    bool pause=GameManager.instance.isPaused||wheel;
    if(hero.cState.hazardDeath||hero.cState.hazardRespawning||hero.cState.transitioning){
      if(hadGlide||hadFall||hadSlide||starVoice||bombVoice||turretVoice||fireVoice)QuietWorld();
-   }else if(!pause&&!Aiming){
+   }else if(!pause&&(!Aiming||LiveLaunch142)){
      Sustain(ref starVoice,CountSkill(Skill.Star)>0,"star","oriWeaponChakramFlightLoop",.15f);
      Sustain(ref bombVoice,CountSkill(Skill.Burst)>0,"bomb","oriGrenadeLoop_Play",.105f);
      Sustain(ref turretVoice,CountSkill(Skill.Sentry)>0,"turret","spiritSentryExistLoop",.115f);
      Sustain(ref fireVoice,burning.Count>0,"burn","blazeSpellEffectStartEnemy.loop",.072f);
    }
-   playerSfx.Update(pause,Aiming);
+   playerSfx.Update(pause,Aiming&&!LiveLaunch142);
  }
 }
 }

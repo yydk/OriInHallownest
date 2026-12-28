@@ -5,7 +5,44 @@ namespace OriHall {
 public partial class Bridge {
  static readonly string[] bowAngles={"Minus90","Minus45","0","Plus45","Plus90"};
  static readonly string[] starAngles={"Neg90","Neg45","","45","90"};
- float flyTime;
+ float flyTime,refundable144,flapElapsed144;
+ bool flapActive144;
+ bool prepaid144;
+ float starRecovery144;
+ bool spearCharging144;
+ float spearChargeTime144,spearExitTime144;
+ int spearStage144;
+ bool SpearExit144(float dt,bool ground,ref float x,ref float y){
+   // StateTime is reset on each ChangeState, even for the zero-duration shot.
+   // The velocity curve uses the sum of the configured prior durations.
+   if(castTime==0){
+     spearStage144=3;spearExitTime144=0;
+     Vector2 drift=GuardDrive86(new Vector2(Physics134.Spear(aimSpeed135.x,1),Physics134.Spear(aimSpeed135.y,1)),Vector2.zero,dt);
+     x=drift.x;y=drift.y;return false;
+   }
+   spearExitTime144+=dt;
+   float offset=spearStage144>=4?Data135.SpikeShootSpearDuration:0;
+   if(spearStage144==5)offset+=Data135.SpikeImpactDuration;
+   x=0;y=SourceCurves.At(MoveData133.SpearExit,(offset+spearExitTime144)/Data135.SpikeEndDuration)*Unit;
+   if(spearStage144==5)return ground||spearExitTime144>Data135.SpikeEndDuration-Data135.SpikeImpactDuration-Data135.SpikeShootSpearDuration;
+   if(spearExitTime144>(spearStage144==3?Data135.SpikeShootSpearDuration:Data135.SpikeImpactDuration)){
+     spearExitTime144=0;spearStage144++;
+   }
+   return false;
+ }
+ // State entry and projectile creation are separate events. Never debit
+ // twice. Leave HK's life-in-lieu-of-energy option on the actual throw.
+ void PayOnEntry144(Skill s){
+   float amount=SkillCost83(s),before=energy;
+   if(s==Skill.Burst){
+     cool[(int)s]=Time.time+Data135.BurstThrowCooldown;
+     if(energy<amount*CostFactor&&!Training)return;
+   }
+   prepaid144=Spend(amount);
+   if(s==Skill.Burst){
+     refundable144=Training?0:Mathf.Max(0,before-energy);
+   }
+ }
  Vector2 spearGoal133;
  bool spentAirAim133,slowAirAim133;
  float SpikeBack133{get{return castAir?0:Wisp.SpikeBack;}}
@@ -47,10 +84,17 @@ public partial class Bridge {
      }
      return;
    }
-   if(s==Skill.Burst&&ExplodeEarlier())return;
+   if(s==Skill.Burst&&skill!=Skill.Burst&&ExplodeEarlier())return;
+   if(s==Skill.Flap&&flapActive144)return;
    if(s==Skill.Edge||Time.time<cool[(int)s]||(States135()&Block135(s))!=0)return;
    if(s==Skill.Smash&&!CanHammer(Vertical,!hero.cState.onGround))return;
-   if(s==Skill.Smash&&skill==s){QueueHammer();return;}
+   if(s==Skill.Smash&&skill==s){
+     // Interpret this edge when the combo provider runs. Jump/wall jump
+     // may end the current move earlier in the very same fixed update.
+     if(HammerGate135(Data135.Gate.Queue))QueueHammer();
+     else if(HammerGate135(Data135.Gate.Movement))pendingMelee142=slot;
+     return;
+   }
    if(s==Skill.Flash&&flash){CloseGlow();return;}
    if(s==Skill.Burst&&CountSkill(s)>=Wisp.MaxBombs)return;
    if(s==Skill.Star&&CountSkill(s)>=Wisp.MaxStars)return;
@@ -65,7 +109,7 @@ public partial class Bridge {
      OpenSpell133(s,slot);
      return;
    }
-   if(s==Skill.Launch ? !MovementAllowed135 : !AttackAllowed135)return;
+   if(s==Skill.Launch ? !CanAim142() : !AttackAllowed135)return;
    if(!CanSpend(SkillCost83(s))){Cue("oriChargeFlameNotEnoughEnergy_Play",.23f,null,.32f);LowMana95();return;}
    if(s==Skill.Launch){StartAim(s,null,slot);return;}
    Vector2 incoming=PlatformVelocity135();
@@ -95,6 +139,7 @@ public partial class Bridge {
        if(!castAir||s!=Skill.Burst&&s!=Skill.Arc&&s!=Skill.Spike)rb.velocity=Vector2.zero;
      }
    }
+   if(s==Skill.Spike||s==Skill.Star||s==Skill.Burst)PayOnEntry144(s);
    PrepareAudio(s);
    if(s==Skill.Arc){
      slowBow134=castAir&&!spentBow134;
@@ -126,8 +171,12 @@ public partial class Bridge {
        rb.velocity=velocity;leap=hero.cState.jumping=false;
      }
    }
-   if(s==Skill.Flap)BeginRelease(20/60f,44/60f);
-   if(s==Skill.Spike)StartSpike133();
+   if(s==Skill.Flap){
+     // AnimationEnd releases the vertical speed. UpdateAttack exits separately.
+     flapActive144=true;flapElapsed144=0;
+     BeginRelease(20/60f,44/60f);
+   }
+   if(s==Skill.Spike){spearCharging144=castAir;spearChargeTime144=0;StartSpike133();}
  }
  void BeginRelease(float fire,float length){
    if(skill==Skill.Burst)QuickGrenade93();
@@ -148,7 +197,10 @@ public partial class Bridge {
    toolTime=itemTime<0?poseTime:itemTime;
  }
  void KitMotion(float dt,ref float x,ref float y,ref bool ground){
-   if(flight>0){FlightTick(dt,ref x,ref y,ref ground);return;}
+   if(flight>0){
+     if(flightType==Skill.Launch&&skill==Skill.Smash)TickMelee142(dt,ref x,ref y,ref ground);
+     FlightTick(dt,ref x,ref y,ref ground);return;
+   }
    if(skill==Skill.None||Aiming)return;
    castTime+=dt;
    if(skill==Skill.Smash){HammerTick(dt,ref x,ref y,ref ground);return;}
@@ -186,14 +238,14 @@ public partial class Bridge {
              // The preceding release has already paid and emitted its arrow.
              float recovery=t-(rapidNext-Data135.ArcRapidFireCooldown);
              BeginRelease(0,BowLoose135(false));skillFired=true;castTime=recovery;
-           }else if(t>=rapidNext||!down){
+           }else if((rapidStarted?t>rapidNext:t>=rapidNext)||!down){
              releasePower=glory83?Wisp.SteadyDelay:0;
              if(!EmitSkill()){StopSkill();return;}
              rapidStarted=true;
              rapidNext=t+Data135.ArcRapidFireCooldown;hold=0;
              if(!down){BeginRelease(0,BowLoose135(false));skillFired=true;}
            }
-         }else if(!down||aimTime>=Data135.ArcAimDuration+Data135.ArcAimDurationCritical){
+         }else if(!down||aimTime>Data135.ArcAimDuration+Data135.ArcAimDurationCritical){
            hold=aimTime;
            BeginRelease(0,BowLoose135((glory83||aimTime>=Wisp.SteadyDelay)&&CanSpend(FullArrowCost89)));
          }
@@ -206,10 +258,15 @@ public partial class Bridge {
        castAir=!ground;
        BeginRelease(Data135.BurstProjectileSpawnDelay,GrenadeEnd135);
      }
-     if(skill==Skill.Spike&&castTime>SpikeBack133+Wisp.SpikeCharge)BeginRelease(0,Wisp.SpikeEnd);
+     if(skill==Skill.Spike){
+       if(!spearCharging144&&castTime>=Wisp.SpikeBack){spearCharging144=true;spearChargeTime144=0;}
+       else if(spearCharging144)spearChargeTime144+=dt;
+       if(spearChargeTime144>Wisp.SpikeCharge)BeginRelease(0,Wisp.SpikeEnd);
+     }
    }
    SetFace(sign);
-   if(castReleased&&!skillFired&&castTime+.000001f>=releaseAt){
+   if(castReleased&&!skillFired&&castTime>=releaseAt){
+      if(skill==Skill.Star)starRecovery144=0;
       skillFired=true;if(!EmitSkill()){if(skill==Skill.Star)queued=false;StopSkill();return;}
    }
    switch(skill){
@@ -239,7 +296,7 @@ public partial class Bridge {
      flyTime+=dt;
      if(!castReleased){
        if(flyTime+.000001f>SpikeBack133){
-         float phase=(flyTime-SpikeBack133)/Wisp.SpikeCharge;
+         float phase=spearChargeTime144/Wisp.SpikeCharge;
          Vector2 drift=GuardDrive86(new Vector2(Physics134.Spear(aimSpeed135.x,phase),Physics134.Spear(aimSpeed135.y,phase)),Vector2.zero,dt);
          x=drift.x;y=drift.y;
        }else{
@@ -250,7 +307,7 @@ public partial class Bridge {
        }
        SetPose(flyTime<SpikeBack133?"SpiritSpearJump":"SpiritSpearAttack",flyTime<SpikeBack133?flyTime:flyTime-SpikeBack133);
      }else{
-       x=0;y=SourceCurves.At(MoveData133.SpearExit,castTime/Wisp.SpikeEnd)*Unit;
+       if(SpearExit144(dt,ground,ref x,ref y)){StopSkill();return;}
        SetPose(castTime<.16f?"SpiritSpearAttack":"SpiritSpearResolveToFall",castTime<.16f?.38f+castTime:castTime-.16f);
      }break;
     case Skill.Flap:
@@ -259,7 +316,10 @@ public partial class Bridge {
      else if(castTime>=castEnd&&!ceiling&&wallFace==0)y=Wisp.FlapExit*Unit;
      break;
    }
-   if(castReleased&&castTime>=castEnd)StopSkill();
+   if(skill==Skill.Star&&castReleased&&!catching){
+     if(skillFired&&starRecovery144>=(ground?Data135.StarGroundPostShotDelay:Data135.StarAirPostShotDelay))StopSkill();
+     else if(skillFired)starRecovery144+=dt;
+   }else if(castReleased&&castTime>=castEnd&&skill!=Skill.Spike)StopSkill();
  }
  // Draw straight into the authored charging clip. The weapon, hands and
  // charge-light use one clock, including the fraction between physics ticks.
@@ -304,7 +364,8 @@ public partial class Bridge {
  bool EmitSkill(){
    bool full=skill==Skill.Arc?rapidBow&&glory83||releasePower>=Wisp.SteadyDelay&&CanSpend(FullArrowCost89):skill==Skill.Burst&&(glory83||groundGrenade134&&Mathf.Approximately(grenadeStrength134,Wisp.AimHigh));
    float cost=full&&skill==Skill.Arc?FullArrowCost89:SkillCost83(skill);
-   if(!Spend(cost))return false;
+   if(!prepaid144&&!Spend(cost))return false;
+   prepaid144=false;refundable144=0;
    var origin=Center;float wait=0;
    if(skill==Skill.Spike&&SpikeVector93().sqrMagnitude>0)aim=SpikeVector93().normalized;
    FireAudio(full);
@@ -334,7 +395,7 @@ public partial class Bridge {
      var star=NewShot(skill,origin,aim*Wisp.StarSpeed*Unit,Wisp.Star1,3.3f);star.slot=skillSlot;star.upgraded134=starPlus;star.radius=.51f*Size85*tune138[Tune138.StarRadius];wait=Data135.StarCoolDownTime;break;
    case Skill.Burst:
      var bomb=NewShot(skill,origin,BombVelocity(),full?Wisp.ChargedBurst:Wisp.Burst,4f);
-     bomb.fractures=Has(46);bomb.gravity=Wisp.BombGravity*Unit;bomb.charged=full;bomb.radius=.34f*Size85;wait=Data135.BurstThrowCooldown;break;
+     bomb.fractures=Has(46);bomb.gravity=Wisp.BombGravity*Unit;bomb.charged=full;bomb.radius=.34f*Size85;wait=Mathf.Max(0,cool[(int)skill]-Time.time);break;
    case Skill.Flap:
      Wind(origin,Forward);
      // LeafAttackCooldown is counted from EnterAttack, not deployment.

@@ -130,7 +130,6 @@ public partial class Bridge {
    return orig(victim,dir,kind);
  }
  void SharpHit82(On.HealthManager.orig_Hit orig,HealthManager victim,HitInstance hit){
-   if(enabledOri&&Practice&&Ally95(victim))return;
    if(enabledOri&&Practice&&victim&&hit.Source&&(hit.Source==bladeSource||hit.Source==powerSource||hit.Source==beamSource83)&&victim.name.StartsWith("Mushroom Brawler")){
      var previous=capTarget90;capTarget90=victim;
      try{orig(victim,hit);}finally{capTarget90=previous;}

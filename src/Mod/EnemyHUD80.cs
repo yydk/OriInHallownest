@@ -62,7 +62,7 @@ public partial class Bridge {
  }
  static bool Live80(Meter80 b){
    if(b.shape==null||!b.shape.enabled||b.view==null||!b.view.enabled||b.view.forceRenderingOff||
-      b.sprite!=null&&b.sprite.color.a<.06f||!CombatActive80(b.hp))return false;
+      b.sprite!=null&&b.sprite.color.a<.06f||!CombatActive80(b.hp)||PassiveMantis147(b.hp))return false;
    var body=b.shape.attachedRigidbody;
    return body==null||body.simulated;
  }

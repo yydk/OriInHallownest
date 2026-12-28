@@ -32,12 +32,12 @@ namespace OriHall {
    }
    // CharacterJumpSustain consumes only the speed that the initiating jump
    // registered. A late air jump does not create a fresh release budget.
-   internal static float Sustain(float y,bool held,float unit,float dt,ref float remaining){
+   internal static float Sustain(float y,bool held,float unit,float dt,ref float remaining,float gravity=-1){
      if(y<=0){remaining=0;return y;}
      if(!held&&remaining>0){
        y=Physics134.Release(y,ref remaining,Source62.ShortBrake*unit*dt);
      }
-     remaining=Math.Max(0,remaining-Source62.Gravity*unit*dt);
+     remaining=Math.Max(0,remaining-(gravity<0?Source62.Gravity*unit:gravity)*dt);
      return y;
    }
    internal static float SpearFactor(float time){return 1-Math.Min(1,Math.Max(0,time/Wisp.SpikeCharge));}

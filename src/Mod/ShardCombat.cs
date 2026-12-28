@@ -53,7 +53,7 @@ public partial class Bridge {
    float best=r*r;Vector2 p=a.point;HealthManager selected=null;
    for(int j=0;j<n;j++){
      var c=targets[j];HealthManager hp;
-     if(!EnemyBody(c,out hp)||a.struck.Contains(hp.GetInstanceID()))continue;
+     if(!EnemyBody(c,out hp)||PassiveMantis147(hp)||a.struck.Contains(hp.GetInstanceID()))continue;
      Vector2 q=c.bounds.center;float d=(q-a.point).sqrMagnitude;
      if(d>=best)continue;
      best=d;selected=hp;p=q;
@@ -70,7 +70,7 @@ public partial class Bridge {
  // 0.2 s overlap window, with one independent target set per explosion.
  readonly List<Shot> grenadeBursts=new List<Shot>(6);
  void BurstContacts134(Shot a){
-   Area(a.p,a.radius,a.power,Skill.Burst,a.touched,false,true,a.fragment?Hit81.Fragment:a.charged?Hit81.GrenadeFull:Hit81.Grenade);
+   Area(a.p,a.radius,a.power,Skill.Burst,a.touched,false,true,a.fragment?Hit81.Fragment:a.charged?Hit81.GrenadeFull:Hit81.Grenade,a.kind==Skill.Sentry);
  }
  void GrenadeBurst(Shot a,float radius){
    a.radius=radius;a.burstAge134=0;a.burstWait134=0;

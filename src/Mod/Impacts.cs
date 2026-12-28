@@ -93,7 +93,12 @@ public partial class Bridge{
     return best<9999;
  }
  void GroundImpact(Vector2 point,bool stomp,bool enemy=false){
-   Vector2 g=point;if(!enemy&&!FloorPoint(point,1.24f,2.52f,out g))g=point;
+   Vector2 g=point;
+   bool surface=!enemy&&FloorPoint(point,1.24f,2.52f,out g);
+   if(!surface)g=point;
+   // Air plunge reaches this branch only on landing. Ground slams must
+   // hit terrain too. An airborne enemy bounce or a travelling wave cannot.
+   if(HammerQuake140(enemy,stomp,surface))DefenderImpact140();
    float r=Size85*(stomp?5.95f:hammer==lowHammer?4.84f:5.4f);
    AtSound(stomp?"oriHammerHitStomp":"oriHammerHitSurfaceSlam",g,.62f);
    if(stomp&&hammerPlus&&!enemy)AtSound("oriHammerHitStompShockwaveExplo",g,.34f);

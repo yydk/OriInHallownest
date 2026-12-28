@@ -70,7 +70,7 @@ public partial class Bridge {
    }
    bool open=Input.GetKeyDown(K.F12)||PadOpen93();
    if(!setup93){
-   if(!open||!Usable(hero)||ownsClock||paneActive84||PlayerData.instance.atBench||skill!=Skill.None||spell133!=null||swing!=null||Time.timeScale<=0)return false;
+   if(!open||!Usable(hero)||ownsClock||Aiming||paneActive84||PlayerData.instance.atBench||skill!=Skill.None||spell133!=null||swing!=null||Time.timeScale<=0)return false;
      BeginSettings93();return true;
    }
    if(return95){

@@ -46,12 +46,13 @@ public partial class Bridge {
  readonly Collider2D[] found=new Collider2D[64];
  readonly HashSet<int> struck=new HashSet<int>();
  int chain,swordFace,sampleAt,queuedDir,queuedX;
- bool queued,bounced;
+ bool queued,bounced,skipPokeDive148;
  float linkAt;
  float reach83,quickRatio83;
  bool steadySword83,steadyContact83;
   // A ground tuning delay must not leak into the air combo or a jump cancel.
   bool LinkReady{get{return Time.time+.0001f>=linkAt;}}
+ float swordSeconds144;
  float frame,rootSpeed,tailTime,hitTime,hitDuration;
  float impactAge,impactFrame;
  string impactMove;
@@ -72,17 +73,13 @@ public partial class Bridge {
    }
    if(h.normalSlash!=null){bladeSource.layer=h.normalSlash.gameObject.layer;bladeSource.tag=h.normalSlash.gameObject.tag;}
  }
- void PressSword(){
-   if((States135()&Block135(Skill.Edge))!=0||clamber>0)return;
-   if(!AttackAllowed135&&!CanQueue135())return;
-   if(!SwordGate135(Data135.Gate.Queue))return;
-   queued=true;queuedDir=Vertical;queuedX=Horizontal;
- }
+ void PressSword(){freshSword144=true;}
  void EndSword(bool recovery){
+   if(!hammerClash140)CloseClash140();
    cutShots100.Clear();priorBlade137=false;
    if(swing!=null&&recovery&&swing.tail!=null){tail=swing.tail;tailTime=swing==upper?.05f:.18f;}
    else tailTime=0;
-   swing=null;airMotion=null;queued=false;frame=0;chain=-1;
+   swing=null;airMotion=null;queued=false;frame=swordSeconds144=0;chain=-1;
    if(bladeContact!=null)bladeContact.enabled=false;
 
  }
@@ -92,6 +89,7 @@ public partial class Bridge {
  void StartSword(bool ground){
    int next;int component=NextSword135(ground,out next);
    if(OnCooldown135(component)){queued=false;return;}
+   ClearClash140();
    InterruptDash135();bounceClock=0;cutShots100.Clear();priorBlade137=false;
    if(skill!=Skill.None)StopSkill();
    if(flight>0)flight=0;
@@ -119,8 +117,12 @@ public partial class Bridge {
    steadySword83=Charm83(14);steadyContact83=false;
    // Quick Slash reduces Ori's combo delays by 20%. The hit frames stay fixed.
    quickRatio83=Charm83(32) ? 0.80f : 1f;
-   sampleAt=swing.first;frame=0;queued=bounced=false;
-   pokeFirst133=swing==poke&&(history133.Poke()||!Native137);
+   sampleAt=swing.first;frame=swordSeconds144=0;queued=bounced=false;
+   // Compatibility keeps the first aerial lift and normal gravity through
+   // contact. Its repeat rebounds do not make every strike a first poke.
+   bool firstPoke148=swing==poke&&history133.Poke();
+   skipPokeDive148=firstPoke148&&!Native137;
+   pokeFirst133=firstPoke148||(swing==poke&&!Native137);
    if(swing==poke)leap=hero.cState.jumping=false;
    if(swing==airUp)leap=hero.cState.jumping=false;
    RegisterMove135(component,quickRatio83);
@@ -128,20 +130,24 @@ public partial class Bridge {
    linkAt=Time.time+(ground&&chain>=0?linkDelay*quickRatio83:0);
    tailTime=hitTime=turnTime=landing=dashExit=wallExit=glideExit=0;
    glide=false;struck.Clear();pendingGround81=hitSurface=false;
-   Cue(swing==upper||swing==airUp?"oriSwordAttackUp":swing==poke?"oriSwordAttackDownPoke":chain==4?"oriSwordAttackCharge":"oriSwordAttackBasic",chain==4?.42f:.33f);bladeContact.enabled=false;
+   bladeContact.enabled=false;
  }
  void SwordTick(float dt,bool ground){
    tailTime-=dt;
-   if(queued&&LinkReady&&AttackAllowed135&&(States135()&Block135(Skill.Edge))==0){
-     StartSword(ground);
-   }
-   else if(swing!=null&&frame>=swing.end&&!queued)EndSword(true);
-   else if(swing!=null&&!queued&&axis!=0&&(SwordGate135(Data135.Gate.Analog)||
-        axis*swordFace<0&&SwordGate135(Data135.Gate.Opposite)))EndSword(false);
+   if(swing!=null&&frame>=swing.end&&!queued)EndSword(true);
+   else if(swing!=null&&!queued&&AnalogExit144())EndSword(false);
  }
  void AttackStep(float dt,ref float x,ref float y,ref bool ground){
    var m=swing;if(m==null)return;
-   float old=frame;frame=Mathf.Min(m.end,frame+dt*60f);
+   // Dispatch the audio only if the move reaches its first update.
+   if(frame==0)Cue(swing==upper||swing==airUp?"oriSwordAttackUp":swing==poke?"oriSwordAttackDownPoke":chain==4?"oriSwordAttackCharge":"oriSwordAttackBasic",chain==4?.42f:.33f);
+   swordSeconds144+=dt;
+   float old=frame;
+   {
+     float exact=swordSeconds144*60f;
+     int nextFrame=(int)System.Math.Ceiling(exact);
+     frame=Mathf.Min(m.end,Data135.Reached144(swordSeconds144,nextFrame/60f,true)?nextFrame:exact);
+   }
    SetFace(swordFace);
    int key=m==poke?7:m==airUp?6:m==juggle?5:airMotion!=null?chain:-1;
    var rule=key<0?null:MoveData133.Air[key];
@@ -151,7 +157,7 @@ public partial class Bridge {
      if(rule.boost>=0&&Motion133.Cross(old,frame,rule.boost)){
        if(m==airUp&&history133.Boost())
          y=GuardDrive86(Vector2.up*(rule.boostY*Unit),new Vector2(x,0),dt).y;
-       if(m==poke)y=rule.boostY*Unit*(DownTarget133(rule.range)?rule.near:1);
+       if(m==poke&&!skipPokeDive148)y=rule.boostY*Unit*(DownTarget133(rule.range)?rule.near:1);
      }
    }
    var diff=rig.RootAt(m.key,frame/60f)-rig.RootAt(m.key,old/60f);
@@ -203,6 +209,7 @@ public partial class Bridge {
    Vector2 hand,tip;blade.Line(m.key,f,swordFace,foot,Scale,out hand,out tip);
    tip=hand+(tip-hand)*reach83;
    bool vertical=false;
+   if(f==m.first)OpenClash140(false,m==upper||m==airUp,m==poke,swordFace,chain==1||chain==3,reach83);
    if(f==m.first)Shake(chain==4?.081f:.044f,.112f);
    if(f==m.first)lumina.Fire(trailIndex,trailSize,vertical,swordFace,foot,!hero.cState.onGround||m==upper);
    if(f==m.first&&Charm83(35))Elegy83(m);
@@ -261,10 +268,12 @@ public partial class Bridge {
    int count=Physics2D.OverlapCapsuleNonAlloc(center,size,CapsuleDirection2D.Horizontal,angle,found,~(1<<hero.gameObject.layer));
    for(int i=0;i<count&&swing==m;i++){
     var c=found[i];if(c==null||c.transform.IsChildOf(hero.transform))continue;
+    if(BladeThorn146(c,m,b.center,foot)||BladeSpore147(c,m,b.center,foot))continue;
     // HK's spike layer is normally ignored by nail-on-nail checks.
     if(Spike71(c)||c.gameObject.layer==17&&HardSurface81(c)){SpikeCut71(c,m,b,foot);continue;}
     if(c.gameObject.layer==bladeSource.layer&&!NailListener81(c))continue;
     if(Has(44)&&ParryShot(c))continue;
+    if(EnemyBlade140(c))continue;
     var target=c.gameObject;
     // Respect the collision matrix used by the knight's attack. In particular,
     // an enemy's large AI wake-up or detection trigger is not its hurtbox.
@@ -319,7 +328,7 @@ public partial class Bridge {
  }
  void Damage(On.HeroController.orig_TakeDamage orig,HeroController h,GameObject source,CollisionSide side,int amount,int hazard){
    if(h!=hero||!enabledOri||!ready){orig(h,source,side,amount,hazard);return;}
-   if(Aiming||wheel||Deflects(source,hazard))return;
+   if((Aiming&&!LiveLaunch142)||wheel||Deflects(source,hazard))return;
    var pd=PlayerData.instance;var s=h.cState;
    float before=Life+BlueLife99;
    var incoming=source!=null?source.GetComponentInParent<HealthManager>():null;
