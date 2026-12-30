@@ -310,6 +310,7 @@ public partial class Bridge {
    else wallDouble134=Physics134.DashClock(wallDouble134,dt);
    UpdateClocks135(dt,ground&&!wasGround);
    if(ground){bounceClock=0;history133=new AirHistory133();}
+   if(Native137)LandPoke155(ground?0:WallContacts155());
    if(ground||wallFace!=0)spentBow134=spentAirAim133=false;
    if(ground||!leap)sustain133=0;
    bool gliding=feather&&!ground&&dashTime<=0&&wallFace==0&&!ceiling&&flight<=0&&

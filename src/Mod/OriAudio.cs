@@ -7,12 +7,13 @@ using UnityEngine.Audio;
 namespace OriHall {
 // PCM is decoded from local Wwise media at build time. Keep only recently
 // played clips in Unity. No native sound engine or background process needed.
-internal sealed class OriSoundBank : IDisposable {
+internal sealed partial class OriSoundBank : IDisposable {
  sealed class Sample {
    public int rate,channels,frames;
    public long offset;
    public AudioClip clip;
    public float last;
+   public bool scheduled,unusedWarm;
  }
  sealed class Cue {
    public Sample[] samples;
@@ -29,15 +30,15 @@ internal sealed class OriSoundBank : IDisposable {
      src.Stop();src.clip=null;owner=eventName=null;fade=0;paused=false;
    }
  }
- readonly Dictionary<string,Cue> cues=new Dictionary<string,Cue>();
+ Dictionary<string,Cue> cues=new Dictionary<string,Cue>();
  readonly Voice[] voices=new Voice[26];
  readonly System.Random shuffle=new System.Random();
  readonly byte[] bytes=new byte[65536];
  readonly float[] buffer=new float[32768];
  BinaryReader input;
  int samplesInMemory;
- public void Load(GameObject host){
-   input=new BinaryReader(File.OpenRead(Path.Combine(PublicRuntime.Folder,"ori-sfx.bin")));
+ static Dictionary<string,Cue> Index155(BinaryReader input){
+   var cues=new Dictionary<string,Cue>();
    if(System.Text.Encoding.ASCII.GetString(input.ReadBytes(8))!="OriSFX50")throw new InvalidDataException("SFX header");
    int count=input.ReadInt32();
    if(count<1||count>1024)throw new InvalidDataException("SFX count");
@@ -53,6 +54,18 @@ internal sealed class OriSoundBank : IDisposable {
      cues.Add(key,cue);
    }
    if(input.BaseStream.Position!=input.BaseStream.Length)throw new InvalidDataException("SFX size");
+   return cues;
+ }
+ public void Load(GameObject host){
+   input=new BinaryReader(File.OpenRead(Path.Combine(PublicRuntime.Folder,"ori-sfx.bin")));
+   if(!ReadyIndex155()){
+     // A slow or unavailable worker cannot hold up the hero. Use the
+     // original on-demand path with its own reader and validated offsets.
+     indexing155=null;
+     cues=Index155(input);
+     QueueCommon155();
+   }
+   int count=cues.Count;
    var bus=new GameObject("Ori | Player SFX");
    bus.transform.SetParent(host.transform,false);
    for(int i=0;i<voices.Length;i++){
@@ -69,14 +82,14 @@ internal sealed class OriSoundBank : IDisposable {
  }
  AudioClip Clip(Sample s,string name){
    s.last=Time.realtimeSinceStartup;
-   if(s.clip!=null)return s.clip;
+   if(s.clip!=null){s.unusedWarm=false;return s.clip;}
    int size=s.channels*s.frames;
    if(samplesInMemory+size>21000000){
      foreach(var c in cues.Values)foreach(var a in c.samples){
        if(a.clip==null||s.last-a.last<8)continue;
        bool held=false;foreach(var v in voices)if(v.src.clip==a.clip){held=true;break;}
        if(held)continue;
-       UnityEngine.Object.Destroy(a.clip);a.clip=null;samplesInMemory-=a.frames*a.channels;
+       UnityEngine.Object.Destroy(a.clip);a.clip=null;a.unusedWarm=false;samplesInMemory-=a.frames*a.channels;
      }
    }
    input.BaseStream.Position=s.offset;
@@ -140,6 +153,7 @@ internal sealed class OriSoundBank : IDisposable {
    foreach(var v in voices)if(v!=null&&v.src!=null&&v.eventName!=null)v.Clear();
  }
  public void Dispose(){
+   CancelWarm155();
    Silence();
    foreach(var c in cues.Values)foreach(var a in c.samples)if(a.clip!=null)UnityEngine.Object.Destroy(a.clip);
    cues.Clear();if(input!=null)input.Dispose();
@@ -168,7 +182,10 @@ public partial class Bridge {
    if(soundHero==h||soundFailed||!enabledOri||h.cState==null||h.cState.dead)return;
    try{
      RestoreKnight();
-     if(playerSfx==null){playerSfx=new OriSoundBank();playerSfx.Load(gameObject);}
+     if(playerSfx==null){
+       playerSfx=staging155??new OriSoundBank();staging155=null;
+       playerSfx.Load(gameObject);
+     }
      var controller=h.GetComponent<HeroAudioController>();
      var root=h.GetComponent<AudioSource>();
      var group=controller!=null&&controller.jump!=null?controller.jump.outputAudioMixerGroup:null;

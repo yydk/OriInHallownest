@@ -30,6 +30,7 @@ public partial class Bridge:MonoBehaviour {
 
   Practice=Array.IndexOf(Environment.GetCommandLineArgs(),"-ori-practice")>=0||Flag70("-ori-journey")||Flag70("-ori-colosseum")||Flag70("-ori-hall");
   TestStart();
+  StartAudio155();
   portable102=true;
   Practice|=portable102;
   ReadControls93();InstallAim94();InstallCores95();
@@ -78,6 +79,6 @@ public partial class Bridge:MonoBehaviour {
    gm.playerData.respawnScene="Town";gm.playerData.respawnMarkerName="RestBench";gm.playerData.respawnType=1;
    gm.BeginSceneTransition(new GameManager.SceneLoadInfo{SceneName="Town",EntryGateName="left1",IsFirstLevelForPlayer=true,AlwaysUnloadUnusedAssets=true,WaitForSceneTransitionCameraFade=false,PreventCameraFadeOut=true});
  }
- void Update(){ TestTick();try{if(SettingsTick93())return;BenchTick96();PaneTick84();GrowthTick81();TickCore95();KitUpdate();Update70();CharmsTick83();UpdateZote89();}catch(Exception ex){KitFault(ex);} }
+ void Update(){ TestTick();PumpAudio155();try{if(SettingsTick93())return;BenchTick96();PaneTick84();GrowthTick81();TickCore95();KitUpdate();Update70();CharmsTick83();UpdateZote89();}catch(Exception ex){KitFault(ex);} }
 }
 }

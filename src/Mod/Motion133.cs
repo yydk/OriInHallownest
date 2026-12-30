@@ -11,6 +11,9 @@ namespace OriHall {
    }
    internal bool Boost(){if(boosted)return false;boosted=true;return true;}
    internal bool Poke(){if(poked)return false;poked=true;return true;}
+   // Land is a contact event, not an air-limit refresh. Upward boosts and
+   // the other moves' velocity records have independent lifetimes.
+   internal void LandOnWall155(){poked=false;}
    internal void Refresh(){applied=0;}
  }
  internal static class Motion133 {
@@ -71,6 +74,7 @@ namespace OriHall {
    bool HorizontalHammer133{get{return skill==Skill.Smash&&castAir&&!hammerUp&&!hammerDown;}}
    bool HammerCancel133{get{return skill==Skill.Smash&&HammerGate135(Data135.Gate.Movement);}}
    void ResetMotion133(){
+     terrainSides155=0;
      history133=new AirHistory133();sustain133=0;pokeFirst133=applyHammer133=slowAirAim133=spentAirAim133=false;
    }
  }
