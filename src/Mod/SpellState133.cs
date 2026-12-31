@@ -6,10 +6,18 @@ public partial class Bridge {
  sealed class SpellState133 {
    public Skill kind;
    public int slot,face;
-   public bool air,charging,full,fired,glory,waterSetup;
+   public bool air,charging,full,fired,glory,waterSetup,started;
    public float time,held,trigger,end;
    public string Clip{get{return charging?"Glow":air?"GlowQuickReleaseAir":"GlowQuickRelease";}}
-   public float SampleTime{get{return time;}}
+   // A timeline can have an outstanding event even after its state
+   // unsubscribes. The animator samples a playing clip only once.
+   public SpellState133 playing159;
+   public bool stopped159;
+   public void EndSample159(){
+     if(playing159!=null)playing159.stopped159=true;
+     playing159=null;
+   }
+   public float SampleTime{get{return playing159==null?time:playing159.time;}}
    public bool WritesVelocity(float value,bool swimming){
      if(charging||fired||Mathf.Approximately(value,0))return false;
      // Turret checks IsPerforming(Swimming) at the time of the callback.
@@ -19,16 +27,59 @@ public partial class Bridge {
    }
  }
  SpellState133 spell133;
+ // SeinLogicCycle.GetFlags reads the state before Jump/DoubleJump run.
+ // The first update can consume both inputs. Later, Glow stops blocking
+ // on its effect event and quick Blaze on leaving its release state.
+ // Turret's independent root-motion subscription never sets this flag.
+ bool CastingAtJump159(){
+   if(skill==Skill.Spike)return !spearReady159;
+   if(skill==Skill.Burst&&!castReleased&&castTime>0)return true;
+   if(skill==Skill.Heal&&castTime>0)return true;
+   var state=spell133;
+   if(state==null||!state.started)return false;
+   return state.kind==Skill.Flash&&!state.fired||state.kind==Skill.Blaze;
+ }
+ void SpellOnTakeoff159(){
+   var state=spell133;
+   if(state==null||state.started||state.charging||state.full||state.air)return;
+   // Air/ground presentation is selected when the cast updates after
+   // takeoff, even when the input was collected on the floor.
+   state.air=true;
+   state.trigger=Data135.EffectAir;
+   state.end=Data135.ReleaseAir;
+ }
  bool RootedBlaze{get{return spell133!=null&&spell133.charging;}}
  static bool Spell133(Skill s){return s==Skill.Sentry||s==Skill.Flash||s==Skill.Blaze;}
+ // OnExit leaves the start timeline playing. Losing its binding
+ // removes root motion, but its paid event can still enter Releasing.
+ SpellState133 detachedTurret159,removedSpell159;
+ void UnbindSpell159(){
+   var previous=spell133;
+   if(!previous.started||previous.charging){CloseSpell133();return;}
+   removedSpell159=previous;spell133=null;
+ }
+ void RecheckBinding159(){
+   // Multiple edits of the inventory can happen between logic cycles.
+   // Only the loadout seen by the next cycle can remove this provider.
+   if(removedSpell159==null||spell133!=null)return;
+   int slot=System.Array.IndexOf(slots,removedSpell159.kind);
+   if(slot<0)return;
+   spell133=removedSpell159;spell133.slot=slot;removedSpell159=null;
+ }
+ void ResetSpells159(){removedSpell159=detachedTurret159=null;CloseSpell133();}
  void CloseSpell133(){
    if(spell133==null)return;
+   spell133.EndSample159();
    if(spell133.charging)ReleaseSound("cast");
    spell133=null;
  }
  void OpenSpell133(Skill s,int index){
    // Turret pays before ChangeState(1). Glow pays when the event runs.
-   if(s==Skill.Sentry&&!Spend(SkillCost83(s)))return;
+   if(s==Skill.Sentry){
+     if(!Spend(SkillCost83(s)))return;
+     if(removedSpell159!=null&&removedSpell159.kind==s)removedSpell159=null;
+     detachedTurret159=null;
+   }
    CloseSpell133();
    int facing=Horizontal!=0?Horizontal:hero.cState.facingRight?1:-1;
    if(wallFace!=0)facing=-wallFace;
@@ -48,13 +99,31 @@ public partial class Bridge {
    glide=false;
    if(PlantsFeet(s)){
      dashExit=wallGrace=wallExit=clamber=airLock=bounceClock=glideExit=0;
-     lipSide=nearSide=wallFace=0;grip=ceiling=dashBump=false;jumpBuf=dashBuf=0;
+     lipSide=nearSide=wallFace=0;grip=ceiling=dashBump=false;dashBuf=0;
+     if(spell133.charging)jumpBuf=0;
      leap=hero.cState.jumping=false;
    }
  }
  void TickSpell133(float dt,ref float x,ref float y,bool ground){
+   if(removedSpell159!=null){
+     removedSpell159.EndSample159();
+     if(removedSpell159.kind==Skill.Sentry&&!removedSpell159.fired)detachedTurret159=removedSpell159;
+     if(removedSpell159.kind==Skill.Flash&&flash&&System.Array.IndexOf(slots,Skill.Flash)<0)CloseGlow();
+     removedSpell159=null;
+   }
+   var pending=detachedTurret159;
+   if(pending!=null){
+     pending.time+=dt;
+     if(!pending.fired&&Data135.Reached144(pending.time,pending.trigger,true)){
+       pending.fired=true;FireSpell133(pending);
+     }
+     if(pending.time>=pending.end)detachedTurret159=null;
+   }
    var state=spell133;if(state==null)return;
-   state.time+=dt;
+   // The first update enters the release at time zero. Root motion,
+   // callbacks and state exit all read this same playback clock.
+   if(state.started)state.time+=dt;
+   state.started=true;
    if(state.charging){
      bool held=Held(state.slot);
      if(held)state.held+=dt;
@@ -77,6 +146,10 @@ public partial class Bridge {
    if(skill!=Skill.None||swing!=null)return;
    SetFace(state.face);
    if(state.charging)return;
+   // Sharing affects the pose and animator delta only. The new
+   // controller keeps its own event and exit times, even on a late bind.
+   var playing=detachedTurret159;
+   state.playing159=playing!=null&&!playing.stopped159&&!state.full&&playing.Clip==state.Clip?playing:null;
    float t=state.SampleTime;
    SampleMotion133(rig.RootAt(state.Clip,t)-rig.RootAt(state.Clip,Mathf.Max(0,t-dt)),0);
    // The movement modifier is consumed once by CharacterLeftRightMovement.

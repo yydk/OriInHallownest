@@ -12,6 +12,9 @@ public partial class Bridge {
  bool spearCharging144;
  float spearChargeTime144,spearExitTime144;
  int spearStage144;
+ // The spell can be Ready while the combo handler still owns its move.
+ // CanBeInterruptedBy(MovementAbility) queries IsStatePerforming.
+ bool spearReady159;
  bool SpearExit144(float dt,bool ground,ref float x,ref float y){
    // StateTime is reset on each ChangeState, even for the zero-duration shot.
    // The velocity curve uses the sum of the configured prior durations.
@@ -74,7 +77,7 @@ public partial class Bridge {
           spell133!=null&&spell133.kind==Skill.Sentry&&!spell133.fired||skill==Skill.Flap&&!castAir;
  }}
  float healStrike;
- void UseSlot(int slot){
+ void UseSlot(int slot,bool fromCombo=false){
    Skill s=slots[slot];
    if(!CanUse81((int)s)||s==Skill.Heal&&DreamFocus89)return;
    if(s==Skill.Star&&starPlus&&CountSkill(s)>0){
@@ -104,14 +107,14 @@ public partial class Bridge {
    // The three spell controllers subscribe to root motion independently.
    // They never grant an attack or movement cancel to a different provider.
    if(Spell133(s)){
-     if(spell133!=null&&!spell133.fired)return;
+     if(spell133!=null&&(!spell133.fired||spell133.kind==s&&s==Skill.Blaze))return;
      if(!CanSpend(SkillCost83(s))){Cue("oriChargeFlameNotEnoughEnergy_Play",.23f,null,.32f);LowMana95();return;}
      OpenSpell133(s,slot);
      return;
    }
    if(s==Skill.Launch ? !CanAim142() : !AttackAllowed135)return;
    if(!CanSpend(SkillCost83(s))){Cue("oriChargeFlameNotEnoughEnergy_Play",.23f,null,.32f);LowMana95();return;}
-   if(s==Skill.Launch){StartAim(s,null,slot);return;}
+   if(s==Skill.Launch){StartAim(s,null,slot,fromCombo);return;}
    Vector2 incoming=PlatformVelocity135();
    StopSkill();ClearCombat();landing=tailTime=turnTime=0;castAir=!hero.cState.onGround;
    InterruptDash135();flight=0;
@@ -134,7 +137,9 @@ public partial class Bridge {
      bool keepWall=s==Skill.Burst&&wallFace!=0;grenadeAtWall135=keepWall;
      dashExit=wallGrace=wallExit=clamber=airLock=bounceClock=glideExit=0;
      lipSide=nearSide=0;if(!keepWall){wallFace=0;grip=false;}
-     ceiling=dashBump=false;jumpBuf=dashBuf=0;
+     ceiling=dashBump=false;dashBuf=0;
+     // Grenade and JumpHandler read the same press at different cycle slots.
+     if(s!=Skill.Burst)jumpBuf=0;
      if(CastLock){leap=hero.cState.jumping=false;
        if(!castAir||s!=Skill.Burst&&s!=Skill.Arc&&s!=Skill.Spike)rb.velocity=Vector2.zero;
      }
@@ -176,7 +181,7 @@ public partial class Bridge {
      flapActive144=true;flapElapsed144=0;
      BeginRelease(20/60f,44/60f);
    }
-   if(s==Skill.Spike){spearCharging144=castAir;spearChargeTime144=0;StartSpike133();}
+   if(s==Skill.Spike){spearReady159=false;spearCharging144=castAir;spearChargeTime144=0;StartSpike133();}
  }
  void BeginRelease(float fire,float length){
    if(skill==Skill.Burst)QuickGrenade93();
@@ -300,14 +305,15 @@ public partial class Bridge {
          Vector2 drift=GuardDrive86(new Vector2(Physics134.Spear(aimSpeed135.x,phase),Physics134.Spear(aimSpeed135.y,phase)),Vector2.zero,dt);
          x=drift.x;y=drift.y;
        }else{
-         ground=wasGround=false;coyote=0;
+         ground=wasGround=false;
          Vector2 retreat=Vector2.ClampMagnitude((spearGoal133-Center)/(dt*Tuning.SpearJump),MoveData133.SpearLimit*Unit);
          aimSpeed135=GuardDrive86(retreat,Vector2.zero,dt);
          x=aimSpeed135.x;y=aimSpeed135.y;
        }
        SetPose(flyTime<SpikeBack133?"SpiritSpearJump":"SpiritSpearAttack",flyTime<SpikeBack133?flyTime:flyTime-SpikeBack133);
      }else{
-       if(SpearExit144(dt,ground,ref x,ref y)){StopSkill();return;}
+       if(spearReady159){StopSkill();return;}
+       if(SpearExit144(dt,ground,ref x,ref y)){spearReady159=true;return;}
        SetPose(castTime<.16f?"SpiritSpearAttack":"SpiritSpearResolveToFall",castTime<.16f?.38f+castTime:castTime-.16f);
      }break;
     case Skill.Flap:

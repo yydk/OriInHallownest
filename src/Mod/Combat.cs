@@ -117,7 +117,8 @@ public partial class Bridge {
    steadySword83=Charm83(14);steadyContact83=false;
    // Quick Slash reduces Ori's combo delays by 20%. The hit frames stay fixed.
    quickRatio83=Charm83(32) ? 0.80f : 1f;
-   sampleAt=swing.first;frame=swordSeconds144=0;queued=bounced=false;
+   BeginMeleeMotion160();
+   sampleAt=swing.first;frame=swordSeconds144=0;queued=bounced=sampledLift160=false;
    // Compatibility keeps the first aerial lift and normal gravity through
    // contact. Its repeat rebounds do not make every strike a first poke.
    bool firstPoke148=swing==poke&&history133.Poke();
@@ -137,6 +138,37 @@ public partial class Bridge {
    if(swing!=null&&frame>=swing.end&&!queued)EndSword(true);
    else if(swing!=null&&!queued&&AnalogExit144())EndSword(false);
  }
+ // The air melee animation is sampled after the combo update. The
+ // animator publishes its delta to the movement controller, which consumes
+ // the published sample at its next step. Keep clip and hit clocks live.
+ Vector3 airPoseDelta160,airDriveDelta160;
+ bool airPoseEnd160,airDriveEnd160,airMotionEnd160;
+ void BeginMeleeMotion160(){
+   airPoseDelta160=airDriveDelta160=Vector3.zero;
+   airPoseEnd160=airDriveEnd160=airMotionEnd160=false;
+ }
+ Vector3 AirMeleeMotion160(Vector3 current,bool ended=false){
+   Vector3 delta=airDriveDelta160;
+   airDriveDelta160=airPoseDelta160;
+   airPoseDelta160=current;
+   airMotionEnd160=airDriveEnd160;
+   airDriveEnd160=airPoseEnd160;
+   airPoseEnd160=ended;
+   return delta;
+ }
+ // The timeline boost sets platform speed after the preceding movement.
+ // Consume it before gravity or aim damping on the next integration, only
+ // if the move survived through the event and the lift is still available.
+ bool sampledLift160;
+ void ApplySwordLift160(float dt,float x,ref float y,bool ground){
+   if(sampledLift160||swing==null||swing!=airUp)return;
+   var rule=MoveData133.Air[6];
+   if(rule.boost<0||!Data135.Reached144(MovementSample160(swordSeconds144),rule.boost/60f,true))return;
+   // Refreshing air charges cannot replay an event that already fired.
+   sampledLift160=true;
+   if(!ground&&history133.Boost())
+     y=GuardDrive86(Vector2.up*(rule.boostY*Unit),new Vector2(x,0),dt).y;
+ }
  void AttackStep(float dt,ref float x,ref float y,ref bool ground){
    var m=swing;if(m==null)return;
    // Dispatch the audio only if the move reaches its first update.
@@ -154,13 +186,11 @@ public partial class Bridge {
    if(!ground&&rule!=null){
      if(Motion133.Cross(old,frame,rule.apply))
        rule.Apply(ref x,ref y,Unit,history133.Enter(key));
-     if(rule.boost>=0&&Motion133.Cross(old,frame,rule.boost)){
-       if(m==airUp&&history133.Boost())
-         y=GuardDrive86(Vector2.up*(rule.boostY*Unit),new Vector2(x,0),dt).y;
-       if(m==poke&&!skipPokeDive148)y=rule.boostY*Unit*(DownTarget133(rule.range)?rule.near:1);
-     }
+     if(m==poke&&!skipPokeDive148&&rule.boost>=0&&Motion133.Cross(old,frame,rule.boost))
+       y=rule.boostY*Unit*(DownTarget133(rule.range)?rule.near:1);
    }
    var diff=rig.RootAt(m.key,frame/60f)-rig.RootAt(m.key,old/60f);
+   if(airMotion!=null||m==airUp||m==poke)diff=AirMeleeMotion160(diff);
    if(m==poke)SampleMotion133(diff,rule.rootY);
    else{
     int component=SwordData135(false);

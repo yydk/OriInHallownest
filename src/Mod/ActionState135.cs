@@ -91,8 +91,15 @@ public partial class Bridge {
  static bool Window144(int id,Gate135 g,float time){
    return Data135.Open(id,g,time,true);
  }
+ // The combo handler sees the movement window from the last timeline
+ // sample. EnterMove starts at time zero, before the first interval elapses.
+ float meleeStep160;
+ float MovementSample160(float elapsed){return Mathf.Max(0,elapsed-meleeStep160);}
+ bool WeaponWindow160(int id,Gate135 gate,float elapsed){
+   return Window144(id,gate,gate==Gate135.Movement?MovementSample160(elapsed):elapsed);
+ }
  bool SwordGate135(Gate135 gate){
-   return swing==null||frame>=swing.end||Window144(SwordData135(true),gate,swordSeconds144);
+   return swing==null||frame>=swing.end||WeaponWindow160(SwordData135(true),gate,swordSeconds144);
  }
  internal static int HammerTimeline135(bool air,int index,bool up){
    if(up)return air?20334:19654;
@@ -106,8 +113,13 @@ public partial class Bridge {
      if(!castAir)return Window144(20071,gate,castTime);
      return hammerStep!=0&&Window144(hammerStep==1?19933:19634,gate,castTime);
    }
-   if(t>=hammer.length)return true;
-   return Window144(hammerDown?20013:HammerTimeline135(castAir,hammerStep,hammerUp),gate,t);
+   // Use the same sample at clip exit. Otherwise stepping across the
+   // queue end and clip end at once can release an expired queued press.
+   // A separate wind-up has already consumed the entry update.
+   // The attack timeline starts at zero on that transition.
+   float window=prep>0&&castReleased?t:MovementSample160(t);
+   if(window>=hammer.length)return true;
+   return Window144(hammerDown?20013:HammerTimeline135(castAir,hammerStep,hammerUp),gate,gate==Gate135.Movement||(gate==Gate135.Attack&&HorizontalHammer133)?window:t);
  }
  bool MovementAllowed135{get{
    if(!FlightGate135(Gate135.Movement)||!SwordGate135(Gate135.Movement))return false;
@@ -118,7 +130,7 @@ public partial class Bridge {
     case Skill.Burst:return castReleased&&castTime>=GrenadeLock135;
     case Skill.Flap:return false;
     case Skill.Arc:return BowGate135(Gate135.Movement);
-    case Skill.Spike:return true;
+    case Skill.Spike:return !spearReady159;
     default:return true;
    }
  }}
@@ -180,9 +192,10 @@ public partial class Bridge {
    }
    if(swing!=null&&Array.IndexOf(slots,Skill.Edge)<0)ClearCombat();
    if(flight>0&&flightType==Skill.Launch&&Array.IndexOf(slots,flightType)<0)ExitLaunch100();
+   RecheckBinding159();
    if(spell133!=null){
      int next=Array.IndexOf(slots,spell133.kind);
-     if(next<0)CloseSpell133();else spell133.slot=next;
+     if(next<0)UnbindSpell159();else spell133.slot=next;
    }
  }
 }

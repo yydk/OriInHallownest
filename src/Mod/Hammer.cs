@@ -27,15 +27,53 @@ public partial class Bridge {
  bool hammerDown,hammerUp,hammerQueued,shortDrop;
  bool diving83;
  float prep,hammerClock,fallStart134;
- bool groundBurst;
+ bool groundBurst,slamCommitted158;
+ // RaycastForDamageableOrGround. A close start goes straight to Land.
+ // Use HK terrain and active hit receivers. Keep the swept contacts below
+ // for actual physics, damage, parries and breakable surfaces.
+ bool StompContact158(float reach){
+   if(reach<=0)return false;
+   var p=Center;
+   int n=Physics2D.RaycastNonAlloc(p,Vector2.down,hammerSweep,reach);
+   for(int i=0;i<n;i++){
+     var c=hammerSweep[i].collider;
+     if(c==null)continue;
+     if(c.gameObject.layer==8){if(!c.isTrigger)return true;continue;}
+     HealthManager hp;
+     if(c.bounds.min.y<p.y&&EnemyBody(c,out hp)&&hp.hp>0&&!hp.isDead)return true;
+   }
+   return false;
+ }
  bool CanHammer(int v,bool air){
     int step=skill==Skill.Smash&&!hammerUp&&!hammerDown&&v==0&&castAir==air&&hammerStep>=0&&hammerStep<2?hammerStep+1:0;
     return !OnCooldown135(HammerId135(air,v,step));
  }
  readonly HashSet<int> smashed=new HashSet<int>();
+ // An airborne chain shares the weapon's gravity multiplier. The combo
+ // handler clears ShouldModifyGravity on replacement and restores it on
+ // ground contact. UpdateRootMotion still consumes X in that state.
+ bool hammerGravityRamp161,airHammerUsed161;
+ float weaponGravity161;
+ void ResetHammerGravity161(){
+   hammerGravityRamp161=airHammerUsed161=false;weaponGravity161=0;
+ }
+ float SimpleGravity161(float normal,float dt){
+   if(!hammerGravityRamp161)return MoveData133.Air[8+hammerStep].gravity*Unit;
+   // MeleeWeaponHammer.GravityMultiplierRange (0, .25), increase speed 2.
+   weaponGravity161=Mathf.Lerp(weaponGravity161,.25f,2f*dt);
+   return normal*weaponGravity161;
+ }
  void StartHammer(int step,int v,bool air){
+   if(!air)ResetHammerGravity161();
+   else if(v==0){
+     // This is an airborne weapon lifetime, independent of the combo index.
+     // A repeated first swing after its tail sees the same gravity state.
+     hammerGravityRamp161=airHammerUsed161;
+     airHammerUsed161=true;
+   }else hammerGravityRamp161=false;
    ClearClash140();
    slamHit=hammerBraked=false;
+   BeginMeleeMotion160();
    skill=Skill.Smash;castTime=hold=0;hammerClock=0;
    touchedSpike80=false;castAir=air;hammerStep=step;hammerDown=v<0;hammerUp=v>0;
    diving83=air&&hammerDown&&Plunge83;
@@ -47,7 +85,7 @@ public partial class Bridge {
    if(v<0&&air){
      // MeleeComboMoveHammerStomp.EnterStartState clears both axes.
      rb.velocity=Vector2.zero;
-     shortDrop=Physics2D.Raycast(Center,Vector2.down,Wisp.ShortSlam*Unit,1<<8).collider!=null;
+     slamCommitted158=false;shortDrop=StompContact158(Wisp.ShortSlam*Unit);
      prep=shortDrop?Data135.SlamShortStart:Data135.SlamStart;
      lumina.Effect(4532,Center,sign,1f,-1000,shortDrop?.32f:.008f);
    }
@@ -59,6 +97,33 @@ public partial class Bridge {
    if(HammerGate135(Data135.Gate.Queue)){
      hammerQueued=true;hammerDirection=Vertical;
    }
+ }
+ // MeleeComboMoveHammerSimple.EnterMove resets m_desiredBlendValue.
+ // UpdateBlend drives oriHammerAttackBlend (17736) to zero. The A/B
+ // blend nodes at zero are the Idle clips, even with horizontal input.
+ string HammerBody161(){
+   if(hammer==airSmash[0])return "HammerAirAttackA_Idle";
+   if(hammer==airSmash[1])return "HammerAirAttackB_Idle";
+   return hammer.body;
+ }
+ bool GroundForward161{get{return skill==Skill.Smash&&!castAir&&!hammerUp&&!hammerDown;}}
+ // The visual crossfade advances on the same animation update which
+ // publishes the first delta. Both forward timelines use a 0.1 s fade.
+ static float HammerWeight161(float elapsed,float dt){
+   return Mathf.Clamp01((elapsed+dt)/.1f);
+ }
+ void HammerDrive160(Vector3 shift,float dt,bool ground,ref float x){
+   int component=hammerUp?(castAir?19478:19223):hammerDown?19606:castAir?
+       MoveData133.Air[8+hammerStep].id:hammerStep==0?19254:hammerStep==1?19531:19344;
+   if(castAir||GroundForward161){
+     float sampled=hammerClock+(prep>0?dt:0);
+     shift=AirMeleeMotion160(shift,castReleased&&Data135.Reached144(sampled,hammer.length,true));
+     if(airMotionEnd160)return;
+   }
+   rootSpeed=shift.z*Data135.RootHorizontal(component)*Unit/dt*sign;
+   rootSpeed=LimitStep71(rootSpeed,dt,ground?0:x,ref hammerBraked);
+   x=(ground?0:x)+rootSpeed;
+   SampleMotion133(shift,hammerGravityRamp161?0:Data135.RootVertical(component));
  }
  void HammerTick(float dt,ref float x,ref float y,ref bool ground){
    SetFace(sign);
@@ -88,7 +153,15 @@ public partial class Bridge {
      SetPose(shortDrop?"HammerAirSlamAttackShortv2":"HammerAirSlamAttack",castTime,false,shortDrop?"HammerAirSlamAttackShort":"HammerAirSlamAttack");
      return;
     }
-    if(!hammerSwung){fallStart134=Center.y;history133.Refresh();hammerSwung=true;Cue("oriHammerAttackStompFallingLoop",.34f,"cast");}
+    if(!slamCommitted158){
+     // OnStartAnimationEnd +0xa4/+0x213 selects Land (3) or Fall (2).
+     // Only EnterFallState +0xe9 raises the air-limit event. Use a
+     // movement latch, independent of whether audio happens to be playing.
+     slamCommitted158=true;fallStart134=Center.y;
+     if(!shortDrop&&!StompContact158(rb.velocity.magnitude*Data135.SmashPredictionTime))
+       RestoreAirLimits158();
+     hammerSwung=true;Cue("oriHammerAttackStompFallingLoop",.34f,"cast");
+    }
     if(Physics134.Fallen(fallStart134,Center.y)>40*Unit){StopSkill();return;}
     SetPose("HammerAirSlamFallingLoop",castTime-prep,true,"HammerAirSlamFallingLoop",(castTime-prep)%.25f);
     hammerClock=castTime-prep;x=0;y=Physics134.Stomp(Wisp.StompSpeed*Unit);
@@ -96,13 +169,23 @@ public partial class Bridge {
     if(ContactSlam(dt,ref y))return;
     lumina.Burst(Center,3,Tint(skill),3,.34f);return;
    }
-   if(hammer==groundSmash[0]&&!castReleased){
-    if(castTime<prep){SetPose("HammerGroundAttackStart",castTime,false,"HammerGroundAttackStart");return;}
-    // GroundAttackStart is a wind-up, independent of button release.
-    castReleased=true;castTime=prep;
-   }else if(castTime<prep){
-    var key=hammerStep==1?"HammerAirAttackBStart":"HammerAirAttackCStart";
-    SetPose(key,castTime,false,key);return;
+   // EnterMove applies platform settings before starting either timeline.
+   if(applyHammer133&&!ground){
+     int id=hammerUp?11:8+hammerStep;
+     MoveData133.Air[id].Apply(ref x,ref y,Unit,history133.Enter(id));applyHammer133=false;
+   }
+   if(prep>0&&!castReleased){
+     if(!Data135.Reached144(castTime-dt,prep,true)){
+       string start=!castAir?"HammerGroundAttackStart":hammerStep==1?"HammerAirAttackBStart":"HammerAirAttackCStart";
+       SetPose(start,castTime,false,start);
+       var delta=rig.RootAt(start,castTime)-rig.RootAt(start,Mathf.Max(0,castTime-dt));
+       float weight=HammerWeight161(castTime,dt);
+       if(Data135.Reached144(castTime,prep,true))weight*=1-Mathf.Clamp01(dt/.1f);
+       HammerDrive160(delta*weight,dt,ground,ref x);
+       return;
+     }
+     // Wind-up is independent of button release.
+     castReleased=true;castTime=prep;
    }
    castReleased=true;hammerClock=castTime-prep;SwingAudio();castEnd=prep+hammer.length+.20f;
    float bodyClock=hammer==skyHammerUp?hammerClock*Data135.AirHammerUpperRate:hammerClock;
@@ -118,25 +201,24 @@ public partial class Bridge {
    }
    if(hammerClock>=hammer.length){
      if(hammer.tail==null||castTime>=castEnd||Horizontal!=0&&hammerClock>hammer.length+.10f){StopSkill();return;}
+     // Drain published motion while the visual tail starts. A new
+     // action resets the samples, so a cancelled weapon cannot push it.
+     if((castAir||GroundForward161)&&!airMotionEnd160)HammerDrive160(Vector3.zero,dt,ground,ref x);
      bool last=hammer==skyHammerUp||hammer==airSmash[0];
      SetPose(hammer.tail,hammerClock-hammer.length,false,last?hammer.weapon:hammer.tail,last?hammer.length*(hammer==skyHammerUp?Data135.AirHammerUpperRate:1):-1);
      gearFade=Mathf.Clamp01((castEnd-castTime)*6);return;
    }
    float t=hammerClock;
    // AnimationPlayer 20070 + 19926 both fit 63-frame clips to the 51-frame window.
-   if(applyHammer133&&!ground){
-     int id=hammerUp?11:8+hammerStep;
-     MoveData133.Air[id].Apply(ref x,ref y,Unit,history133.Enter(id));applyHammer133=false;
-   }
    float weaponClock=hammer==groundHammerUp?Mathf.Max(0,t-14/60f):bodyClock;
-   SetPose(hammer.body,bodyClock,false,hammer.weapon,weaponClock);
-   var shift=rig.RootAt(hammer.body,bodyClock)-rig.RootAt(hammer.body,Mathf.Max(0,bodyClock-dt*(hammer==skyHammerUp?Data135.AirHammerUpperRate:1)));
-   int component=hammerUp?(castAir?19478:19223):hammerDown?19606:castAir?
-       MoveData133.Air[8+hammerStep].id:hammerStep==0?19254:hammerStep==1?19531:19344;
-   rootSpeed=shift.z*Data135.RootHorizontal(component)*Unit/dt*sign;
-   rootSpeed=LimitStep71(rootSpeed,dt,ground?0:x,ref hammerBraked);
-   x=(ground?0:x)+rootSpeed;
-   SampleMotion133(shift,Data135.RootVertical(component));
+   string body=HammerBody161();
+   SetPose(body,bodyClock,false,hammer.weapon,weaponClock);
+   // A prepared strike follows a separate wind-up. Its first
+   // animation interval starts at the transition, with the hit clock at 0.
+   float sample=bodyClock+(prep>0?dt:0);
+   var shift=rig.RootAt(body,sample)-rig.RootAt(body,Mathf.Max(0,sample-dt*(hammer==skyHammerUp?Data135.AirHammerUpperRate:1)));
+   if(!hammerUp&&!hammerDown)shift*=HammerWeight161(sample,dt);
+   HammerDrive160(shift,dt,ground,ref x);
    if(t<hammer.start||t>=hammer.end)return;
    var point=Center+Size85*(hammerUp?new Vector2(sign*.34f,2.7f):new Vector2(sign*2.45f,hammerDown?-.38f:.22f));
    bool heavy=hammer==groundSmash[2]||hammerDown;

@@ -28,6 +28,9 @@ public partial class Bridge {
 
  readonly List<Parry> deflected=new List<Parry>();
  sealed class Parry {public GameObject go; public float until;}
+ // Store input separately. Floor and wall corrections expire on their own
+ // timer and must not feed the corrected direction back into the next step.
+ Vector2 uncorrectedAim161;
  Skill aimMode=Skill.None;
  Target aimTarget,bashHint;
  float bashNext,glideLock,scanNext,shieldUntil,flight,flightTotal;
@@ -120,11 +123,13 @@ public partial class Bridge {
    FindLamp71(p,radius,mouse,screen,ref lampLimit,ref choice);
    return choice;
  }
- void StartAim(Skill which,Target t,int index){
+ void StartAim(Skill which,Target t,int index,bool fromCombo=false){
    CloseSpell133();
    coyote=0;
    InterruptDash135();
-   bool continuing=which==Skill.Launch&&HasMelee142;
+   // Preserve a running weapon only when the charge controller
+   // entered aim independently of the combo handler.
+   bool continuing=which==Skill.Launch&&!fromCombo&&HasMelee142;
    if(!continuing){StopSkill();ClearCombat();}
    pendingMelee142=-1;queued=false;dashAge=jumpBuf=dashBuf=clamber=0;
    aimButton142=index;
@@ -138,7 +143,7 @@ public partial class Bridge {
    if(t!=null&&Vector2.Distance(Center,focus)>Wisp.Range*Unit*tune138[Tune138.BashRange])focus=t.col!=null?t.col.ClosestPoint(Center):focus;
    if(which==Skill.Bash)GuardBash146(t);
    PullPlan(t);bounceClock=0;aim=Vector2.zero;aim=GrabDirection130();
-   if(LiveLaunch142)OpenLiveAim142();else FreezeClock();
+   if(LiveLaunch142){uncorrectedAim161=aim;OpenLiveAim142();}else FreezeClock();
    SetAimPose();
    if(which==Skill.Launch)StartAimPad();
    Cue(which==Skill.Bash?"oriBashStart_Play":"oriUpgradedBashStart_Play",.38f,"aim",0);
@@ -157,11 +162,21 @@ public partial class Bridge {
    if(aimTarget!=null&&!aimTarget.Valid){CloseAim();StopSkill();return;}
    if(aimMode==Skill.Bash)PullStep(Time.unscaledTime-uiSince);
    if(LiveLaunch142)focus=Center;
-   aim=GrabDirection130();
    float elapsed=LiveLaunch142?aimAge142:Time.unscaledTime-uiSince;
-   if(aimMode==Skill.Launch)aim=LaunchAim135(aim,launchStartedGround,launchWall135,launchSlope135,elapsed);
+   // BashAttackGame checks release only after the appearing timeline.
+   // The UI clock continues while the world is paused. Charge jump
+   // keeps using its own simulation clock and release rules.
+   const float BashAppearance=.30f;
+   bool appearing=aimMode==Skill.Bash&&elapsed<=BashAppearance+.0001f;
+   bool charging=appearing||(aimMode==Skill.Bash?held:Held(aimButton142))&&elapsed<AimLimit;
+   // UpdateAiming +0x2f4 exits to Jumping before UpdateDirection +0x35c.
+   // Release uses the last direction, including when the input changes.
+   if(LiveLaunch142){
+     if(charging)uncorrectedAim161=GrabDirection130();
+     aim=LaunchAim135(uncorrectedAim161,launchStartedGround,launchWall135,launchSlope135,elapsed);
+   }else aim=GrabDirection130();
    SetAimPose();
-   if((aimMode==Skill.Bash?held:Held(aimButton142))&&elapsed<AimLimit)return;
+   if(charging)return;
    var type=aimMode;var t=aimTarget;
    if(type==Skill.Bash){PullStep(1);ThrowPair146(t);}
    RangeBurst(type==Skill.Bash?2477:7136,Center+Vector2.up*.12f,ArrowSize44(type,elapsed),type==Skill.Bash?.25f:.15f,.64f,Angle44(aim)-Turn90);
@@ -182,7 +197,7 @@ public partial class Bridge {
        HitSkill(t.hp,Center,t.At,Has(32)?Val(32):1f,Skill.Bash,-aim);
        if(t.hp!=null&&t.hp.hp>0&&!Boss70(t.hp))Push(t.hp,-aim,Wisp.EnemyThrow*.38f*(Has(32)?Val(32,1):1),t.col);
      }
-     ResetMovement100();bashHint=null;
+     bashHint=null;
      RangeBurst(2765,focus,.68f,.28f);
      Pulse(focus,2.8f,.28f,type,20);
    }else{
@@ -201,10 +216,6 @@ public partial class Bridge {
        LaunchImpact(contact);
        return;
      }
-     // SeinChargeJump.Jump raises OnResetAirLimits on launch. Restore
-     // the available air jumps without granting another launch or dash.
-     doubleSpent=false;
-     launchUsed=true;
    }
    BeginFlight134(type);
  }
@@ -213,14 +224,30 @@ public partial class Bridge {
    if(ball.path!=null)ball.path.Clear();
    ball.charged=false;ball.redirected=true;
  }
+ // The air-limit event also reaches bow and melee. It is independent
+ // of landing, the grenade's first aim, and the sword pogo contact.
+ void RestoreAirLimits158(){
+   ResetMovement100();
+   history133.Refresh();
+   spentBow134=false;
+ }
  void BeginFlight134(Skill type){
-   history133.Refresh();through135=false;launchDelay135=0;
+   RestoreAirLimits158();
+   // SeinChargeJump.Jump +0x407 raises the event before spending this launch.
+   if(type==Skill.Launch)launchUsed=true;
+   through135=false;launchDelay135=0;
    leap=hero.cState.jumping=false;LeaveFloor();wasGround=false;glide=grip=ceiling=false;
    jumped=0;wallFace=0;wallGrace=landing=coyote=turnTime=0;detach=.17f;
    flightDir=aim.normalized;flightType=type;
    if(type==Skill.Bash){
-     coast100=false;rb.velocity=BashInitial134();bashAge134=0;bashAxis134=flightDir;
-   }else bashAge134=Wisp.Friction;
+     coast100=true;rb.velocity=BashInitial134();bashAge134=0;bashAxis134=flightDir;
+   }else{
+     // Jump writes the initial speed on release. The next simulation step
+     // can refine it, but the provider may already be gone by then.
+     bashAge134=Wisp.Friction;
+     rootSpeed=driveY100=0;
+     rb.velocity=LaunchInitial160();
+   }
    flight=flightTotal=type==Skill.Bash?Wisp.Decel:Data135.LaunchJumpTime;
    jetStart=Center;KickAt(Center,type==Skill.Bash?1:2.05f);Pad(type==Skill.Bash?1:3);
    if(lumina.MoonOn){
@@ -313,6 +340,12 @@ public partial class Bridge {
    return Wisp.LaunchSpeed*LaunchRange83*tune138[Tune138.LaunchSpeed]*TravelUnit*up*
      SourceCurves.At(SourceCurves.LaunchSpeed,Mathf.InverseLerp(.22f,1,t));
  }
+ Vector2 LaunchInitial160(){
+   float speed=Native137
+     ? Wisp.LaunchSpeed*TravelUnit*LaunchRange83*tune138[Tune138.LaunchSpeed]*SourceCurves.At(SourceCurves.LaunchSpeed,0)
+     : TravelLaunch104(0);
+   return flightDir*speed;
+ }
  Vector2 JumpSpeed100(float age){
    float speed=Physics134.Launch(flightDir.y,Wisp.Boost,Wisp.LaunchSpeed)*TravelUnit*LaunchRange83*tune138[Tune138.LaunchSpeed];
    return flightDir*(speed*SourceCurves.At(SourceCurves.LaunchSpeed,age/Wisp.SurfTime));
@@ -337,13 +370,22 @@ public partial class Bridge {
    float age=flightTotal-flight;
    bool launch=flightType==Skill.Launch;
    if(launch&&launchDelay135>0)launchDelay135-=dt;
-   Vector2 v=new Vector2(x,y);
+   // Platform velocity can be replaced by Launch while a surviving
+   // weapon's animation still contributes its own translation.
+   float weaponX=launch&&HasMelee142?rootSpeed:0;
+   Vector2 v=new Vector2(x-weaponX,y);
    if(launch&&!Native137){
      if(age<CompatibilityDrive148)v=flightDir*TravelLaunch104(age/CompatibilityDrive148);
+   }else if(launch&&!through135&&age==0){
+     // Jump sets base speed. UpdateJumping first evaluates the directional
+     // boost on the following step, including when a weapon is still active.
+     v=LaunchInitial160();
    }else if(launch&&age<Data135.LaunchSurfaceDashCurveDuration){
      float mix=Physics134.Recovery(age,Wisp.SurfTime,Wisp.LaunchEnd,Wisp.LaunchRecovery);
      v=Vector2.Lerp(JumpSpeed100(age),v,Mathf.Clamp01(mix));
-   }else if(!launch&&age==0)v=BashInitial134();
+   }
+   // JumpOffTarget already assigned the launch vector. Keep the velocity
+   // from this step's gravity and steering before the friction pass.
    float speed=v.magnitude;
    Vector2 direction=speed>.0001f?v/speed:flightDir;
    var hit=Physics2D.BoxCast(Center,hull.bounds.size*.91f,0,direction,speed*dt+.04f,1<<8);
@@ -354,7 +396,7 @@ public partial class Bridge {
      Pulse(hit.point,1.65f,.18f,flightType,6);
    }
    if(flightType==Skill.Launch&&Rebound(v.magnitude*dt,v,age,ref x,ref y,ref ground))return;
-   x=v.x;y=v.y;ground=false;wasGround=false;flight=Mathf.Max(0,flight-dt);
+   x=v.x+weaponX;y=v.y;ground=false;wasGround=false;flight=Mathf.Max(0,flight-dt);
    FlightPose142(age);
    if(!lumina.MoonOn)lumina.Burst(Center-flightDir*.65f,3,Tint(flightType),3,.3f);
    

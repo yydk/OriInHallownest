@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.Globalization;
 
 sealed partial class Setup {
- public const string FolderName="OriHallownest-0.9.29";
+ public const string FolderName="OriHallownest-0.9.30";
  public static string Parent=DefaultParent();
  public static string Base {get{return Path.Combine(Parent,FolderName);}}
  public static string Final {get{return Path.Combine(Base,"Game");}}
@@ -62,6 +62,36 @@ sealed partial class Setup {
   GameVersion=version[0];HigherHK=Hollow.Build!="22529139"||GameVersion!="1.5.12620";HigherOri=Ori.Build!="5845748";
   Write("HK "+GameVersion+" / Unity "+EngineVersion+" / Ori Steam "+Ori.Build);
  }
+ // ApplyApi requires these entries in a verified archive before any
+ // installation can be committed. Never stage a third-party patched copy.
+ const string ManagedDir=@"hollow_knight_Data\Managed\";
+ bool ApiProvides(string key){
+  return CI.Equals(key,ManagedDir+"Assembly-CSharp.dll")||
+         (GameVersion=="1.5.12620"&&CI.Equals(key,ManagedDir+"TeamCherry.Localization.dll"));
+ }
+ // Do not treat the known v78 companion files as new game assemblies.
+ // Unexpected files on a future game build still require a layout review.
+ static readonly HashSet<string> ApiCompanions=new HashSet<string>(StringComparer.OrdinalIgnoreCase){
+  "MMHOOK_Assembly-CSharp.dll",
+  "MMHOOK_PlayMaker.dll",
+  "MMHOOK_TeamCherry.BuildBot.dll",
+  "MMHOOK_TeamCherry.Cinematics.dll",
+  "MMHOOK_TeamCherry.Localization.dll",
+  "MMHOOK_TeamCherry.NestedFadeGroup.dll",
+  "MMHOOK_TeamCherry.SharedUtils.dll",
+  "MMHOOK_TeamCherry.TK2D.dll",
+  "Mono.Cecil.Mdb.dll",
+  "Mono.Cecil.Pdb.dll",
+  "Mono.Cecil.Rocks.dll",
+  "Mono.Cecil.dll",
+  "MonoMod.Backports.dll",
+  "MonoMod.Core.dll",
+  "MonoMod.ILHelpers.dll",
+  "MonoMod.RuntimeDetour.dll",
+  "MonoMod.Utils.dll",
+  "System.ValueTuple.dll",
+  "unityscenerepacker.dll"
+ };
  void Inputs(){
   foreach(Item x in catalog){
    if(x.Kind=="ori"){
@@ -72,6 +102,13 @@ sealed partial class Setup {
    }
    if(x.Kind=="stock"){
     string key=x.Name;
+    if(ApiProvides(key)){
+     string path=Safe(Hollow.Root,key);
+     Require(File.Exists(path),"游戏必要文件缺失，请在 Steam 验证游戏文件。\n"+key);
+     Real(path);
+     Write("Using verified API in the new copy for "+key);
+     continue;
+    }
     if(HigherHK){
      var file=new FileInfo(Safe(Hollow.Root,key));
      Require(file.Exists,"新版游戏的文件布局已变动，请等待适配。\n"+key);
@@ -83,7 +120,11 @@ sealed partial class Setup {
    }
   }
   Require(File.ReadAllText(Path.Combine(Hollow.Data,"app.info"))=="Team Cherry\nHollow Knight","请使用 Steam 官方干净本体。");
-  Require(!Directory.Exists(Path.Combine(Hollow.Data,@"Managed\Mods"))&&!File.Exists(Path.Combine(Hollow.Data,@"Managed\MMHOOK_Assembly-CSharp.dll")),"检测到 Steam 游戏目录内已有 MOD 或接口。请先备份并使用干净本体。安装器不会修改原目录。");
+  // The source is read-only. CopyStock selects individual paths and never
+  // walks Managed\Mods. The validated API supplies its own assemblies.
+  if(Directory.Exists(Path.Combine(Hollow.Data,@"Managed\Mods"))||
+     File.Exists(Path.Combine(Hollow.Data,@"Managed\MMHOOK_Assembly-CSharp.dll")))
+    Write("Existing MODs or interface detected. Keeping them in the source only.");
   if(HigherHK) {
    // Avoid an incomplete copy when a future build changes the asset layout.
    foreach(string p in Directory.GetFiles(Hollow.Data)){
@@ -92,7 +133,7 @@ sealed partial class Setup {
      Require(installed.ContainsKey(@"hollow_knight_Data\"+n),"游戏增加了资源文件，需更新安装清单。");
    }
    foreach(string p in Directory.GetFiles(Path.Combine(Hollow.Data,"Managed"),"*.dll"))
-    Require(installed.ContainsKey(@"hollow_knight_Data\Managed\"+Path.GetFileName(p)),"游戏程序集出现变化，需更新适配。");
+    Require(installed.ContainsKey(ManagedDir+Path.GetFileName(p))||ApiCompanions.Contains(Path.GetFileName(p)),"游戏程序集出现变化，需更新适配。\n"+Path.GetFileName(p));
   }
  }
 }

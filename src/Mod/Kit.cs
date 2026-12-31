@@ -43,6 +43,8 @@ public partial class Bridge {
  TimeManager.TimeControlInstance clock138;
  bool prevCancel86;
  bool ownsClock,prevQ,prevBash,prevEsc,wasCursor,bashWaiting;
+ float bashPressedAt;
+ const float BashInputWindow=.50f;
  CursorLockMode wasLock;
  Vector2 focus;
  Vector2 Center{get{return hull.bounds.center;}}
@@ -94,7 +96,7 @@ public partial class Bridge {
   // Swapping slots keeps the aura. Only removing Flash from the loadout
   // ends its drain, loop sound and hit checks. The last glow still collapses.
   if(Array.IndexOf(slots,Skill.Flash)<0){
-    if(flash)CloseGlow();
+    if(flash&&(removedSpell159==null||removedSpell159.kind!=Skill.Flash))CloseGlow();
   }
   int starSlot=Array.IndexOf(slots,Skill.Star);
   foreach(var shot in shots)if(shot.kind==Skill.Star&&shot.alive){
@@ -120,16 +122,16 @@ public partial class Bridge {
  }
  void CloseAim(){if(!thrown146)RestorePair146();if(LiveLaunch142)blockMask|=prevButtons;ShopOpen84=false;bashWaiting=false;if(Aiming){ReleaseSound("aim");EndAimPad();}ResumeClock();wheel=false;aimMode=Skill.None;aimTarget=null;hover=-1;}
  void OnDestroy(){if(staging155!=null)staging155.Dispose();ReleaseBars152();RemoveClash140();RestorePair146();ReleaseProfiles102();On.HutongGames.PlayMaker.Actions.Wait.OnEnter-=MasterWait100;ReleaseCores95();ReleaseAim94();ReleaseCells93();ReleaseSoul85();ReleaseBoxes85();ReleasePane84();ReleaseInterface83();ReleaseTree90();ReleaseLights82();ReleaseDream82();ReleaseShade82();ResumeClock();ReleaseShards();ReleaseShakes();StopAudio();if(playerSfx!=null)playerSfx.Dispose();ReleaseRumble();if(lumina!=null)lumina.ReleaseMoon();Camera.onPostRender-=AbilityGUI;HideOriginal(false);StopShock();}
- void OnDisable(){ClearClash140();RestorePair146();StopSettings93(true);CancelCells93();ResetLesson88();CloseSpell133();StopAudio();CloseAim();RestorePointer();HideOriginal(false);StopShock();}
+ void OnDisable(){ClearClash140();RestorePair146();StopSettings93(true);CancelCells93();ResetLesson88();ResetSpells159();StopAudio();CloseAim();RestorePointer();HideOriginal(false);StopShock();}
  void OnApplicationFocus(bool yes){unfocused=!yes;if(!yes){ResetCombo144();pendingMelee142=-1;StopSettings93(true);bashWaiting=false;stopTaps=0;if(ownsClock||LiveLaunch142){CloseAim();StopSkill();CloseSpell133();}RestorePointer();}}
  void KitFault(Exception e){
    StopSettings93(false);
-   CloseAim();StopSkill();CloseSpell133();
+   CloseAim();StopSkill();ResetSpells159();
    if(kitWarn++<5)Note("isolated skill error "+e);
  }
  void ResetKitAction(){
    RestorePair146();
-   ResetCombo144();pendingMelee142=-1;stopTaps=0;CloseAim();StopSkill();CloseSpell133();flight=bounceClock=pullTime=0;glideLock=0;launchUsed=false;
+   ResetCombo144();pendingMelee142=-1;stopTaps=0;CloseAim();StopSkill();ResetSpells159();flight=bounceClock=pullTime=0;glideLock=0;launchUsed=false;
  }
  void StopSkill(){
    if(hammerClash140)CloseClash140();
@@ -161,9 +163,10 @@ public partial class Bridge {
    bool cancel86=Key(KeyCode.Mouse1)&&!prevCancel86;prevCancel86=Key(KeyCode.Mouse1);
    bool q=Key(KeyCode.Q),b=CanUse81(12)&&(Key(KeyCode.Mouse1)||Key(KeyCode.F)),esc=Key(KeyCode.Escape);
    bool qDown=q&&!prevQ,bDown=b&&!prevBash,escaped=esc&&!prevEsc;prevQ=q;prevBash=b;prevEsc=esc;
-   if(!b||esc||unfocused||ownsClock||!enabledOri||hero==null||!Usable(hero)||GameManager.instance.isPaused)bashWaiting=false;
+   if(esc||unfocused||ownsClock||!enabledOri||hero==null||!Usable(hero)||GameManager.instance.isPaused||
+      (bashWaiting&&(Time.time-bashPressedAt>=BashInputWindow||!CanUse81(12))))bashWaiting=false;
    if(!enabledOri||hero==null||!ready||hero.cState==null||!hero.gameObject.activeInHierarchy||hero.cState.dead||hero.cState.transitioning||hero.cState.hazardDeath){
-     if(ownsClock||LiveLaunch142||spell133!=null||flash||shots.Count>0||burning.Count>0||rings.Count>0||flight>0)ClearWorld();
+     if(ownsClock||LiveLaunch142||spell133!=null||removedSpell159!=null||detachedTurret159!=null||flash||shots.Count>0||burning.Count>0||rings.Count>0||flight>0)ClearWorld();
      if(hero!=null&&hero.cState!=null&&hero.cState.dead){energy=pool;ResetLife99();}
      return;
    }
@@ -195,9 +198,9 @@ public partial class Bridge {
      
      ResetCombo144();pendingMelee142=-1;choice93=step93=0;guides93=wheelCross131=wheelStick131=false;wheel=true;FreezeClock();hover=SelectSector();return;
    }
-   if(bDown&&!unfocused)bashWaiting=true;
-   // Waiting for a candidate is unbounded. A successful grab consumes this
-   // press, even if aiming times out or the projectile despawns.
+   // The button edge starts one gameplay-time window. Releasing does
+   // not cancel it and holding cannot renew it. Lock consumes the press.
+   if(bDown&&!unfocused){bashPressedAt=Time.time;bashWaiting=true;}
    bool acquire=bashWaiting&&!CastLock&&(States135()&Block135(Skill.Bash))==0&&Time.time>=bashNext;
    if(CanUse81(12)&&(acquire||Time.time>=scanNext)){scanNext=Time.time+.063f;bashHint=FindBash();}
    if(acquire&&bashHint!=null){bashWaiting=false;StartAim(Skill.Bash,bashHint,-1);return;}

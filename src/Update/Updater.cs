@@ -9,13 +9,13 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Windows.Forms;
 
-[assembly:AssemblyVersion("0.9.29.0")]
-[assembly:AssemblyTitle("奥日×空洞 0.9.29 更新")]
+[assembly:AssemblyVersion("0.9.30.0")]
+[assembly:AssemblyTitle("奥日×空洞 0.9.30 更新")]
 sealed partial class Update {
  const string Mod=@"hollow_knight_Data\Managed\Mods\OriInHallownest\";
  const string Dll=Mod+"OriInHallownest.dll", Flag=Mod+"portable.flag";
  const string App=@"hollow_knight_Data\app.info", Core=@"hollow_knight_Data\Managed\Assembly-CSharp.dll";
- const string Current="0.9.29";
+ const string Current="0.9.30";
  static readonly StringComparer CI=StringComparer.OrdinalIgnoreCase;
  readonly string root;
  readonly List<string> order=new List<string>();
@@ -181,8 +181,8 @@ sealed partial class Update {
     }
     if(!ui&&args[0]=="--check")return 0;
     if(ui&&MessageBox.Show("将 "+p.detected+" 升级到 "+Current+"\n"+p.root+
-     "\n\n两个入口都优化了分级预加载。完全还原模式下，触墙后可再次下劈弹跳。\n"+
-     (p.detected=="0.9.28"?"沿用已校验的血条资源。":"本次需要从本机 Steam 版《精灵与萤火意志》提取血条。")+
+     "\n\n优化了灵锤、光剑和炮弹跳的衔接。猛击锁定后起手约 0.30 秒，空按可等目标约 0.50 秒。\n"+
+     (p.detected=="0.9.28"||p.detected=="0.9.29"?"沿用已校验的血条资源。":"本次需要从本机 Steam 版《精灵与萤火意志》提取血条。")+
      "保留原有存档、按键和调参。\n\n确认升级这份游戏吗？",Title,
      MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return 0;
     p.complete();p.Apply();

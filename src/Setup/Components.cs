@@ -21,7 +21,7 @@ sealed partial class Setup {
  string sdk;
  static WebClient Client(){
   var c=new WebClient();
-  c.Headers[HttpRequestHeader.UserAgent]="OriInHallownest-Installer/0.9.29";
+  c.Headers[HttpRequestHeader.UserAgent]="OriInHallownest-Installer/0.9.30";
   c.Encoding=Encoding.UTF8;
   return c;
  }
@@ -89,6 +89,8 @@ sealed partial class Setup {
     Record(key,"api");
    }
   }
+  foreach(var item in catalog.Where(x=>x.Kind=="stock"&&ApiProvides(x.Name)))
+   Require(found.Contains(Path.GetFileName(item.Name))&&installed[item.Name].Kind=="api","已校验的社区接口缺少组件，安装已停止。\n"+item.Name);
   Require(found.Contains("Assembly-CSharp.dll")&&found.Contains("MMHOOK_Assembly-CSharp.dll")&&found.Contains("MMHOOK_TeamCherry.TK2D.dll"),"Modding API 缺少所需组件。");
  }
  void PrepareProfile(){

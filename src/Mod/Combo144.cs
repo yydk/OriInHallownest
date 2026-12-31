@@ -39,14 +39,20 @@ public partial class Bridge {
      pick==Press144.Spike?Skill.Spike:pick==Press144.Star?Skill.Star:Skill.None;
    if(s==Skill.None)return;
    int i=System.Array.IndexOf(slots,s);
-   if(i<0||s==Skill.Launch&&(!Held(i)||!MovementAllowed135))return;
+   if(i<0||s==Skill.Launch&&!MovementAllowed135)return;
    if(s==Skill.Launch)chargeSlot144=-1;
    if(s!=Skill.Launch&&(!AttackAllowed135||skill==s))return;
    // The movement controller has already integrated this step. Give the
    // provider the platform velocity, excluding last frame's animation delta.
    rb.velocity=new Vector2(x,y);
-   UseSlot(i);
+   // PerformComboMove replaces its current move. The separate
+   // ChargeJump.UpdateState -> EnterMove path above does not.
+   UseSlot(i,true);
    if(Aiming||skill==s){
+     // The combo queue owns a press edge. If released before a legal
+     // transition, EnterMove and release both run this step. Only the
+     // independent charge state requires a continuous hold.
+     if(LiveLaunch142&&!Held(i))UpdateAim(false);
      x=rb.velocity.x;y=rb.velocity.y;cache144=Press144.None;
    }
  }
@@ -82,7 +88,7 @@ public partial class Bridge {
  // Only one entry can occupy the native m_nextInput. A fresh press supersedes it.
  // #19513 orders hammer before sword. Jump is registered in SetReference;
  // a dash acquired after Start is appended to this list.
- Press144 Poll144(){
+ Press144 Poll144(bool openingAim=false){
    bool newJump=jumpBuf>0;
    bool newDash=dashBuf>0;
    bool newSword=freshSword144||queued;
@@ -91,7 +97,7 @@ public partial class Bridge {
        Requested144(Skill.Arc)?Press144.Arc:newDash?Press144.Dash:
        Requested144(Skill.Star)?Press144.Star:Requested144(Skill.Spike)?Press144.Spike:Press144.None;
    registered144=0;
-   bool cancel=MovementAllowed135||AttackAllowed135||CanQueue135()||
+   bool cancel=(openingAim&&newJump)||MovementAllowed135||AttackAllowed135||CanQueue135()||
        (swing!=null&&(SwordGate135(Data135.Gate.Analog)||SwordGate135(Data135.Gate.Opposite)));
    if(wheel||Aiming){ResetCombo144();return Press144.None;}
    if(!cancel){
@@ -135,6 +141,10 @@ public partial class Bridge {
    if(skill==Skill.Smash&&!hammerUp&&!hammerDown&&!castAir&&hammerStep==1&&
       direction144==2&&!OnCooldown135(19344)){air=false;return 2;}
    if(skill!=Skill.Smash||hammerStep<0||hammerUp||hammerDown||v!=0||air!=castAir||hammerStep>=2)return 0;
+   // After the last published delta the remaining pose is a visual tail.
+   if(HorizontalHammer133&&airMotionEnd160)return 0;
+   // After the last published delta the remaining pose is a visual tail.
+   if(HorizontalHammer133&&airMotionEnd160)return 0;
    int next=hammerStep+1;
    if(direction144==2&&(air||next!=2))return 0;
    return OnCooldown135(HammerId135(air,0,next))?0:next;

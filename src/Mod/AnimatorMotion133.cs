@@ -18,7 +18,7 @@ public partial class Bridge {
    motion133.deltaY=delta.y*Unit;
    motion133.translation=motion133.deltaY*verticalScale;
  }
- void DispatchMotion133(float dt,ref float x,ref float y,ref bool ground){
+ void DispatchMotion133(float dt,ref float x,ref float y,ref bool ground,bool castingAtJump=false){
    if(!motion133.valid||dt<=0)return;
    float vy=motion133.deltaY/dt;
    if(spell133!=null&&spell133.WritesVelocity(vy,hero.cState.swimming)&&(!ground||vy>0)){
@@ -31,7 +31,8 @@ public partial class Bridge {
      y+=driveY100;
    }
    if(ground&&y>.0001f){
-     LeaveFloor();ground=wasGround=leap=hero.cState.jumping=false;coyote=0;
+     LeaveFloor();ground=wasGround=leap=hero.cState.jumping=false;
+     if(!castingAtJump)coyote=0;
    }
  }
 }

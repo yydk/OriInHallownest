@@ -15,14 +15,18 @@ public partial class Bridge {
    leap=hero.cState.jumping=glide=grip=ceiling=false;
    wallFace=0;wallGrace=0;turnTime=0;
  }
- void AimMovement142(float dt,ref float x,ref float y,ref bool ground){
+ void AimMovement142(float dt,ref float x,ref float y,ref bool ground,bool enteredAt490){
    Vector2 v=new Vector2(x-rootSpeed,y);
    if(aimAge142==0){
      if(launchStartedGround)v.y=LaunchGroundY142*Unit;
      else if(launchWall135!=0)v=new Vector2(-launchWall135*LaunchWallX142,LaunchWallY142)*Unit;
    }
-   aimAge142+=dt;
-   v=Vector2.SmoothDamp(v,Vector2.zero,ref aimDamp142,LaunchDamping142,Mathf.Infinity,dt);
+   // UpdateState dispatches only one state per tick. Entry via 480
+   // can run UpdateAiming now, entry inside 490 waits until next tick.
+   if(!enteredAt490){
+     aimAge142+=dt;
+     v=Vector2.SmoothDamp(v,Vector2.zero,ref aimDamp142,LaunchDamping142,Mathf.Infinity,dt);
+   }
    x=v.x+rootSpeed;y=v.y;
    if(ground&&y>0){LeaveFloor();ground=wasGround=false;coyote=0;}
  }

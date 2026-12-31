@@ -52,8 +52,13 @@ public partial class Bridge {
     && (h.hero_state==ActorStates.idle||h.hero_state==ActorStates.running||h.hero_state==ActorStates.airborne||h.hero_state==ActorStates.grounded||h.hero_state==ActorStates.wall_sliding);
  }
  float beltY97;
+ // The platform speed can oppose the animator delta. Recover both signs
+ // only if the rigidbody still has the exact combined speed we gave it.
+ bool combinedHammer161;
+ float combinedX161;
  void ResetMotor(){
-   pendingMelee142=-1;ResetMotion133();
+   combinedHammer161=false;ResetHammerGravity161();
+   pendingMelee142=-1;meleeStep160=0;ResetMotion133();
    touchedGround144=flapActive144=false;runDelay144=0;
    dashBack144=restoreLocal144=false;lastDashRoot144=localX144=0;
    beltY97=0;
@@ -290,7 +295,13 @@ public partial class Bridge {
    var s=h.cState;
    bool held=Key(KeyCode.Space),feather=Key(KeyCode.LeftShift)||Key(KeyCode.RightShift);
    axis=Horizontal;int v=Vertical;
-   if(CastLock||LiveLaunch142){axis=v=0;jumpBuf=dashBuf=0;held=feather=false;}
+   bool aimingBurst=skill==Skill.Burst&&!castReleased&&Held(skillSlot);
+   bool openingAim=aimingBurst&&castTime==0;
+   bool turretOnly=skill==Skill.None&&spell133!=null&&spell133.kind==Skill.Sentry&&!LiveLaunch142;
+   if(CastLock||LiveLaunch142){
+     axis=v=0;dashBuf=0;feather=false;
+     if(!aimingBurst&&!turretOnly){jumpBuf=0;held=false;}
+   }
    bounceClock=Mathf.Max(0,bounceClock-dt);
    bool ground=s.onGround&&old.y<.5f;
    if(flapActive144&&(flapElapsed144+=dt)>Data135.FlapLeafAttackCooldown)flapActive144=false;
@@ -303,6 +314,10 @@ public partial class Bridge {
    // CharacterAirNoDeceleration is cleared by contact or a new input.
    wallCoast135=Physics134.DashClock(wallCoast135,dt);
    if(ground||axis!=0||wallFace!=0||ceiling)wallCoast135=0;
+   // JumpOffTarget sets NoDeceleration. Bash renews it for the initial
+   // interval only. A direction or contact still wins on this step.
+   // ApplyFrictionToSpeed is independent and still runs at 280.
+   if(flight>0&&flightType==Skill.Bash&&bashAge134+dt<Wisp.Decel)coast100=true;
    if(coast100&&(ground||wallFace!=0||ceiling||old.y>=0&&Roof(hull.bounds)||axis!=0))coast100=false;
    WorldTick(dt,ground);
    feather=Learned81(Feather81)&&WantsGlide134(feather,false,glideLock-Time.time);
@@ -315,7 +330,13 @@ public partial class Bridge {
    if(ground||!leap)sustain133=0;
    bool gliding=feather&&!ground&&dashTime<=0&&wallFace==0&&!ceiling&&flight<=0&&
        swing==null&&spell133==null&&skill==Skill.None;
-   bool activeJump=Motion133.AllowsJump(gliding?Data135.IsGliding:0L,0);
+   // Snapshot the providers before the grenade handler can cancel aim.
+   // Blocked providers do not spend jumps or advance the ground clock.
+   long jumpFlags=gliding?Data135.IsGliding:0L;
+   bool castingAtJump=CastingAtJump159();
+   if(castingAtJump)jumpFlags|=Data135.IsCastingSpell;
+   bool activeJump=Motion133.AllowsJump(jumpFlags,0);
+   bool activeDouble=(jumpFlags&Data135.BlockDoubleJump)==0;
    bool previousContact=ground||wasGround;
    dashCD=Physics134.DashClock(dashCD,dt);airLock-=dt;turnTime-=dt;landing-=dt;dashExit-=dt;
    wallGrace-=dt;wallExit-=dt;wallLock-=dt;clamber-=dt;glideExit-=dt;detach-=dt;
@@ -336,6 +357,8 @@ public partial class Bridge {
    crouch=ground&&v<0&&dashTime<=0;
    float gravity=Gravity*JumpUnit85*tune138[Tune138.GravityScale];
    float x=old.x-(old.x*rootSpeed>0?Mathf.Sign(rootSpeed)*Mathf.Min(Mathf.Abs(rootSpeed),Mathf.Abs(old.x)):0);
+   if(combinedHammer161&&Mathf.Abs(old.x-combinedX161)<.0001f)x=old.x-rootSpeed;
+   combinedHammer161=false;
    rootSpeed=0;
    if(restoreLocal144){
      x=localX144;
@@ -346,10 +369,13 @@ public partial class Bridge {
    if(driveY100!=0&&!ground&&Mathf.Abs(y)>.0001f&&Mathf.Abs(y-old.y)<.1f)y-=driveY100;
    driveY100=0;
    GroundInput71(ground);
+   if(ground)ResetHammerGravity161();
    // Stomp overrides normal air steering and gravity until contact.
    bool stomping145=!ground&&skill==Skill.Smash&&castAir&&hammerDown&&!castReleased;
    if(!stomping145&&axis!=0&&swing==null&&wallFace==0&&dashTime<=0&&airLock<=0)SetFace(axis);
    ClearMotionSample133();
+   bool enteredAt490=false;
+   ApplySwordLift160(dt,x,ref y,ground);
    bool normal133=false,wallJump=false;
    var cycle=new Cycle134();
    cycle.Refresh(Active134());
@@ -361,12 +387,18 @@ public partial class Bridge {
       if(!ground&&airMotion!=null)gravity=airMotion.gravity*Unit;
       else if(!ground&&swing==upper)gravity=lumina.launch.gravity*Unit;
       else if(!ground&&swing==poke)gravity=MoveData133.Air[7].gravity*Unit;
-      else if(!ground&&HorizontalHammer133&&castTime>=prep&&castTime<prep+hammer.length)
-        gravity=MoveData133.Air[8+hammerStep].gravity*Unit;
-      else if(!ground&&skill==Skill.Smash&&hammerUp&&castTime<hammer.length)gravity=0;
+      // Gravity is owned by the current weapon until its final movement
+      // sample. A ground combo can lift off without changing its move.
+      else if(!ground&&HorizontalHammer133&&!airMotionEnd160)
+        gravity=SimpleGravity161(gravity,dt);
+      else if(!ground&&GroundForward161&&!airMotionEnd160)
+        gravity=5f*Unit;
+      else if(!ground&&skill==Skill.Smash&&hammerUp&&(castAir?!airMotionEnd160:castTime<hammer.length))gravity=0;
       else if(!ground&&skill==Skill.Star&&!catching)gravity=Data135.StarGravity*Unit;
       else if(!ground&&skill==Skill.Flap)gravity=FlapGravity134(gravity,y,flapFromGlide134);
-      else if(!ground&&skill==Skill.Burst&&castAir&&!castReleased&&slowAirAim133)gravity=Physics134.Aim(gravity,GrenadeAim134);
+      // SeinGrenadeAttack reduces gravity throughout every airborne aim.
+      // Only BeginAiming and the air speed cap depend on the ground reset.
+      else if(!ground&&skill==Skill.Burst&&castAir&&!castReleased)gravity=Physics134.Aim(gravity,GrenadeAim134);
       else if(!ground&&skill==Skill.Arc&&castAir&&!castReleased&&slowBow134)gravity=Physics134.Aim(gravity,Wisp.BowAir);
        if(!ground&&dashTime>0){
          float factor144=dashInAir?Curve144(dashBack144?airBackward144:airForward144,dashAge):1;
@@ -408,6 +440,13 @@ public partial class Bridge {
          accel/=turnInertia89;brake/=turnInertia89;
        }
        if(!catching)Settings134(skill,ground,TravelUnit,ref accel,ref brake,ref top);
+       // MeleeComboMoveHammerSimple.ModifyHorizontalPlatformMovementSettings
+       // uses AirSpeedSet.acceleration / maxSpeed, preserving deceleration.
+       // Components 19548, 19285 and 19319 all select (10, 0, 5).
+       if(!ground&&HorizontalHammer133&&!airMotionEnd160){
+         accel=10f*TravelUnit*stride;
+         top=5f*TravelUnit*stride*tune138[Tune138.AirSpeed];
+       }
        if(spell133!=null&&!spell133.fired)
          Settings134(spell133.kind,ground,TravelUnit,ref accel,ref brake,ref top);
        if(!ground&&castAir&&!castReleased){
@@ -436,7 +475,7 @@ public partial class Bridge {
      case 490:
        // ChargeJump owns order 490. An active weapon has already updated
        // at 480. Its movement delta is applied once by DispatchMotion133.
-       if(LiveLaunch142)AimMovement142(dt,ref x,ref y,ref ground);
+       if(LiveLaunch142)AimMovement142(dt,ref x,ref y,ref ground,enteredAt490);
        else if(flight>0&&flightType==Skill.Launch){
          // UpdateJumping checks existing contact after the first step.
          // A sweep alone cannot see a floor already touching the body.
@@ -446,7 +485,16 @@ public partial class Bridge {
          refresh=true;
        }
        break;
-     case 160:case 170:case 430:case 520:
+     case 430:
+       // BeginAiming and UpdateAiming are separate updates. Only the latter
+       // cancels on a new jump edge (+0x50d), refunding the actual prepayment.
+       if(aimingBurst&&!openingAim&&jumpBuf>0){
+         jumpBuf=0;
+         if(cache144==Press144.Jump)cache144=Press144.None;
+         StopSkill();refresh=true;break;
+       }
+       goto case 160;
+     case 160:case 170:case 520:
        if(dashTime<=0&&swing==null){KitMotion(dt,ref x,ref y,ref ground);refresh=true;}
        break;
      case 180:{
@@ -467,8 +515,8 @@ public partial class Bridge {
        }
        if(slot==190){
          coyote=Motion133.JumpClock(activeJump,previousContact,coyote,dt);
-         normal133=ground||Motion133.CanJump(activeJump,old.y,coyote,ceiling,false);
-         wallJump=!ground&&wallGrace>0&&nearSide!=0&&wallLock<=0;
+         normal133=activeJump&&ground||Motion133.CanJump(activeJump,old.y,coyote,ceiling,false);
+         wallJump=(jumpFlags&Data135.BlockWallJump)==0&&!ground&&wallGrace>0&&nearSide!=0&&wallLock<=0;
        }
        break;
      }
@@ -503,13 +551,28 @@ public partial class Bridge {
        // 190/210/230 maintain eligibility. JumpHandler enters through this
        // single combo dispatch, after this step's gravity and sustain updates.
        if(running144)turnClock144+=dt;
-       var pick=Poll144();
+       // The grenade throw is not a combo move. Its restriction on
+       // horizontal movement is separate from the jump providers.
+       bool throwing=skill==Skill.Burst&&castReleased;
+       var pick=Poll144(openingAim||throwing);
       if(pick==Press144.Jump&&ceiling){ceiling=false;pick=cache144=Press144.None;detach=.35f;wallExit=.17f;y=-2;}
 
-      if(pick==Press144.Jump&&(normal133||wallJump||Double91&&CanDouble134(doubleSpent?0:1,wallDouble134))&&MovementAllowed135){
+      if(pick==Press144.Jump&&(normal133||wallJump||activeDouble&&Double91&&CanDouble134(doubleSpent?0:1,wallDouble134))&&(MovementAllowed135||openingAim||throwing)){
        cache144=Press144.None;
        if(swing!=null)linkAt=0;
-       StopSkill();CloseSpell133();flight=bounceClock=0;EndSword(false);hitTime=0;impactMove=null;
+       // JumpHandler (480) sets takeoff speed after grenade (430) has
+       // entered aim. Do not re-enter aim and scale the new jump velocity.
+       if(openingAim){
+         // The first aim is still the slow horizontal profile even if the
+         // jump began on the floor. Ending it in air consumes that first aim.
+         if(!castAir)slowAirAim133=true;
+         spentAirAim133=castAir=true;
+         groundGrenade134=grenadeAtWall135=false;
+       }
+       // A pending projectile still belongs to the throw timeline.
+       // OnDoubleJump may end the pose once the projectile is out.
+       else if(!throwing||(!normal133&&!wallJump&&skillFired))StopSkill();
+       SpellOnTakeoff159();flight=bounceClock=0;EndSword(false);hitTime=0;impactMove=null;
        if(dashTime>0||dashAge<0){
          x=Handoff144(x,raw144);InterruptDash135();
          dashAge=0;dashBump=false;
@@ -550,11 +613,12 @@ public partial class Bridge {
        }
        // SeinJump.PerformCrouchJump +0x68c..0x6de, solid floor path.
        if(crouchJump)x=(s.facingRight?3f:-3f)*TravelUnit;
-       coast100=crouchJump;
+       // A neutral double jump does not change CharacterAirNoDeceleration.
+       if(!extra)coast100=crouchJump;
        jumped=extra?2:wallJump?3:1;leapAge=0;leap=true;
        // PerformJump clears the timer. UpdateCharacterState reads the
        // previous contact, even when the body is already moving upwards.
-       coyote=Motion133.JumpClock(true,ground,0,dt);
+       coyote=Motion133.JumpClock(spell133==null||spell133.kind==Skill.Sentry,ground,0,dt);
        ground=wasGround=grip=crouch=ceiling=false;wallFace=0;
        wallGrace=wallExit=glideExit=dashExit=clamber=dashTime=jumpBuf=landing=turnTime=0;
        s.jumping=true;LeaveFloor();Cue(wallJump?(wallAnim%2==0?"oriWallJumpAwayA":"oriWallJump"):third?"oriTripleJump":extra?"oriDoubleJump":crouchJump?"oriSpinJump":"oriJump"+FootSurface(),extra?.38f:.32f);
@@ -627,18 +691,23 @@ public partial class Bridge {
          TickMelee142(dt,ref x,ref y,ref ground);
        else if(dashTime<=0&&flight<=0&&skill!=Skill.Heal&&skill!=Skill.Arc&&skill!=Skill.Burst&&skill!=Skill.None)
          KitMotion(dt,ref x,ref y,ref ground);
+       bool comboAim=LiveLaunch142;
        IdleCharge144();
+       enteredAt490=!comboAim&&LiveLaunch142;
        refresh=true;
        break;
      }
      }
      if(refresh)cycle.Refresh(Active134());
    }
-   DispatchMotion133(dt,ref x,ref y,ref ground);
+   meleeStep160=HasMelee142?dt:0;
+   DispatchMotion133(dt,ref x,ref y,ref ground,castingAtJump);
    if(!Usable(h))return;
    Lower(ground&&(swing==low||(crouch&&swing==null)||landing>.15f&&hardLand));
    if(!ground){s.willHardLand=false;h.ResetHardLandingTimer();}
    if(!ground||dashTime>0||dashAge<0)y-=Physics2D.gravity.y*rb.gravityScale*dt;
+   combinedHammer161=HorizontalHammer133&&rootSpeed!=0;
+   combinedX161=x;
    rb.velocity=new Vector2(x,y);
  }
  string DashKey135{get{

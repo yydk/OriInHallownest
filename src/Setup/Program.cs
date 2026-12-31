@@ -8,9 +8,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Runtime.InteropServices;
-[assembly:AssemblyVersion("0.9.29.0")]
+[assembly:AssemblyVersion("0.9.30.0")]
 [assembly:AssemblyTitle("奥日×空洞 · Steam 一键安装")]
-[assembly:AssemblyDescription("Steam 本机提取与独立副本安装 · 0.9.29 双入口")]
+[assembly:AssemblyDescription("Steam 本机提取与独立副本安装 · 0.9.30 双入口")]
 class InstallForm : Form {
  static Color ink=Color.FromArgb(223,242,246), dim=Color.FromArgb(164,192,207), ice=Color.FromArgb(109,227,212);
  Label status,detail,folder;
@@ -62,7 +62,7 @@ class InstallForm : Form {
   FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   ClientSize=new Size(730,601);
   Txt("奥日×空洞",32,21,370,49,23,ink,true);
-  Txt("0.9.29  /  测试版",492,30,210,32,11,ice,true);
+  Txt("0.9.30  /  测试版",492,30,210,32,11,ice,true);
   Txt("自动读取 Steam 游戏库。也可以直接粘贴游戏文件夹路径，或点「选择」找到游戏程序。",35,70,664,28,9.5f,dim);
   Txt("空洞骑士   ·   hollow_knight.exe",35,107,656,25,10.5f,ink,true);
   hk=PathField(138,"hollow_knight.exe",out findHK);
@@ -79,7 +79,7 @@ class InstallForm : Form {
     catch(Exception ex){MessageBox.Show(ex.Message,Text);}
    }
   };
-  Txt("独立存档，保留原游戏。首次需 7 GiB 可用空间，并从 GitHub 获取社区组件。",35,365,660,24,9.5f,dim);
+  Txt("原游戏与已有 MOD 保持不变。首次安装需 7 GiB 可用空间，可从 GitHub 获取组件。",35,365,660,24,9.5f,dim);
   Txt("离线安装时，请把两个官方 ZIP 与安装器放在一起，无需解压。",35,389,666,25,9.5f,dim);
   rescan=Btn("重新识别",169,529,120,Color.FromArgb(37,62,82),ink);
   rescan.Click+=delegate{Discover();};
