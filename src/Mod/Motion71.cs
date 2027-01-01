@@ -71,11 +71,18 @@ public partial class Bridge {
    var dmg=c.GetComponent<DamageHero>();
    return dmg!=null&&dmg.isActiveAndEnabled&&dmg.hazardType==2&&dmg.damageDealt>0;
  }
- static bool HardBounce81(Collider2D c){
-   if(c.gameObject.layer!=11&&c.gameObject.layer!=17&&c.gameObject.layer!=19)return false;
-   if(c.GetComponentInParent<HealthManager>()!=null||(!Spike71(c)&&!HardSurface81(c)))return false;
+ // NailSlash checks the struck collider itself. DamageHero also marks
+ // thorns that hurt on contact but cannot support a downward strike.
+ static bool CanBounceOnHazard(Collider2D c){
+   var layer=(GlobalEnums.PhysLayers)c.gameObject.layer;
+   if(layer!=GlobalEnums.PhysLayers.ENEMIES&&layer!=GlobalEnums.PhysLayers.HERO_ATTACK&&
+      layer!=GlobalEnums.PhysLayers.INTERACTIVE_OBJECT)return false;
    var no=c.GetComponent<NonBouncer>();
    return no==null||!no.active;
+ }
+ static bool HardBounce81(Collider2D c){
+   return CanBounceOnHazard(c)&&c.GetComponentInParent<HealthManager>()==null&&
+          (Spike71(c)||HardSurface81(c));
  }
  bool Aerial71(Move m){
    return !hero.cState.onGround||m==airUp||m==poke||m==juggle||airMotion!=null;
@@ -89,16 +96,15 @@ public partial class Bridge {
    var closest=c.ClosestPoint(b.center);
    if(trailIndex!=4&&trailIndex!=6&&(closest.x-foot.x)*swordFace<-.54f)return;
    if(!ClearLine(b.center,closest,c)||!struck.Add(c.GetInstanceID()))return;
-   SpikeSound80(c,closest);
+   bool canBounce=CanBounceOnHazard(c);
+   if(canBounce||HardSurface81(c))SpikeSound80(c,closest);
    if(NailListener81(c)){
      float angle=m==poke?270f:m==upper||m==airUp?90f:swordFace>0?0f:180f;
      NailContact81(c,closest,angle,SwordDamage81(1));
    }
-   if(!Aerial71(m))return;
+   if(!canBounce||!Aerial71(m))return;
    Refresh71("spikes");
-   if(m==poke){
-     var no=c.GetComponent<NonBouncer>();if(no==null||!no.active)bounced=true;
-   }
+   ContactResponse135(m);
  }
 }
 }

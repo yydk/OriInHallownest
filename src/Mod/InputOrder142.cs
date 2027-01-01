@@ -39,7 +39,9 @@ public partial class Bridge {
    if((States135()&BlockChargeState142)!=0)return false;
    return HasMelee142?FlightGate135(Data135.Gate.Movement):MovementAllowed135;
  }
- void LeaveAim142(){
+ void LeaveAim142(bool released=false){
+   // Cancelling a live aim also withdraws that input from its weapon.
+   if(!released&&LiveLaunch142&&cache144==Press144.Launch)cache144=Press144.None;
    bool keep=aimMode==Skill.Launch&&HasMelee142;
    CloseAim();aimButton142=-1;
    if(!keep)StopSkill();

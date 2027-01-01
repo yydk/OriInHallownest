@@ -9,6 +9,9 @@ namespace OriHall {
      int mask=1<<key;
      bool enter=(applied&mask)==0;applied|=mask;return enter;
    }
+   // The active move may span an air-limit reset. Its exit is newer
+   // than that reset, just as lastTimeUsed is written by ExitMove.
+   internal void Exit(int key){applied|=1<<key;}
    internal bool Boost(){if(boosted)return false;boosted=true;return true;}
    internal bool Poke(){if(poked)return false;poked=true;return true;}
    // Land is a contact event, not an air-limit refresh. Upward boosts and

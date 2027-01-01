@@ -34,13 +34,41 @@ public partial class Bridge {
    chargeSlot144=-1;
    if(CanAim142())UseSlot(i);
  }
+ // PlatformMovement.IsOnGround also checks speed. UpdateComboMove +149
+ // reads the collision flag alone. Take this sample before LeaveFloor
+ // consumes HK's contact, and let the next combo dispatch own the reset.
+ bool resetLaunchOnContact166,unboundAim166;
+ bool LaunchContact166(){
+   Vector2 surface;
+   return FloorPoint(Center,0,hull.bounds.extents.y+.1f,out surface);
+ }
+ void ResumeProvider166(ref float x,ref float y){
+   if(!unboundAim166||wheel||Aiming)return;
+   int i=System.Array.IndexOf(slots,Skill.Launch);
+   if(i<0)return;
+   Vector2 previous=uncorrectedAim161;
+   StartAim(Skill.Launch,null,i,true);
+   if(Held(i))return;
+   aim=uncorrectedAim161=previous;
+   UpdateAim(false);
+   x=rb.velocity.x;y=rb.velocity.y;
+ }
  void CommitSlot144(Press144 pick,ref float x,ref float y){
    Skill s=pick==Press144.Launch?Skill.Launch:pick==Press144.Arc?Skill.Arc:
      pick==Press144.Spike?Skill.Spike:pick==Press144.Star?Skill.Star:Skill.None;
    if(s==Skill.None)return;
    int i=System.Array.IndexOf(slots,s);
-   if(i<0||s==Skill.Launch&&!MovementAllowed135)return;
-   if(s==Skill.Launch)chargeSlot144=-1;
+   if(s==Skill.Launch){
+     if(!MovementAllowed135||Aiming||flight>0&&flightType==Skill.Launch)return;
+     if(i<0){
+       if(!HasMelee142||launchUsed||!CanAim142()||!CanUse81((int)s)||
+          Time.time<cool[(int)s]||(States135()&Block135(s))!=0||!CanSpend(SkillCost83(s)))return;
+       chargeSlot144=-1;cache144=Press144.None;
+       StartAim(s,null,-1,true);
+       return;
+     }
+     chargeSlot144=-1;
+   }else if(i<0)return;
    if(s!=Skill.Launch&&(!AttackAllowed135||skill==s))return;
    // The movement controller has already integrated this step. Give the
    // provider the platform velocity, excluding last frame's animation delta.
@@ -79,6 +107,13 @@ public partial class Bridge {
    direction144=downFirst&&Vertical<0?4:Sector144(a.x,a.y,left);
    face144=(left?-1:1)*(direction144==2?-1:1);
  }
+ // A wheel pauses the current weapon. Its queued provider request is
+ // distinct from new button edges and from idle charge polling.
+ void SuspendCombo166(){
+   bool keep=HasMelee142&&cache144==Press144.Launch;
+   ResetCombo144();
+   if(keep)cache144=Press144.Launch;
+ }
  void ResetCombo144(){
    cache144=Press144.None;
    freshSword144=false;
@@ -99,7 +134,10 @@ public partial class Bridge {
    registered144=0;
    bool cancel=(openingAim&&newJump)||MovementAllowed135||AttackAllowed135||CanQueue135()||
        (swing!=null&&(SwordGate135(Data135.Gate.Analog)||SwordGate135(Data135.Gate.Opposite)));
-   if(wheel||Aiming){ResetCombo144();return Press144.None;}
+   if(wheel||Aiming){
+     if(wheel||LiveLaunch142)SuspendCombo166();else ResetCombo144();
+     return Press144.None;
+   }
    if(!cancel){
      freshSword144=false;hammerSlot144=-1;jumpBuf=dashBuf=0;
      return cache144=Press144.None;
@@ -141,8 +179,6 @@ public partial class Bridge {
    if(skill==Skill.Smash&&!hammerUp&&!hammerDown&&!castAir&&hammerStep==1&&
       direction144==2&&!OnCooldown135(19344)){air=false;return 2;}
    if(skill!=Skill.Smash||hammerStep<0||hammerUp||hammerDown||v!=0||air!=castAir||hammerStep>=2)return 0;
-   // After the last published delta the remaining pose is a visual tail.
-   if(HorizontalHammer133&&airMotionEnd160)return 0;
    // After the last published delta the remaining pose is a visual tail.
    if(HorizontalHammer133&&airMotionEnd160)return 0;
    int next=hammerStep+1;

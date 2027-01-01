@@ -118,8 +118,13 @@ public partial class Bridge {
    // A separate wind-up has already consumed the entry update.
    // The attack timeline starts at zero on that transition.
    float window=prep>0&&castReleased?t:MovementSample160(t);
+   if(GroundSlam166){
+     // Queue and replacement must observe the same timeline sample.
+     if(!Data135.Reached144(window,hammer.length,true))return Window144(20013,gate,window);
+     return hammerHitFloor166&&Window144(19717,gate,Mathf.Max(0,window-hammer.length));
+   }
    if(window>=hammer.length)return true;
-   return Window144(hammerDown?20013:HammerTimeline135(castAir,hammerStep,hammerUp),gate,gate==Gate135.Movement||(gate==Gate135.Attack&&HorizontalHammer133)?window:t);
+   return Window144(HammerTimeline135(castAir,hammerStep,hammerUp),gate,gate==Gate135.Movement||(gate==Gate135.Attack&&HorizontalHammer133)?window:t);
  }
  bool MovementAllowed135{get{
    if(!FlightGate135(Gate135.Movement)||!SwordGate135(Gate135.Movement))return false;
@@ -148,10 +153,10 @@ public partial class Bridge {
  }}
  bool CanQueue135(){
    if(swing!=null)return SwordGate135(Gate135.Queue);
+   if(skill==Skill.Smash)return HammerGate135(Gate135.Queue);
    if(flight>0&&flightType==Skill.Launch)return FlightGate135(Gate135.Queue);
    if(skill==Skill.Star)return castAir&&skillFired||Window144(21482,Gate135.Queue,castTime);
    if(skill==Skill.Arc)return BowGate135(Gate135.Queue);
-   if(skill==Skill.Smash)return HammerGate135(Gate135.Queue);
    return false;
  }
  float BowDraw135{get{
@@ -185,7 +190,7 @@ public partial class Bridge {
  // Rebinding moves a provider, removing a provider exits its current state.
  // A menu opening, by itself, cannot end a move or write velocity.
  void Rebind135(){
-   ResetCombo144();
+   SuspendCombo166();
    if(skill!=Skill.None){
      int next=Array.IndexOf(slots,skill);
      if(next<0)StopSkill();else skillSlot=next;

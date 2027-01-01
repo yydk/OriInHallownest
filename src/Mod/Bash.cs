@@ -135,6 +135,13 @@ public partial class Bridge {
    aimButton142=index;
    launchStartedGround=hero.cState.onGround;flight=0;aimMode=which;aimTarget=t;
    launchWall135=wallFace;launchSlope135=0;
+   if(which==Skill.Launch&&index<0){
+     // The combo still exists. An unbound charge provider receives no
+     // UpdateAiming, so neither damping nor a button release can run.
+     aimMode=Skill.None;unboundAim166=true;launchUsed=true;
+     aim=uncorrectedAim161=Vector2.up;
+     OpenLiveAim142();return;
+   }
    if(which==Skill.Launch&&launchStartedGround){
      var floor=Physics2D.Raycast(Center,Vector2.down,hull.bounds.extents.y+.1f,1<<8);
      if(floor.collider!=null)launchSlope135=-floor.normal.x;
@@ -142,7 +149,11 @@ public partial class Bridge {
    focus=t==null?Center:t.At;
    if(t!=null&&Vector2.Distance(Center,focus)>Wisp.Range*Unit*tune138[Tune138.BashRange])focus=t.col!=null?t.col.ClosestPoint(Center):focus;
    if(which==Skill.Bash)GuardBash146(t);
-   PullPlan(t);bounceClock=0;aim=Vector2.zero;aim=GrabDirection130();
+   PullPlan(t);bounceClock=0;
+   // OnEnterAiming starts at +Y. An expired combo press can release
+   // before UpdateDirection, so preserve that default without a fresh axis.
+   aim=LiveLaunch142&&fromCombo&&!Held(index)?Vector2.up:Vector2.zero;
+   aim=GrabDirection130();
    if(LiveLaunch142){uncorrectedAim161=aim;OpenLiveAim142();}else FreezeClock();
    SetAimPose();
    if(which==Skill.Launch)StartAimPad();
@@ -180,7 +191,7 @@ public partial class Bridge {
    var type=aimMode;var t=aimTarget;
    if(type==Skill.Bash){PullStep(1);ThrowPair146(t);}
    RangeBurst(type==Skill.Bash?2477:7136,Center+Vector2.up*.12f,ArrowSize44(type,elapsed),type==Skill.Bash?.25f:.15f,.64f,Angle44(aim)-Turn90);
-   LeaveAim142();
+   LeaveAim142(true);
    Cue(type==Skill.Bash?"oriBashEnd_Play":"oriUpgradedBashEnd_Play",.49f,null,.03f);
    shieldUntil=Mathf.Max(shieldUntil,Time.time+(type==Skill.Bash?Data135.BashInvincible:Data135.LaunchAttackOff));
    if(type==Skill.Bash){
@@ -234,6 +245,7 @@ public partial class Bridge {
  void BeginFlight134(Skill type){
    RestoreAirLimits158();
    // SeinChargeJump.Jump +0x407 raises the event before spending this launch.
+   resetLaunchOnContact166=type==Skill.Launch&&LaunchContact166();
    if(type==Skill.Launch)launchUsed=true;
    through135=false;launchDelay135=0;
    leap=hero.cState.jumping=false;LeaveFloor();wasGround=false;glide=grip=ceiling=false;

@@ -4,12 +4,12 @@
 
 ## 先改一个玩法
 
-1. 用 [0.9.30 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.30) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
+1. 用 [0.9.31 安装器](https://github.com/yydk/OriInHallownest/releases/tag/v0.9.31) 完成安装。游戏需要在 Steam 本机安装，安装器会从中准备美术和声音资源及程序集引用。确保游戏已关闭。
 2. 下载或克隆本仓库。修改 `src/Mod` 中的 C# 代码。入口是 [Entry.cs](src/Mod/Entry.cs)，由 [Practice.cs](src/Mod/Practice.cs) 的 `PublicRuntime.Install` 注册游戏组件。存档槽处理见 [Profiles102.cs](src/Mod/Profiles102.cs)。
 3. 在 Windows PowerShell 或 PowerShell 7 中进入仓库根目录，把下面路径改成自己的 `Game` 目录，运行编译脚本。
 
 ```powershell
-.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.30\Game'
+.\Build-Mod.ps1 -GameDirectory 'D:\Games\OriHallownest-0.9.31\Game'
 ```
 
 脚本调用 Windows .NET Framework 自带的 64 位 C# 编译器，按 [引用清单](src/references.txt) 从给定的游戏副本读取程序集。结果写入仓库 `out` 下的新目录，包含 `OriInHallownest.dll` 和与之对应的两份校验记录。编译不会修改传入的游戏。
@@ -23,7 +23,7 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.30 游戏逻辑、输入、存档、战斗和菜单 |
+| [Mod](src/Mod) | 面向 Unity 6 与现代 Modding API 的 0.9.31 游戏逻辑、输入、存档、战斗和菜单 |
 | [Setup](src/Setup) | Steam 检测与路径回退、上游组件校验、独立安装、启动器。`Launcher.cs` 是单独的程序入口 |
 | [Update](src/Update) | 独立升级程序、标准发行文件的校验值与更新范围 |
 | [Extract](src/Extract) | 动作、音效、材质、图标等本机转换逻辑，资源索引、校验值和打包脚本 |
@@ -44,7 +44,7 @@
 
 `MotionView125.cs` 在绘制角色和武器时使用插值位置。`MotionAxes125.cs` 限制两轴合计的额外显示偏移，传送、过场等情形沿用原位置。攻击、碰撞和移动使用原坐标。
 
-升级器只接受已知一键版。新安装使用 `Ori Hall 0930`，原地升级沿用首次安装时的 Unity 配置名。升级包以 Windows x64 GUI 程序编译 `src/Update` 中所有 C# 文件与 `src/Extract/Backwards.cs`，嵌入两个入口、MOD 和调参工具，资源名分别为 `play`、`motion`、`mod` 和 `editor`。0.9.30 还要引用 `System.IO.Compression.dll` 并嵌入 `reader`，见下文。重新构建会改变二进制校验值，测试自行编译的分支时请同步维护 `Catalog.cs`。`--check "完整的 Game 路径"` 只校验，`--apply "完整的 Game 路径"` 对确认过的独立目录执行升级。程序退出码为 0 表示成功或已是当前版。
+升级器只接受已知一键版。新安装使用 `Ori Hall 0931`，原地升级沿用首次安装时的 Unity 配置名。升级包以 Windows x64 GUI 程序编译 `src/Update` 中所有 C# 文件与 `src/Extract/Backwards.cs`，嵌入两个入口、MOD 和调参工具，资源名分别为 `play`、`motion`、`mod` 和 `editor`。0.9.31 还要引用 `System.IO.Compression.dll` 并嵌入 `reader`，见下文。重新构建会改变二进制校验值，测试自行编译的分支时请同步维护 `Catalog.cs`。`--check "完整的 Game 路径"` 只校验，`--apply "完整的 Game 路径"` 对确认过的独立目录执行升级。程序退出码为 0 表示成功或已是当前版。
 
 升级在原目录备份待替换的文件，记录新增的入口或调参工具，先核对启动清单和安装记录，再同步两份记录。校验不通过时停止，替换过程发生异常时尝试还原。升级不分发预置档，不遍历或写入存档内容。不要把自编译 DLL 和正式升级包混用。
 
@@ -66,7 +66,7 @@
 
 `src/Mod/Parameters138.cs` 由游戏和调参工具共用。两个入口的配置放在同一个 `tuning.txt`。不加前缀的字段供兼容手感使用，`Ori.` 前缀供还原测试版使用。未设置项分别取本入口的默认值。伤害配置使用同一份 `DamageOptions81`。F5 重新读取两类配置，解析失败时保留相应的上一次有效设置。
 
-从仓库根目录在 Windows PowerShell 编译独立工具，输出到当前目录。可在工具内选择已安装的 0.9.30 副本。
+从仓库根目录在 Windows PowerShell 编译独立工具，输出到当前目录。可在工具内选择已安装的 0.9.31 副本。
 
 ```powershell
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -113,4 +113,12 @@ $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 
 [安装器](src/Setup/Install.cs)按清单创建独立副本。已存在的第三方 MOD 或接口痕迹不会单独阻止安装。已由匹配并校验过的接口包提供的程序集从包中安装，保留本体必要文件、版本、组件和独立目标目录检查。回归时比较原目录内容，检查副本未夹带外部 MOD，并核验启动清单和安装记录。
 
-[升级器](src/Update/Profile.cs) 支持 0.9.19 至 0.9.29 一键版。0.9.28 和 0.9.29 保留已验证的 `ori-bars152.bin` 和 `run144.bin`，无需重新提取。0.9.26、0.9.27 补齐血条，更早版本还会补齐后撤冲刺。`--check` 只检查安装目录，确认更新或执行 `--apply` 后才会按需要从本机提取。重复升级当前版本时仅校验。启动清单共 11 项，存档格式及位置保持不变。
+[升级器](src/Update/Profile.cs) 支持 0.9.19 至 0.9.30 一键版。0.9.28 至 0.9.30 保留已验证的 `ori-bars152.bin` 和 `run144.bin`，无需重新提取。0.9.26、0.9.27 补齐血条，更早版本还会补齐后撤冲刺。`--check` 只检查安装目录，确认更新或执行 `--apply` 后才会按需要从本机提取。重复升级当前版本时仅校验。启动清单共 11 项，存档格式及位置保持不变。
+
+## 0.9.31 灵锤、炮弹跳与地刺
+
+[Hammer.cs](src/Mod/Hammer.cs) 在有效的横锤退出时更新空中使用记录，同一连段衔接时保留武器重力乘数。反向重新出第一式会重启该乘数。站地下锤按锤头下方的地形区分命中与落空，使用各自的恢复窗口。脚下接触另外在炮弹跳离地前采样。
+
+[Combo144.cs](src/Mod/Combo144.cs) 把近战连招的发射请求和独立蓄力分开。打开轮盘只保留活跃武器已有的有效炮弹跳请求。换走炮后，连招仍须满足替换窗口、发射资格和资源条件才可重新进入瞄准。未绑定时暂停普通瞄准更新，重新装备、换招、失焦或切场景分别处理。没有新增技巧按键。兼容入口沿用 [Bash.cs](src/Mod/Bash.cs) 的 TravelLaunch104，完全还原入口保留原作的起速和方向加成。
+
+[Motion71.cs](src/Mod/Motion71.cs) 按初代 NailSlash 的下劈判定检查碰撞层和被击中物体上的 NonBouncer.active。无法反弹的地刺不会消耗本次光剑的刷新机会，同时碰到合法目标仍能借力。需要骨钉事件的机关仍走原有交互。

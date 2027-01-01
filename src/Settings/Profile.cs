@@ -8,7 +8,7 @@ using System.Globalization;
 namespace OriHall {
 internal sealed class Profile {
  internal const string Motion="完全奥日手感还原测试版.exe",Mod=@"hollow_knight_Data\Managed\Mods\OriInHallownest";
- internal const string Version="0.9.30",Tuning="tuning.txt",Damage=DamageOptions81.FileName;
+ internal const string Version="0.9.31",Tuning="tuning.txt",Damage=DamageOptions81.FileName;
  internal readonly string game,dir;
  internal readonly string[] original;
  internal readonly Parameters138[] feel,initial;
@@ -32,7 +32,7 @@ internal sealed class Profile {
      !File.Exists(Path.Combine(game,Motion))||!File.Exists(Path.Combine(dir,"OriInHallownest.dll"))||
      File.ReadAllText(marker).Trim()!="OriHallownest/"+Version+"/Steam/x64"||
      File.ReadAllText(flag).Trim()!="Little Spirit "+Version)
-   throw new IOException("请选择 0.9.30 独立副本中的 Play.exe。旧版请先运行更新程序。");
+   throw new IOException("请选择 0.9.31 独立副本中的 Play.exe。旧版请先运行更新程序。");
   CheckPath(dir);
  }
  internal Profile(string root){

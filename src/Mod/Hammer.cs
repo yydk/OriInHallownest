@@ -27,7 +27,14 @@ public partial class Bridge {
  bool hammerDown,hammerUp,hammerQueued,shortDrop;
  bool diving83;
  float prep,hammerClock,fallStart134;
- bool groundBurst,slamCommitted158;
+ bool groundBurst,slamCommitted158,hammerHitFloor166,hammerExited166;
+ bool GroundSlam166{get{return skill==Skill.Smash&&hammerDown&&!castAir;}}
+ // #19606 exits the attack into #19717 (hit) or #19768 (miss).
+ // A damage effect can play without terrain. It cannot confirm a hit.
+ bool HammerSurface166(Vector2 point){
+   Vector2 surface;
+   return FloorPoint(point,1.24f,2.52f,out surface);
+ }
  // RaycastForDamageableOrGround. A close start goes straight to Land.
  // Use HK terrain and active hit receivers. Keep the swept contacts below
  // for actual physics, damage, parries and breakable surfaces.
@@ -63,7 +70,22 @@ public partial class Bridge {
    weaponGravity161=Mathf.Lerp(weaponGravity161,.25f,2f*dt);
    return normal*weaponGravity161;
  }
+ // MeleeComboMoveHammerSimple.ExitMove writes the use time on exit.
+ // A visual tail is not an active move and must not refresh the stamp.
+ void ExitHammer166(){
+   if(skill!=Skill.Smash||hammerStep<0||hammerExited166)return;
+   hammerExited166=true;
+   if(hero==null||hero.cState==null||hero.cState.onGround)return;
+   // ExitComboMove +106 and PerformComboMove +2a6 check contact on
+   // exit, including weapons that started on the floor.
+   airHammerUsed161=true;
+   if(HorizontalHammer133&&!applyHammer133)history133.Exit(8+hammerStep);
+ }
  void StartHammer(int step,int v,bool air){
+   bool chained=HorizontalHammer133&&hammerStep>=0&&!airMotionEnd160&&air&&v==0&&step==hammerStep+1;
+   ExitHammer166();
+   // MeleeWeaponHammer resets the multiplier in OnEndCombo / OnBeginCombo.
+   if(!chained)weaponGravity161=0;
    if(!air)ResetHammerGravity161();
    else if(v==0){
      // This is an airborne weapon lifetime, independent of the combo index.
@@ -72,13 +94,13 @@ public partial class Bridge {
      airHammerUsed161=true;
    }else hammerGravityRamp161=false;
    ClearClash140();
-   slamHit=hammerBraked=false;
+   hammerExited166=false;slamHit=hammerBraked=false;
    BeginMeleeMotion160();
    skill=Skill.Smash;castTime=hold=0;hammerClock=0;
    touchedSpike80=false;castAir=air;hammerStep=step;hammerDown=v<0;hammerUp=v>0;
    diving83=air&&hammerDown&&Plunge83;
    hammer=hammerUp?(air?skyHammerUp:groundHammerUp):hammerDown?lowHammer:(air?airSmash[step]:groundSmash[step]);
-   PrepareHammerAudio();groundBurst=false;cutShots100.Clear();
+   PrepareHammerAudio();groundBurst=hammerHitFloor166=false;cutShots100.Clear();
    applyHammer133=air&&v>=0;
    RegisterMove135(HammerId135(air,v,step),1f);
    prep=air?(step>0?.15f:0):step==0&&v==0?Data135.HammerPrep:0;
@@ -115,10 +137,10 @@ public partial class Bridge {
  void HammerDrive160(Vector3 shift,float dt,bool ground,ref float x){
    int component=hammerUp?(castAir?19478:19223):hammerDown?19606:castAir?
        MoveData133.Air[8+hammerStep].id:hammerStep==0?19254:hammerStep==1?19531:19344;
-   if(castAir||GroundForward161){
+   if(castAir||GroundForward161||GroundSlam166){
      float sampled=hammerClock+(prep>0?dt:0);
      shift=AirMeleeMotion160(shift,castReleased&&Data135.Reached144(sampled,hammer.length,true));
-     if(airMotionEnd160)return;
+     if(airMotionEnd160){if(HorizontalHammer133)ExitHammer166();return;}
    }
    rootSpeed=shift.z*Data135.RootHorizontal(component)*Unit/dt*sign;
    rootSpeed=LimitStep71(rootSpeed,dt,ground?0:x,ref hammerBraked);
@@ -194,16 +216,24 @@ public partial class Bridge {
      var p=Center+Forward*(hammer==lowHammer?3.1f:3.62f)*Size85;
      GroundImpact(p-Forward*.16f,false);
    }
+   if(GroundSlam166&&Data135.Reached144(hammerClock,hammer.length,true)
+      &&!Data135.Reached144(hammerClock-dt,hammer.length,true))
+     hammerHitFloor166=HammerSurface166(Center+Forward*(3.1f*Size85-.16f));
    if(hammerQueued&&hammerStep!=2&&HammerGate135(Data135.Gate.Attack)&&CanHammer(hammerDirection,!ground)){
      if(Horizontal!=0)sign=Horizontal;
      int next=!hammerUp&&!hammerDown&&hammerDirection==0&&hammerStep<2&&castAir==!ground?hammerStep+1:0;
      StartHammer(next,hammerDirection,!ground);return;
    }
    if(hammerClock>=hammer.length){
-     if(hammer.tail==null||castTime>=castEnd||Horizontal!=0&&hammerClock>hammer.length+.10f){StopSkill();return;}
+     if(GroundSlam166){
+       castEnd=hammer.length+(hammerHitFloor166?56:39)/60f;
+       bool move=Horizontal!=0&&(hammerHitFloor166?HammerGate135(Data135.Gate.Analog):
+          hammerClock-hammer.length>=12/60f&&hammerClock-hammer.length<21/60f);
+       if(castTime>=castEnd||move){StopSkill();return;}
+     }else if(hammer.tail==null||castTime>=castEnd||Horizontal!=0&&hammerClock>hammer.length+.10f){StopSkill();return;}
      // Drain published motion while the visual tail starts. A new
      // action resets the samples, so a cancelled weapon cannot push it.
-     if((castAir||GroundForward161)&&!airMotionEnd160)HammerDrive160(Vector3.zero,dt,ground,ref x);
+     if((castAir||GroundForward161||GroundSlam166)&&!airMotionEnd160)HammerDrive160(Vector3.zero,dt,ground,ref x);
      bool last=hammer==skyHammerUp||hammer==airSmash[0];
      SetPose(hammer.tail,hammerClock-hammer.length,false,last?hammer.weapon:hammer.tail,last?hammer.length*(hammer==skyHammerUp?Data135.AirHammerUpperRate:1):-1);
      gearFade=Mathf.Clamp01((castEnd-castTime)*6);return;

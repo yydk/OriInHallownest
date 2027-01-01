@@ -91,7 +91,7 @@ public partial class Bridge {
    if(OnCooldown135(component)){queued=false;return;}
    ClearClash140();
    InterruptDash135();bounceClock=0;cutShots100.Clear();priorBlade137=false;
-   if(skill!=Skill.None)StopSkill();
+   if(skill!=Skill.None||unboundAim166)StopSkill();
    if(flight>0)flight=0;
    impactMove=null;
    ReminderDone88("Attack","DOWN");

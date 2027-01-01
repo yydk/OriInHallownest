@@ -319,6 +319,7 @@ public partial class Bridge {
    // ApplyFrictionToSpeed is independent and still runs at 280.
    if(flight>0&&flightType==Skill.Bash&&bashAge134+dt<Wisp.Decel)coast100=true;
    if(coast100&&(ground||wallFace!=0||ceiling||old.y>=0&&Roof(hull.bounds)||axis!=0))coast100=false;
+   if(unboundAim166&&(ground||wallFace!=0||ceiling))unboundAim166=false;
    WorldTick(dt,ground);
    feather=Learned81(Feather81)&&WantsGlide134(feather,false,glideLock-Time.time);
    if(ground)wallDouble134=0;
@@ -383,7 +384,7 @@ public partial class Bridge {
      bool refresh=false;
      switch(slot){
      case 50:{
-       if(LiveLaunch142||stomping145)break;
+       if(LiveLaunch142||unboundAim166||stomping145)break;
       if(!ground&&airMotion!=null)gravity=airMotion.gravity*Unit;
       else if(!ground&&swing==upper)gravity=lumina.launch.gravity*Unit;
       else if(!ground&&swing==poke)gravity=MoveData133.Air[7].gravity*Unit;
@@ -391,7 +392,7 @@ public partial class Bridge {
       // sample. A ground combo can lift off without changing its move.
       else if(!ground&&HorizontalHammer133&&!airMotionEnd160)
         gravity=SimpleGravity161(gravity,dt);
-      else if(!ground&&GroundForward161&&!airMotionEnd160)
+      else if(!ground&&(GroundForward161&&!airMotionEnd160||GroundSlam166))
         gravity=5f*Unit;
       else if(!ground&&skill==Skill.Smash&&hammerUp&&(castAir?!airMotionEnd160:castTime<hammer.length))gravity=0;
       else if(!ground&&skill==Skill.Star&&!catching)gravity=Data135.StarGravity*Unit;
@@ -554,6 +555,11 @@ public partial class Bridge {
        // The grenade throw is not a combo move. Its restriction on
        // horizontal movement is separate from the jump providers.
        bool throwing=skill==Skill.Burst&&castReleased;
+       if(resetLaunchOnContact166){
+         resetLaunchOnContact166=false;
+         launchUsed=false;
+       }
+       ResumeProvider166(ref x,ref y);
        var pick=Poll144(openingAim||throwing);
       if(pick==Press144.Jump&&ceiling){ceiling=false;pick=cache144=Press144.None;detach=.35f;wallExit=.17f;y=-2;}
 

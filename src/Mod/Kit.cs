@@ -123,7 +123,7 @@ public partial class Bridge {
  void CloseAim(){if(!thrown146)RestorePair146();if(LiveLaunch142)blockMask|=prevButtons;ShopOpen84=false;bashWaiting=false;if(Aiming){ReleaseSound("aim");EndAimPad();}ResumeClock();wheel=false;aimMode=Skill.None;aimTarget=null;hover=-1;}
  void OnDestroy(){if(staging155!=null)staging155.Dispose();ReleaseBars152();RemoveClash140();RestorePair146();ReleaseProfiles102();On.HutongGames.PlayMaker.Actions.Wait.OnEnter-=MasterWait100;ReleaseCores95();ReleaseAim94();ReleaseCells93();ReleaseSoul85();ReleaseBoxes85();ReleasePane84();ReleaseInterface83();ReleaseTree90();ReleaseLights82();ReleaseDream82();ReleaseShade82();ResumeClock();ReleaseShards();ReleaseShakes();StopAudio();if(playerSfx!=null)playerSfx.Dispose();ReleaseRumble();if(lumina!=null)lumina.ReleaseMoon();Camera.onPostRender-=AbilityGUI;HideOriginal(false);StopShock();}
  void OnDisable(){ClearClash140();RestorePair146();StopSettings93(true);CancelCells93();ResetLesson88();ResetSpells159();StopAudio();CloseAim();RestorePointer();HideOriginal(false);StopShock();}
- void OnApplicationFocus(bool yes){unfocused=!yes;if(!yes){ResetCombo144();pendingMelee142=-1;StopSettings93(true);bashWaiting=false;stopTaps=0;if(ownsClock||LiveLaunch142){CloseAim();StopSkill();CloseSpell133();}RestorePointer();}}
+ void OnApplicationFocus(bool yes){unfocused=!yes;if(!yes){unboundAim166=resetLaunchOnContact166=false;ResetCombo144();pendingMelee142=-1;StopSettings93(true);bashWaiting=false;stopTaps=0;if(ownsClock||LiveLaunch142){CloseAim();StopSkill();CloseSpell133();}RestorePointer();}}
  void KitFault(Exception e){
    StopSettings93(false);
    CloseAim();StopSkill();ResetSpells159();
@@ -131,9 +131,12 @@ public partial class Bridge {
  }
  void ResetKitAction(){
    RestorePair146();
+   hammerExited166=true;resetLaunchOnContact166=false;
    ResetCombo144();pendingMelee142=-1;stopTaps=0;CloseAim();StopSkill();ResetSpells159();flight=bounceClock=pullTime=0;glideLock=0;launchUsed=false;
  }
  void StopSkill(){
+   unboundAim166=false;
+   ExitHammer166();
    if(hammerClash140)CloseClash140();
    if(skill==Skill.Flap&&castTime<castEnd)flapActive144=false;
    if(skill==Skill.Burst&&!castReleased&&refundable144>0)
@@ -166,11 +169,12 @@ public partial class Bridge {
    if(esc||unfocused||ownsClock||!enabledOri||hero==null||!Usable(hero)||GameManager.instance.isPaused||
       (bashWaiting&&(Time.time-bashPressedAt>=BashInputWindow||!CanUse81(12))))bashWaiting=false;
    if(!enabledOri||hero==null||!ready||hero.cState==null||!hero.gameObject.activeInHierarchy||hero.cState.dead||hero.cState.transitioning||hero.cState.hazardDeath){
-     if(ownsClock||LiveLaunch142||spell133!=null||removedSpell159!=null||detachedTurret159!=null||flash||shots.Count>0||burning.Count>0||rings.Count>0||flight>0)ClearWorld();
+     if(ownsClock||LiveLaunch142||unboundAim166||spell133!=null||removedSpell159!=null||detachedTurret159!=null||flash||shots.Count>0||burning.Count>0||rings.Count>0||flight>0)ClearWorld();
      if(hero!=null&&hero.cState!=null&&hero.cState.dead){energy=pool;ResetLife99();}
      return;
    }
    if(escaped||!Usable(hero)||GameManager.instance.isPaused){
+     unboundAim166=resetLaunchOnContact166=false;
      ResetCombo144();pendingMelee142=-1;
      if(LiveLaunch142)LeaveAim142();else if(ownsClock){CloseAim();StopSkill();}return;
    }
@@ -196,7 +200,7 @@ public partial class Bridge {
    if(tapped==0)tapped=pending;
    if(qDown){
      
-     ResetCombo144();pendingMelee142=-1;choice93=step93=0;guides93=wheelCross131=wheelStick131=false;wheel=true;FreezeClock();hover=SelectSector();return;
+     SuspendCombo166();pendingMelee142=-1;choice93=step93=0;guides93=wheelCross131=wheelStick131=false;wheel=true;FreezeClock();hover=SelectSector();return;
    }
    // The button edge starts one gameplay-time window. Releasing does
    // not cancel it and holding cannot renew it. Lock consumes the press.
